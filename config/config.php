@@ -6,7 +6,7 @@ defined('COBALT') || exit;
 
 return [
     'name' => 'Cobalt',
-    'version' => '0.1.0',
+    'version' => '0.5.0',
 
     // Show exception details. Turn off in production.
     'debug' => true,
