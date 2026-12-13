@@ -3224,3 +3224,22 @@ html[data-theme='light'] .sidebar {
 .qb-sql-set { max-height: 320px; overflow: auto; padding: 0 10px 10px; }
 .qb-sql-set .hint { margin: 8px 0; }
 .qb-sql-set table { margin-top: 0; }
+
+/* Query builder action queries */
+.qb-action-view { width: 100%; }
+.qb-action-panel { max-width: 980px; }
+.qb-action-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+.qb-action-block-head h3 { margin: 0; font-size: 13px; }
+.qb-action-rows { display: grid; gap: 6px; }
+.qb-action-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.qb-action-row .select { min-width: 150px; }
+.qb-action-row .input { flex: 1; min-width: 130px; }
+.qb-action-match { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: 12px; margin: 4px 0 8px; }
+.qb-action-sql { margin-top: 14px; white-space: pre-wrap; }
+.qb-action-panel .checkline { margin-top: 12px; }
+@media (max-width: 700px) {
+    .qb-action-row .select, .qb-action-row .input { width: 100%; flex: 1 0 100%; }
+}
+
+/* Hidden attributes must win over component display rules. */
+[hidden] { display: none !important; }

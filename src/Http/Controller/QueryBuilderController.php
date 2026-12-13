@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Import\SqlScriptParser;
+use Cobalt\Db\Query\QueryActionBuilder;
 use Cobalt\Db\Query\QueryBuilder;
 use Cobalt\Db\Query\QueryBuilderParser;
 use Cobalt\Db\Sql\SqlRunner;
@@ -68,10 +69,68 @@ final class QueryBuilderController extends Controller
             'build_url' => $request->url($base . '/query/build'),
             'run_sql_url' => $request->url($base . '/query/run-sql'),
             'parse_url' => $request->url($base . '/query/parse'),
+            'action_preview_url' => $request->url($base . '/query/action/preview'),
+            'action_run_url' => $request->url($base . '/query/action/run'),
             'schema_url' => $request->url('/sql/schema?database=' . rawurlencode($catalog)),
             'database_url' => $request->url($base),
             'sql_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
         ]));
+    }
+
+    public function actionPreview(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+
+        try {
+            $builder = new QueryActionBuilder($server->pdo(), $server->driver(), $this->querySchema($server, $catalog));
+            $built = $builder->build($request->post);
+
+            return Response::json([
+                'ok' => true,
+                'sql' => $built['sql'],
+                'warnings' => $built['warnings'],
+                'requires_all' => $built['requires_all'],
+            ]);
+        } catch (Throwable $failed) {
+            return Response::json(['ok' => false, 'message' => $failed->getMessage()], 422);
+        }
+    }
+
+    public function actionRun(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+
+        if ((string) ($request->post['confirm'] ?? '') !== '1') {
+            return Response::json(['ok' => false, 'message' => 'Confirm the action before running it.'], 422);
+        }
+
+        try {
+            $builder = new QueryActionBuilder($server->pdo(), $server->driver(), $this->querySchema($server, $catalog));
+            $built = $builder->build($request->post);
+
+            if ($built['requires_all'] && (string) ($request->post['ack_all'] ?? '') !== '1') {
+                return Response::json(['ok' => false, 'message' => 'This action affects every row. Acknowledge that before running it.'], 422);
+            }
+
+            $result = $builder->execute($request->post);
+            $this->cache?->clear();
+
+            return Response::json(['ok' => true, 'affected' => $result['affected'], 'sql' => $result['sql']]);
+        } catch (Throwable $failed) {
+            return Response::json(['ok' => false, 'message' => $failed->getMessage()], 422);
+        }
     }
 
     public function build(Request $request, array $params = []): Response

@@ -28,6 +28,8 @@
          data-schema-url="{{ schema_url }}"
          data-draft-sql="{{ draft_sql }}"
          data-console-url="{{ console_url }}"
+         data-action-preview-url="{{ action_preview_url }}"
+         data-action-run-url="{{ action_run_url }}"
          data-csrf="{{ csrf_token() }}">
         <div class="qb-mode-bar">
             <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
@@ -39,9 +41,59 @@
                 <span>{{ t('Query type') }}</span>
                 <select class="select select--sm" id="qb-query-type">
                     <option value="select" selected>{{ t('Select') }}</option>
+                    <option value="insert">{{ t('Insert') }}</option>
+                    <option value="update">{{ t('Update') }}</option>
+                    <option value="delete">{{ t('Delete') }}</option>
                     <option value="console">{{ t('SQL console') }}</option>
                 </select>
             </label>
+        </div>
+
+        <div class="qb-action-view" id="qb-action-view" hidden>
+            <section class="panel qb-action-panel">
+                <div class="panel__head"><h2 id="qb-action-title">{{ t('Insert') }}</h2></div>
+                <p class="hint" id="qb-action-help"></p>
+                <div class="field" style="max-width:360px">
+                    <label for="qb-action-table">{{ t('Table') }}</label>
+                    <select class="select" id="qb-action-table"></select>
+                </div>
+                <div id="qb-action-values-block">
+                    <div class="qb-action-block-head">
+                        <h3 id="qb-action-values-title">{{ t('Values') }}</h3>
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-value">{{ t('Add value') }}</button>
+                    </div>
+                    <div class="qb-action-rows" id="qb-action-values"></div>
+                </div>
+                <div id="qb-action-where-block">
+                    <div class="qb-action-block-head">
+                        <h3>{{ t('Only rows where') }}</h3>
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-where">{{ t('Add condition') }}</button>
+                    </div>
+                    <label class="qb-action-match">{{ t('Match') }}
+                        <select class="select select--sm" id="qb-action-match">
+                            <option value="all">{{ t('all conditions') }}</option>
+                            <option value="any">{{ t('any condition') }}</option>
+                        </select>
+                    </label>
+                    <div class="qb-action-rows" id="qb-action-where"></div>
+                    <p class="alert alert--error" id="qb-action-nowhere" hidden>{{ t('No conditions — every row will be affected.') }}</p>
+                </div>
+                <p class="alert alert--error" id="qb-action-error" hidden></p>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" id="qb-action-preview">{{ t('Preview action') }}</button>
+                    <button class="btn btn--danger" type="button" id="qb-action-run" disabled>{{ t('Run action') }}</button>
+                </div>
+                <pre class="code qb-action-sql" id="qb-action-sql" hidden></pre>
+                <label class="checkline" id="qb-action-confirm-wrap" hidden>
+                    <input class="checkbox" type="checkbox" id="qb-action-confirm">
+                    {{ t('I understand this action cannot be undone.') }}
+                </label>
+                <label class="checkline" id="qb-action-all-wrap" hidden>
+                    <input class="checkbox" type="checkbox" id="qb-action-all">
+                    {{ t('I understand this affects every row.') }}
+                </label>
+                <p class="alert alert--success" id="qb-action-result" hidden></p>
+            </section>
         </div>
 
         <div class="qb-design-view" id="qb-design-view">

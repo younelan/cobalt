@@ -775,10 +775,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   to allow all effects. The duplicate-table button was also being clipped out of the table list;
   it is now visible beside each table and adds the base table plus a copy, in addition to the
   existing card `+` control.
-- 2026-12-13 — Query workspace phases 1–2. Added a shared `QueryType` model, Select/Console type
-  switch, console↔builder SQL/database handoff (including drafts), and multi-statement SQL-tab
-  execution with one result set/tab per SELECT and per-statement error reporting. Action query
-  designers and parameters are the next phase. 166 unit + 132 integration tests.
+- 2026-12-13 — Query workspace phases 1–3. Added a shared `QueryType` model, Select/Insert/Update/
+  Delete/Console switch, console↔builder SQL/database handoff (including drafts), multi-statement
+  SQL-tab execution with one result set/tab per SELECT, and simple visual action builders with
+  preview, confirmation, full-table acknowledgement and parameterized execution. Parameters for
+  saved queries and action transactions remain. 166 unit + 133 integration tests.
 - 2026-12-13 — Database page simplification. The header is one compact row with a live
   table/engine/comment filter, Create table and a grouped Actions menu; the bulk bar stays hidden
   until at least one table is selected. Objects now explains views/routines/triggers/events in

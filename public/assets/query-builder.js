@@ -31,6 +31,31 @@
     const sqlSets = document.getElementById('qb-sql-sets');
     const typeSelect = document.getElementById('qb-query-type');
     const viewTabs = Array.from(document.querySelectorAll('[data-qb-view]'));
+    const tabsBar = viewTabs[0]?.parentElement || null;
+    const actionView = document.getElementById('qb-action-view');
+    const actionTable = document.getElementById('qb-action-table');
+    const actionTitle = document.getElementById('qb-action-title');
+    const actionHelp = document.getElementById('qb-action-help');
+    const actionValuesBlock = document.getElementById('qb-action-values-block');
+    const actionValuesTitle = document.getElementById('qb-action-values-title');
+    const actionValues = document.getElementById('qb-action-values');
+    const actionWhereBlock = document.getElementById('qb-action-where-block');
+    const actionWhere = document.getElementById('qb-action-where');
+    const actionMatch = document.getElementById('qb-action-match');
+    const actionNowhere = document.getElementById('qb-action-nowhere');
+    const actionSql = document.getElementById('qb-action-sql');
+    const actionError = document.getElementById('qb-action-error');
+    const actionResult = document.getElementById('qb-action-result');
+    const actionConfirmWrap = document.getElementById('qb-action-confirm-wrap');
+    const actionConfirm = document.getElementById('qb-action-confirm');
+    const actionAllWrap = document.getElementById('qb-action-all-wrap');
+    const actionAll = document.getElementById('qb-action-all');
+    const actionRun = document.getElementById('qb-action-run');
+    let actionType = 'select';
+    let actionValuesState = [];
+    let actionWhereState = [];
+    let actionPreviewed = false;
+    let actionRequiresAll = false;
     const cardWidth = 210;
     const joinTypes = {};
     const savedKey = 'cobalt_query_builder_saved';
@@ -769,6 +794,289 @@
         sqlText.dispatchEvent(new Event('cobalt-sql-updated'));
     }
 
+    function actionTableColumns() {
+        const table = tables.find((candidate) => candidate.name === actionTable?.value);
+        return (table?.columns || []).filter((column) => !column.generated && column.family !== 'binary');
+    }
+
+    function updateActionRunState() {
+        if (!actionRun) {
+            return;
+        }
+
+        actionRun.disabled = !actionPreviewed
+            || !actionConfirm?.checked
+            || (actionRequiresAll && !actionAll?.checked);
+    }
+
+    function actionReset() {
+        actionPreviewed = false;
+        actionRequiresAll = false;
+        actionSql.hidden = true;
+        actionSql.textContent = '';
+        actionError.hidden = true;
+        actionResult.hidden = true;
+        actionConfirmWrap.hidden = true;
+        actionAllWrap.hidden = true;
+        actionConfirm.checked = false;
+        actionAll.checked = false;
+        actionRun.disabled = true;
+    }
+
+    function removeActionRow(list, index) {
+        list.splice(index, 1);
+        actionReset();
+        renderActionRows();
+    }
+
+    function renderActionValues() {
+        actionValues.replaceChildren();
+        const columns = actionTableColumns();
+
+        if (actionValuesState.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'empty';
+            empty.textContent = __c('Add at least one value.');
+            actionValues.append(empty);
+            return;
+        }
+
+        actionValuesState.forEach((row, index) => {
+            const line = document.createElement('div');
+            line.className = 'qb-action-row';
+            const column = document.createElement('select');
+            column.className = 'select select--sm';
+            columns.forEach((candidate) => {
+                const option = document.createElement('option');
+                option.value = candidate.name;
+                option.textContent = candidate.name;
+                option.selected = candidate.name === row.column;
+                column.append(option);
+            });
+            column.addEventListener('change', () => { row.column = column.value; actionReset(); });
+
+            const value = document.createElement('input');
+            value.className = 'input input--sm';
+            value.placeholder = __c('Value');
+            value.value = row.value || '';
+            value.disabled = row.is_null;
+            value.addEventListener('input', () => { row.value = value.value; actionReset(); });
+
+            const nullLabel = document.createElement('label');
+            nullLabel.className = 'checkline';
+            const nullBox = document.createElement('input');
+            nullBox.type = 'checkbox';
+            nullBox.className = 'checkbox';
+            nullBox.checked = row.is_null;
+            nullBox.addEventListener('change', () => {
+                row.is_null = nullBox.checked;
+                value.disabled = row.is_null;
+                actionReset();
+            });
+            nullLabel.append(nullBox, document.createTextNode(' ' + __c('NULL')));
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'icon-btn icon-btn--danger';
+            remove.textContent = '×';
+            remove.addEventListener('click', () => removeActionRow(actionValuesState, index));
+            line.append(column, value, nullLabel, remove);
+            actionValues.append(line);
+        });
+    }
+
+    function renderActionWhere() {
+        actionWhere.replaceChildren();
+        const columns = actionTableColumns();
+        const operators = ['=', '<>', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IS NULL', 'IS NOT NULL'];
+
+        if (actionWhereState.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'empty';
+            empty.textContent = __c('No conditions. Every row will match.');
+            actionWhere.append(empty);
+        }
+
+        actionWhereState.forEach((row, index) => {
+            const line = document.createElement('div');
+            line.className = 'qb-action-row';
+            const column = document.createElement('select');
+            column.className = 'select select--sm';
+            columns.forEach((candidate) => {
+                const option = document.createElement('option');
+                option.value = candidate.name;
+                option.textContent = candidate.name;
+                option.selected = candidate.name === row.column;
+                column.append(option);
+            });
+            column.addEventListener('change', () => { row.column = column.value; actionReset(); });
+
+            const operator = document.createElement('select');
+            operator.className = 'select select--sm';
+            operators.forEach((candidate) => {
+                const option = document.createElement('option');
+                option.value = candidate;
+                option.textContent = candidate;
+                option.selected = candidate === row.operator;
+                operator.append(option);
+            });
+            const value = document.createElement('input');
+            value.className = 'input input--sm';
+            value.placeholder = __c('Value');
+            value.value = row.value || '';
+            value.disabled = row.operator === 'IS NULL' || row.operator === 'IS NOT NULL';
+            operator.addEventListener('change', () => {
+                row.operator = operator.value;
+                value.disabled = row.operator === 'IS NULL' || row.operator === 'IS NOT NULL';
+                actionReset();
+            });
+            value.addEventListener('input', () => { row.value = value.value; actionReset(); });
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'icon-btn icon-btn--danger';
+            remove.textContent = '×';
+            remove.addEventListener('click', () => removeActionRow(actionWhereState, index));
+            line.append(column, operator, value, remove);
+            actionWhere.append(line);
+        });
+    }
+
+    function renderActionRows() {
+        renderActionValues();
+        renderActionWhere();
+        const empty = actionWhereState.length === 0;
+        actionNowhere.hidden = actionType === 'insert' || !empty;
+    }
+
+    function resetActionRows() {
+        const columns = actionTableColumns();
+        actionValuesState = actionType === 'delete' || columns.length === 0
+            ? []
+            : [{column: columns[0].name, value: '', is_null: false}];
+        actionWhereState = actionType === 'insert' || columns.length === 0
+            ? []
+            : [{column: columns[0].name, operator: '=', value: ''}];
+        actionMatch.value = 'all';
+        actionReset();
+        renderActionRows();
+    }
+
+    function showAction(type) {
+        actionType = type;
+        const isInsert = type === 'insert';
+        const isUpdate = type === 'update';
+        const isDelete = type === 'delete';
+        actionValuesBlock.hidden = isDelete;
+        actionWhereBlock.hidden = isInsert;
+        actionValuesTitle.textContent = isUpdate ? __c('Set values') : __c('Values');
+        actionTitle.textContent = isInsert ? __c('Insert a row') : (isUpdate ? __c('Update rows') : __c('Delete rows'));
+        actionHelp.textContent = isInsert
+            ? __c('Choose a table and fill the new row values.')
+            : (isUpdate ? __c('Choose a table, the values to change, and which rows to update.') : __c('Choose a table and the rows to delete.'));
+        tabsBar.hidden = true;
+        designView.hidden = true;
+        sqlView.hidden = true;
+        datasheetView.hidden = true;
+        actionView.hidden = false;
+
+        if (actionTable.options.length === 0) {
+            tables.forEach((table) => {
+                const option = document.createElement('option');
+                option.value = table.name;
+                option.textContent = table.name;
+                actionTable.append(option);
+            });
+        }
+
+        resetActionRows();
+    }
+
+    function hideAction() {
+        actionType = 'select';
+        actionView.hidden = true;
+        tabsBar.hidden = false;
+        showView('design');
+    }
+
+    function actionBody() {
+        const body = new URLSearchParams();
+        body.set('_token', root.dataset.csrf);
+        body.set('type', actionType);
+        body.set('table', actionTable.value);
+        body.set('match', actionMatch.value);
+
+        actionValuesState.forEach((row, index) => {
+            body.set('values[' + index + '][column]', row.column);
+            body.set('values[' + index + '][value]', row.value || '');
+            if (row.is_null) {
+                body.set('values[' + index + '][is_null]', '1');
+            }
+        });
+        actionWhereState.forEach((row, index) => {
+            body.set('where[' + index + '][column]', row.column);
+            body.set('where[' + index + '][operator]', row.operator);
+            body.set('where[' + index + '][value]', row.value || '');
+        });
+
+        return body;
+    }
+
+    async function previewAction() {
+        actionReset();
+        actionRun.disabled = true;
+        const payload = await postJson(root.dataset.actionPreviewUrl, actionBody());
+
+        if (!payload.ok) {
+            actionError.textContent = payload.message || __c('Query failed.');
+            actionError.hidden = false;
+            return;
+        }
+
+        actionSql.textContent = payload.sql || '';
+        actionSql.hidden = false;
+        actionConfirmWrap.hidden = false;
+        actionAllWrap.hidden = !payload.requires_all;
+        actionRequiresAll = Boolean(payload.requires_all);
+        actionPreviewed = true;
+        updateActionRunState();
+
+        if (payload.warnings && payload.warnings.length > 0) {
+            actionNowhere.hidden = false;
+        }
+    }
+
+    async function runAction() {
+        if (!actionPreviewed) {
+            return;
+        }
+
+        if (!actionConfirm.checked) {
+            actionError.textContent = __c('Confirm the action before running it.');
+            actionError.hidden = false;
+            return;
+        }
+
+        const body = actionBody();
+        body.set('confirm', '1');
+        if (actionAll.checked) {
+            body.set('ack_all', '1');
+        }
+
+        const payload = await postJson(root.dataset.actionRunUrl, body);
+
+        if (!payload.ok) {
+            actionError.textContent = payload.message || __c('Query failed.');
+            actionError.hidden = false;
+            return;
+        }
+
+        actionResult.textContent = (payload.affected || 0) + ' ' + __c('rows affected.');
+        actionResult.hidden = false;
+        actionPreviewed = false;
+        actionRun.disabled = true;
+    }
+
     function showView(view) {
         currentView = view;
         designView.hidden = view !== 'design';
@@ -1246,8 +1554,39 @@
         if (typeSelect.value === 'console') {
             const suffix = sqlText.value.trim() !== '' ? '&sql=' + encodeURIComponent(sqlText.value) : '';
             location.href = root.dataset.consoleUrl + suffix;
+            return;
+        }
+
+        if (['insert', 'update', 'delete'].includes(typeSelect.value)) {
+            showAction(typeSelect.value);
+            return;
+        }
+
+        hideAction();
+    });
+
+    actionTable?.addEventListener('change', resetActionRows);
+    actionMatch?.addEventListener('change', actionReset);
+    document.getElementById('qb-action-add-value')?.addEventListener('click', () => {
+        const columns = actionTableColumns();
+        if (columns.length > 0) {
+            actionValuesState.push({column: columns[0].name, value: '', is_null: false});
+            actionReset();
+            renderActionRows();
         }
     });
+    document.getElementById('qb-action-add-where')?.addEventListener('click', () => {
+        const columns = actionTableColumns();
+        if (columns.length > 0) {
+            actionWhereState.push({column: columns[0].name, operator: '=', value: ''});
+            actionReset();
+            renderActionRows();
+        }
+    });
+    document.getElementById('qb-action-preview')?.addEventListener('click', previewAction);
+    actionRun?.addEventListener('click', runAction);
+    actionConfirm?.addEventListener('change', () => { actionError.hidden = true; updateActionRunState(); });
+    actionAll?.addEventListener('change', () => { actionError.hidden = true; updateActionRunState(); });
 
     document.getElementById('qb-console-link')?.addEventListener('click', (event) => {
         const sql = sqlText.value.trim();

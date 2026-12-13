@@ -955,6 +955,91 @@ final class BrowseTest extends TestCase
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
     }
 
+    public function testVisualActionQueries(): void
+    {
+        $this->pdo->exec('CREATE TABLE action_scratch (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50), qty INT)');
+
+        try {
+            $insert = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/action/preview',
+                [
+                    '_token' => 'tok',
+                    'type' => 'insert',
+                    'table' => 'action_scratch',
+                    'values' => [
+                        ['column' => 'name', 'value' => 'first'],
+                        ['column' => 'qty', 'value' => '3'],
+                    ],
+                ],
+            ));
+            self::assertSame(200, $insert->status());
+            $insertPreview = json_decode($insert->body(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertStringStartsWith('INSERT INTO', $insertPreview['sql']);
+
+            $run = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/action/run',
+                [
+                    '_token' => 'tok',
+                    'type' => 'insert',
+                    'table' => 'action_scratch',
+                    'values' => [
+                        ['column' => 'name', 'value' => 'first'],
+                        ['column' => 'qty', 'value' => '3'],
+                    ],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(200, $run->status());
+            self::assertSame('first', (string) $this->pdo->query('SELECT name FROM action_scratch WHERE id = 1')->fetchColumn());
+
+            $update = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/action/run',
+                [
+                    '_token' => 'tok',
+                    'type' => 'update',
+                    'table' => 'action_scratch',
+                    'values' => [['column' => 'name', 'value' => 'changed']],
+                    'where' => [['column' => 'id', 'operator' => '=', 'value' => '1']],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(200, $update->status());
+            self::assertSame('changed', (string) $this->pdo->query('SELECT name FROM action_scratch WHERE id = 1')->fetchColumn());
+
+            $unsafe = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/action/run',
+                [
+                    '_token' => 'tok',
+                    'type' => 'update',
+                    'table' => 'action_scratch',
+                    'values' => [['column' => 'name', 'value' => 'all']],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(422, $unsafe->status());
+
+            $delete = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/action/run',
+                [
+                    '_token' => 'tok',
+                    'type' => 'delete',
+                    'table' => 'action_scratch',
+                    'where' => [['column' => 'id', 'operator' => '=', 'value' => '1']],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(200, $delete->status());
+            self::assertSame('0', (string) $this->pdo->query('SELECT COUNT(*) FROM action_scratch')->fetchColumn());
+        } finally {
+            $this->pdo->exec('DROP TABLE IF EXISTS action_scratch');
+        }
+    }
+
     public function testObjectEditorUpdatesAndDropsAView(): void
     {
         $this->pdo->exec('CREATE VIEW scratch_view AS SELECT id, email FROM customers');
