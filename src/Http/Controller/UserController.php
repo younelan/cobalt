@@ -65,12 +65,69 @@ final class UserController extends Controller
         }
 
         try {
-            $server->userAdmin()->create($name, $host, $password);
+            $admin = $server->userAdmin();
+            $admin->create($name, $host, $password);
+
+            $wanted = array_map('strval', (array) ($request->post['global'] ?? []));
+
+            foreach (array_intersect($admin->globalPrivileges(), $wanted) as $privilege) {
+                $admin->grant($name, $host, PrivilegeTarget::global(), $privilege);
+            }
+
+            if (!$isPg && isset($request->post['create_database'])) {
+                $database = trim((string) ($request->post['database_name'] ?? ''));
+
+                if ($database === '') {
+                    $database = $name;
+                }
+
+                if (preg_match('/^[A-Za-z0-9_]{1,64}$/', $database) !== 1) {
+                    throw new \RuntimeException('The database name may contain letters, digits and underscores only.');
+                }
+
+                $server->pdo()->exec('CREATE DATABASE ' . $server->driver()->quote($database));
+
+                foreach ($admin->databasePrivileges() as $privilege) {
+                    $admin->grant($name, $host, PrivilegeTarget::database($database), $privilege);
+                }
+            }
         } catch (Throwable $failed) {
             return $this->renderIndex($server, $request, $failed->getMessage(), 422);
         }
 
         return Response::redirect($request->url($this->withMessage($this->showUrl($name, $host), 'created')));
+    }
+
+    public function rename(Request $request, array $params = []): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $name = (string) ($params['name'] ?? '');
+        $host = $this->host($request);
+        $context = (string) ($request->post['context'] ?? '');
+        $newName = trim((string) ($request->post['new_name'] ?? ''));
+        $isPg = $server->driver()->key() === 'pgsql';
+        $newHost = $isPg ? null : $this->validHost($request->post['new_host'] ?? $host);
+
+        if (!$this->validName($newName)) {
+            return $this->renderShow($server, $request, $name, $host, $context, 'Choose a valid new name.', 422);
+        }
+
+        if (!$isPg && $newHost === null) {
+            return $this->renderShow($server, $request, $name, $host, $context, 'Choose a valid new host.', 422);
+        }
+
+        try {
+            $server->userAdmin()->rename($name, $host, $newName, $newHost);
+        } catch (Throwable $failed) {
+            return $this->renderShow($server, $request, $name, $host, $context, $failed->getMessage(), 422);
+        }
+
+        return Response::redirect($request->url($this->withMessage($this->showUrl($newName, $newHost, $context), 'renamed')));
     }
 
     public function privileges(Request $request, array $params = []): Response
@@ -247,12 +304,19 @@ final class UserController extends Controller
      */
     private function saveGlobal(UserAdmin $admin, string $name, ?string $host, AccountPrivileges $current, array $post): void
     {
+        $preset = (string) ($post['preset'] ?? '');
+        $wanted = match ($preset) {
+            'all' => $admin->globalPrivileges(),
+            'none' => [],
+            default => array_map('strval', (array) ($post['global'] ?? [])),
+        };
+
         $this->applyDiff(
             $admin,
             $name,
             $host,
             PrivilegeTarget::global(),
-            array_map('strval', (array) ($post['global'] ?? [])),
+            $wanted,
             $current->global,
             $admin->globalPrivileges(),
         );
@@ -420,6 +484,7 @@ final class UserController extends Controller
             'server' => $this->serverInfo($server),
             'is_pgsql' => $server->driver()->key() === 'pgsql',
             'users' => $server->userAdmin()->users(),
+            'global_privileges' => $server->userAdmin()->globalPrivileges(),
             'error' => $error,
             'message' => $this->message($request),
         ]), $status);
@@ -459,6 +524,7 @@ final class UserController extends Controller
             'column_privileges' => $admin->columnPrivileges(),
             'columns' => $privileges->columns,
             'roles' => $privileges->roles,
+            'owned' => $admin->ownedObjects($name, $host),
             'all_roles' => $allRoles,
             'databases' => $databases,
             'selected_db' => $selected,
@@ -549,6 +615,7 @@ final class UserController extends Controller
             'account' => 'Account settings updated.',
             'password' => 'Password changed.',
             'roles' => 'Role membership updated.',
+            'renamed' => 'Account renamed.',
             default => null,
         };
     }

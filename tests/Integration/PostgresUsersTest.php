@@ -125,12 +125,28 @@ final class PostgresUsersTest extends TestCase
         self::assertSame('no', $admin->accountInfo($this->name, null)['Create databases']);
     }
 
+    public function testRenameAndOwnedObjects(): void
+    {
+        $admin = ServerConnection::open($this->credentials)->userAdmin();
+        $admin->create($this->name, null, 'Passw0rd!123');
+        $renamed = $this->name . '_r';
+
+        try {
+            $admin->rename($this->name, null, $renamed, null);
+            self::assertContains($renamed, array_column($admin->users(), 'name'));
+            self::assertSame([], $admin->ownedObjects($renamed, null)['Tables']);
+        } finally {
+            $admin->drop($renamed, null);
+        }
+    }
+
     public function testUserPagesShowAndSavePrivileges(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [
             '_token' => 'tok',
             'name' => $this->name,
             'password' => 'Passw0rd!123',
+            'global' => ['LOGIN', 'CREATEDB'],
         ]));
         self::assertSame(302, $created->status());
 

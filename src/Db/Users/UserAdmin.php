@@ -54,6 +54,15 @@ interface UserAdmin
 
     public function create(string $name, ?string $host, string $password): void;
 
+    public function rename(string $name, ?string $host, string $newName, ?string $newHost): void;
+
+    /**
+     * Objects this account owns (PostgreSQL); empty when ownership is not an account concept.
+     *
+     * @return array<string, list<string>>
+     */
+    public function ownedObjects(string $name, ?string $host): array;
+
     public function drop(string $name, ?string $host): void;
 
     /**

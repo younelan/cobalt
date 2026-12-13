@@ -370,6 +370,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — User management round two: creating an account can apply initial global
+  privileges and, on MySQL, create a database and grant all privileges on it; accounts can be
+  renamed (MySQL including host, PostgreSQL ALTER ROLE RENAME); the global privilege form has
+  Grant all / Revoke all; PostgreSQL shows the objects the role owns. Verified live: MySQL create
+  with SELECT + a new database (grant visible in mysql.db) and rename; PostgreSQL create with
+  LOGIN/CREATEDB and rename. 135 unit + 92 integration tests. Still open: default privileges,
+  role admin options/default roles, PostgreSQL per-role parameters, and MySQL role creation.
 - 2026-12-13 — User management completed to phpMyAdmin depth. Privileges are read from the
   engines' grant storage (MySQL `mysql.user`/`global_grants`/`db`/`tables_priv`/`columns_priv`;
   PostgreSQL ACL arrays via `aclexplode`) and presented as checked matrices for global, database,

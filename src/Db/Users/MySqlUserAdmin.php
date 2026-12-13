@@ -231,6 +231,20 @@ final class MySqlUserAdmin implements UserAdmin
         $this->pdo->exec('CREATE USER ' . $this->account($name, $host) . ' IDENTIFIED BY ' . $this->pdo->quote($password));
     }
 
+    public function rename(string $name, ?string $host, string $newName, ?string $newHost): void
+    {
+        $this->pdo->exec(sprintf(
+            'RENAME USER %s TO %s',
+            $this->account($name, $host),
+            $this->account($newName, $newHost ?? $host),
+        ));
+    }
+
+    public function ownedObjects(string $name, ?string $host): array
+    {
+        return [];
+    }
+
     public function drop(string $name, ?string $host): void
     {
         $this->pdo->exec('DROP USER IF EXISTS ' . $this->account($name, $host));

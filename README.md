@@ -25,9 +25,11 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   connections and encrypted passwords. The login form remembers the engine you used last.
 - **User management**: list, create and drop accounts/roles, and edit **current** privileges as
   checkboxes at every level — global/server, database, schema (PostgreSQL), table and column — read
-  from the engine's grant tables/ACLs, not from `SHOW GRANTS` text. Account settings (lock, password
-  expiry, resource limits, SSL for MySQL; attributes, connection limit, password expiry for
-  PostgreSQL), password changes and role membership are included. Passwords are sent to the server
+  from the engine's grant tables/ACLs, not from `SHOW GRANTS` text. Create an account with initial
+  privileges (and on MySQL optionally a database granted to it), rename accounts, use Grant all /
+  Revoke all, see objects a PostgreSQL role owns, edit account settings (lock, password expiry,
+  resource limits, SSL for MySQL; attributes, connection limit, password expiry for PostgreSQL),
+  change passwords and manage role membership. Passwords are sent to the server
   and never stored by cobalt.
 - **Nine interface languages** — English, French, Spanish, German, Portuguese, Arabic, Japanese,
   Hindi and Chinese — switched from the header and remembered in a cookie. Missing strings fall

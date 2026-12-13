@@ -87,6 +87,56 @@ final class MySqlUsersTest extends TestCase
         self::assertSame('N', $admin->accountInfo($this->name, '127.0.0.1')['Account locked']);
     }
 
+    public function testCreateWithInitialPrivilegesAndADatabase(): void
+    {
+        $database = 'cobalt_db_' . bin2hex(random_bytes(4));
+
+        try {
+            $created = $this->app()->handle(Request::create('POST', '/users', [
+                '_token' => 'tok',
+                'name' => $this->name,
+                'host' => '127.0.0.1',
+                'password' => 'Passw0rd!123',
+                'global' => ['SELECT'],
+                'create_database' => '1',
+                'database_name' => $database,
+            ]));
+
+            self::assertSame(302, $created->status());
+            self::assertContains($database, array_map(
+                'strval',
+                $this->pdo->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN),
+            ));
+
+            $admin = ServerConnection::open($this->credentials())->userAdmin();
+            $privileges = $admin->privileges($this->name, '127.0.0.1');
+            self::assertTrue($privileges->global['SELECT']);
+            self::assertTrue($privileges->databasePrivileges($database)['SELECT']);
+        } finally {
+            $this->pdo?->exec('DROP DATABASE IF EXISTS `' . $database . '`');
+        }
+    }
+
+    public function testRenameChangesTheAccount(): void
+    {
+        $admin = ServerConnection::open($this->credentials())->userAdmin();
+        $admin->create($this->name, '127.0.0.1', 'Passw0rd!123');
+        $renamed = $this->name . '_r';
+
+        try {
+            $admin->rename($this->name, '127.0.0.1', $renamed, 'localhost');
+            $names = array_map(
+                static fn (array $user): string => $user['name'] . '@' . $user['host'],
+                $admin->users(),
+            );
+
+            self::assertContains($renamed . '@localhost', $names);
+            self::assertNotContains($this->name . '@127.0.0.1', $names);
+        } finally {
+            $this->pdo?->exec("DROP USER IF EXISTS '" . $renamed . "'@'localhost'");
+        }
+    }
+
     public function testUserPagesEditPrivilegesAndDrop(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [

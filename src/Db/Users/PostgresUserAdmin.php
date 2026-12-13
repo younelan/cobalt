@@ -252,6 +252,51 @@ final class PostgresUserAdmin implements UserAdmin
         ));
     }
 
+    public function rename(string $name, ?string $host, string $newName, ?string $newHost): void
+    {
+        $this->pdo->exec(sprintf(
+            'ALTER ROLE %s RENAME TO %s',
+            $this->identifier($name),
+            $this->identifier($newName),
+        ));
+    }
+
+    public function ownedObjects(string $name, ?string $host): array
+    {
+        $statement = $this->pdo->prepare('SELECT oid FROM pg_roles WHERE rolname = ?');
+        $statement->execute([$name]);
+        $oid = (int) $statement->fetchColumn();
+
+        if ($oid === 0) {
+            return [];
+        }
+
+        $databases = $this->pdo->prepare('SELECT datname FROM pg_database WHERE datdba = ? ORDER BY datname');
+        $databases->execute([$oid]);
+
+        $schemas = $this->pdo->prepare(
+            "SELECT nspname FROM pg_namespace
+             WHERE nspowner = ? AND nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'
+             ORDER BY nspname",
+        );
+        $schemas->execute([$oid]);
+
+        $tables = $this->pdo->prepare(
+            "SELECT n.nspname || '.' || c.relname AS name
+             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE c.relowner = ? AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+               AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
+             ORDER BY 1",
+        );
+        $tables->execute([$oid]);
+
+        return [
+            'Databases' => array_map('strval', $databases->fetchAll(PDO::FETCH_COLUMN)),
+            'Schemas' => array_map('strval', $schemas->fetchAll(PDO::FETCH_COLUMN)),
+            'Tables' => array_map('strval', $tables->fetchAll(PDO::FETCH_COLUMN)),
+        ];
+    }
+
     public function drop(string $name, ?string $host): void
     {
         $privileges = $this->privileges($name, null);

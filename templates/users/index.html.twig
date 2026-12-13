@@ -34,6 +34,31 @@
                     <span class="hint">{{ t('At least 8 characters. It is not stored by cobalt.') }}</span>
                 </div>
             </div>
+            <details class="create-privs" style="margin-top:10px">
+                <summary>{{ t('Initial global privileges') }}</summary>
+                <div class="check-grid">
+                    {% for privilege in global_privileges %}
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="global[]" value="{{ privilege }}">
+                            {{ privilege }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </details>
+            {% if not is_pgsql %}
+                <div class="check-grid" style="margin-top:10px">
+                    <label class="checkline">
+                        <input class="checkbox" type="checkbox" name="create_database">
+                        {{ t('Create database and grant all privileges') }}
+                    </label>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="database-name">{{ t('Database name (blank = username)') }}</label>
+                        <input class="input" id="database-name" name="database_name" placeholder="{{ t('Database name') }}">
+                    </div>
+                </div>
+            {% endif %}
             <div class="form-actions"><button class="btn" type="submit">{{ t('Create user') }}</button></div>
         </form>
     </section>
