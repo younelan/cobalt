@@ -331,6 +331,7 @@ final class QueryBuilderParser
             $parts = $this->splitOn($condition);
             $columns = [];
             $toColumns = [];
+            $pairs = [];
 
             foreach ($parts as $part) {
                 if (preg_match('/^\s*(.+?)\s*=\s*(.+?)\s*$/', $part, $pair) !== 1) {
@@ -349,6 +350,8 @@ final class QueryBuilderParser
                 } else {
                     throw new RuntimeException('Design view cannot map the join direction.');
                 }
+
+                $pairs[] = [$leftTable, $leftColumn, $rightTable, $rightColumn];
             }
 
             $type = strtoupper($match[1] ?: 'INNER');
@@ -382,8 +385,15 @@ final class QueryBuilderParser
                 }
             }
 
-            if ($foreignKey === null) {
-                throw new RuntimeException('Design view only maps joins backed by a foreign key.');
+            if ($foreignKey !== null) {
+                $key = $fromName . '|' . $foreignKey->name . '|' . $toName;
+            } else {
+                // The visual builder supports custom joins; preserve the ON direction.
+                $fromName = $pairs[0][0];
+                $toName = $pairs[0][2];
+                $finalColumns = array_column($pairs, 1);
+                $finalTo = array_column($pairs, 3);
+                $key = 'custom|' . $fromName . '|' . implode(',', $finalColumns) . '|' . $toName . '|' . implode(',', $finalTo);
             }
 
             $joins[] = [
@@ -392,7 +402,7 @@ final class QueryBuilderParser
                 'to' => $toName,
                 'toColumns' => $finalTo,
                 'type' => $type,
-                'key' => $fromName . '|' . $foreignKey->name . '|' . $toName,
+                'key' => $key,
             ];
             $joined[] = $ref['table'];
         }

@@ -50,6 +50,21 @@ final class QueryBuilderParserTest extends TestCase
         self::assertSame('orders|fk_orders_customer|customers', $spec['joins'][0]['key']);
     }
 
+    public function testMapsCustomJoinsEvenWithoutAForeignKey(): void
+    {
+        $spec = (new QueryBuilderParser($this->schema()))->parse(
+            'SELECT `customers`.`email` AS `customers.email`, `orders`.`order_no` AS `orders.order_no`'
+            . ' FROM `db`.`customers` AS `customers`'
+            . ' LEFT JOIN `db`.`orders` AS `orders` ON `customers`.`email` = `orders`.`order_no`'
+            . ' LIMIT 5',
+        );
+
+        self::assertCount(1, $spec['joins']);
+        self::assertSame('customers', $spec['joins'][0]['from']);
+        self::assertSame('orders', $spec['joins'][0]['to']);
+        self::assertStringStartsWith('custom|', $spec['joins'][0]['key']);
+    }
+
     public function testRejectsNonSelectAndExpressions(): void
     {
         $parser = new QueryBuilderParser($this->schema());
@@ -67,6 +82,7 @@ final class QueryBuilderParserTest extends TestCase
         $orders = new Table('orders', 'db', 'InnoDB', 0, 0, '', [
             new Column('id', 0, 'int', 'number', false, null, true, false),
             new Column('customer_id', 1, 'int', 'number', false, null, false, false),
+            new Column('order_no', 2, 'int', 'number', false, null, false, false),
         ], [], [
             new ForeignKey('fk_orders_customer', ['customer_id'], 'db', 'customers', ['id'], 'CASCADE', 'RESTRICT'),
         ]);

@@ -931,8 +931,21 @@
         }));
         Object.keys(joinTypes).forEach((key) => { delete joinTypes[key]; });
         (spec.joins || []).forEach((join) => {
-            if (join.key) {
-                joinTypes[join.key] = join.type || 'INNER';
+            if (!join.key) {
+                return;
+            }
+
+            joinTypes[join.key] = join.type || 'INNER';
+
+            if (join.key.startsWith('custom|')) {
+                customJoins.push({
+                    from: join.from,
+                    columns: join.columns,
+                    to: join.to,
+                    toColumns: join.toColumns,
+                    type: join.type || 'INNER',
+                    key: join.key,
+                });
             }
         });
         document.getElementById('qb-match').value = spec.match || 'all';
