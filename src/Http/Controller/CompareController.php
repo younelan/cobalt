@@ -14,6 +14,9 @@ use Cobalt\Http\Response;
 
 final class CompareController extends Controller
 {
+    private const PENDING_KEY = 'migration_pending';
+    private const PENDING_TTL = 600;
+
     public function index(Request $request): Response
     {
         $server = $this->connect($request);
@@ -70,6 +73,7 @@ final class CompareController extends Controller
             'right' => $right,
             'tables' => $diff->tables,
             'counts' => $diff->counts(),
+            'message' => ($request->query['msg'] ?? null) === 'applied' ? 'Migration applied.' : null,
         ]));
     }
 
@@ -143,16 +147,125 @@ final class CompareController extends Controller
         }
 
         $diff = (new SchemaComparator())->compare($server->schema($left), $server->schema($right));
-        $statements = (new MigrationPlanner())->statements($diff, $selected === [] ? null : $selected);
 
-        return Response::html($this->view->render('compare/sql.html.twig', [
+        if ($selected === []) {
+            return Response::html($this->view->render('compare/apply.html.twig', [
+                'server' => $this->serverInfo($server),
+                'left' => $left,
+                'right' => $right,
+                'selected' => [],
+                'statements' => [],
+                'error' => 'Select at least one table to migrate.',
+                'summary_url' => $request->url($this->comparePath($left, $right)),
+            ]), 422);
+        }
+
+        $statements = (new MigrationPlanner())->statements($diff, $selected, $right);
+
+        $token = bin2hex(random_bytes(16));
+        $pending = $_SESSION[self::PENDING_KEY] ?? [];
+        $pending = is_array($pending) ? $pending : [];
+
+        foreach ($pending as $key => $entry) {
+            if (!is_array($entry) || (time() - (int) ($entry['time'] ?? 0)) > self::PENDING_TTL) {
+                unset($pending[$key]);
+            }
+        }
+
+        $pending[$token] = [
+            'left' => $left,
+            'right' => $right,
+            'statements' => array_map(static fn ($statement): array => [
+                'sql' => $statement->sql,
+                'destructive' => $statement->destructive,
+                'warnings' => $statement->warnings,
+            ], $statements),
+            'time' => time(),
+        ];
+
+        $_SESSION[self::PENDING_KEY] = array_slice($pending, -5, null, true);
+
+        return Response::html($this->view->render('compare/apply.html.twig', [
             'server' => $this->serverInfo($server),
             'left' => $left,
             'right' => $right,
             'selected' => $selected,
             'statements' => $statements,
+            'token' => $token,
+            'transactional' => $server->capabilities()->ddlInTransaction,
+            'destructive_count' => count(array_filter($statements, static fn ($statement): bool => $statement->destructive)),
             'summary_url' => $request->url($this->comparePath($left, $right)),
         ]));
+    }
+
+    public function apply(Request $request): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $token = (string) ($request->post['token'] ?? '');
+        $pending = $_SESSION[self::PENDING_KEY][$token] ?? null;
+
+        if (!is_array($pending) || (time() - (int) ($pending['time'] ?? 0)) > self::PENDING_TTL) {
+            throw new HttpException(404, 'This migration has expired. Build it again.');
+        }
+
+        unset($_SESSION[self::PENDING_KEY][$token]);
+
+        $left = (string) ($pending['left'] ?? '');
+        $right = (string) ($pending['right'] ?? '');
+        $summaryUrl = $request->url($this->comparePath($left, $right));
+        $applyUrl = $summaryUrl;
+
+        $applied = 0;
+        $failedSql = null;
+        $error = null;
+        $transactional = $server->capabilities()->ddlInTransaction;
+
+        if ($transactional) {
+            $server->pdo()->beginTransaction();
+        }
+
+        foreach ($pending['statements'] as $statement) {
+            try {
+                $server->pdo()->exec($statement['sql']);
+                $applied++;
+            } catch (\PDOException $exception) {
+                $error = $exception->getMessage();
+                $failedSql = $statement['sql'];
+                break;
+            }
+        }
+
+        if ($transactional) {
+            if ($error === null) {
+                $server->pdo()->commit();
+            } else {
+                $server->pdo()->rollBack();
+            }
+        }
+
+        $this->cache?->clear();
+
+        if ($error !== null) {
+            return Response::html($this->view->render('compare/apply.html.twig', [
+                'server' => $this->serverInfo($server),
+                'left' => $left,
+                'right' => $right,
+                'selected' => [],
+                'statements' => [],
+                'error' => $error,
+                'failed_sql' => $failedSql,
+                'applied' => $applied,
+                'transactional' => $transactional,
+                'summary_url' => $summaryUrl,
+            ]), 500);
+        }
+
+        return Response::redirect($summaryUrl . (str_contains($summaryUrl, '?') ? '&' : '?') . 'msg=applied');
     }
 
     /**

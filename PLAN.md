@@ -8,8 +8,9 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M7 — migration apply (last v1 milestone)
-**Next:** After v1 (M8 Postgres, M9 accounts, M10 extras)
+**Now:** After v1 — M8 Postgres
+**Next:** M9 accounts, then M10 extras
+**v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -56,7 +57,7 @@ phpMyAdmin's cookie auth does.
 | Run arbitrary SQL | done | M6 |
 | Compare two schemas (ported) | done | M2.5 |
 | Generate migration SQL from a diff | done | M2.5 |
-| Apply a migration to a target with preview | todo | M7 |
+| Apply a migration to a target with preview | done | M7 |
 | Postgres support | after v1 | M8 |
 | Cobalt accounts, several saved connections | after v1 | M9 |
 | Export / import | after v1 | M10 |
@@ -165,8 +166,12 @@ The model every screen is generated from. ~2–3 sessions.
   were dropped
 
 ## M7 — Migration apply
-- [ ] Apply to a target with preview (respects `Capabilities::ddlInTransaction`)
-- Verify: two divergent fixture databases converge
+- [x] Apply to a target from the compare screen: select tables, review generated statements,
+      apply with a one-time session token
+- [x] Target-qualified statements (`right` database), destructive statements called out
+- [x] Transactional only when `Capabilities::ddlInTransaction` says so; MySQL warns instead
+- Verify: two divergent databases (one missing a column, one with an extra table) converged —
+  2 identical tables, 0 different, 0 missing afterwards
 
 ## After v1
 - **M8 Postgres** — introspector, grammar, DDL emitter; proves the seam. Reads grants, hides
@@ -229,6 +234,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D24** Migration statements are generated for the target database and the user must select the
+  tables explicitly; there is no "apply everything" default. Apply reuses the DDL pattern (one-time
+  token, server-generated statements) and wraps in a transaction only when the driver reports
+  transactional DDL.
 - **D23** The console runs one statement at a time, exactly as typed, against the selected database
   or none. Results are capped at 500 displayed rows; history keeps the last 10 statements in the
   session and pre-fills rather than re-runs them.
@@ -283,6 +292,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M7 done, **v1 complete**. Compare gains "Apply to target": explicit table selection,
+  reviewed statements targeted at the right database, destructive warnings, one-time apply token.
+  Verified against two demo databases: right gained the missing `total` column and lost its extra
+  `legacy` table; re-comparison reported 2 identical, 0 different. Fixed a real bug found here:
+  migration statements were qualified with the source database, so CREATE/ALTER would have hit the
+  wrong schema. 105 unit tests + 55 integration tests.
 - 2026-12-13 — M6 done. SQL console: statement textarea with optional database, result grid with
   timing and affected/row counts, 500-row cap, and session history with pre-fill. Verified against
   `information_schema` (2 rows, 0.7 ms) and an invalid statement (SQLSTATE shown). 105 unit tests +

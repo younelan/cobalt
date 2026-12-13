@@ -44,7 +44,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = (new MigrationPlanner())->statements((new SchemaComparator())->compare($left, $right));
 
         self::assertCount(1, $statements);
-        self::assertSame('DROP TABLE `users`', $statements[0]->sql);
+        self::assertSame('DROP TABLE `x`.`users`', $statements[0]->sql);
         self::assertTrue($statements[0]->destructive);
     }
 
@@ -55,7 +55,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = $this->statementsFor($leftUsers, $rightUsers);
 
         self::assertSame(
-            'ALTER TABLE `users` ADD COLUMN `age` int NOT NULL DEFAULT 0',
+            'ALTER TABLE `x`.`users` ADD COLUMN `age` int NOT NULL DEFAULT 0',
             $statements[0]->sql,
         );
     }
@@ -67,7 +67,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = $this->statementsFor($leftUsers, $rightUsers);
 
         self::assertSame(
-            'ALTER TABLE `users` MODIFY COLUMN `email` varchar(320) NOT NULL',
+            'ALTER TABLE `x`.`users` MODIFY COLUMN `email` varchar(320) NOT NULL',
             $statements[0]->sql,
         );
     }
@@ -78,7 +78,7 @@ final class MigrationPlannerTest extends TestCase
         $rightUsers = $this->users(['legacy' => $this->column('legacy', 'text', true)]);
         $statements = $this->statementsFor($leftUsers, $rightUsers);
 
-        self::assertSame('ALTER TABLE `users` DROP COLUMN `legacy`', $statements[0]->sql);
+        self::assertSame('ALTER TABLE `x`.`users` DROP COLUMN `legacy`', $statements[0]->sql);
         self::assertTrue($statements[0]->destructive);
     }
 
@@ -92,7 +92,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = $this->statementsFor($leftUsers, $rightUsers);
 
         self::assertSame(
-            'ALTER TABLE `users` ADD UNIQUE KEY `uniq_email` (`email`)',
+            'ALTER TABLE `x`.`users` ADD UNIQUE KEY `uniq_email` (`email`)',
             $statements[0]->sql,
         );
     }
@@ -104,7 +104,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = $this->statementsFor($leftOrders, $rightOrders);
 
         self::assertSame(
-            'ALTER TABLE `orders` ADD CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT',
+            'ALTER TABLE `x`.`orders` ADD CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT',
             $statements[0]->sql,
         );
     }

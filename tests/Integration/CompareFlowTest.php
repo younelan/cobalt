@@ -100,7 +100,8 @@ final class CompareFlowTest extends TestCase
         ]));
 
         self::assertSame(200, $response->status());
-        self::assertStringContainsString('Back to summary', $response->body());
+        self::assertStringContainsString('name="token"', $response->body());
+        self::assertStringContainsString('Apply to', $response->body());
     }
 
     private function app(): App

@@ -29,6 +29,10 @@
         </div>
     </div>
 
+    {% if message %}
+        <p class="alert alert--success">{{ t(message) }}</p>
+    {% endif %}
+
     <form method="get" action="{{ url('/compare') }}" class="compare-bar panel" style="margin-bottom:16px">
         <div class="field">
             <label for="left">{{ t('Source') }}</label>
@@ -86,7 +90,7 @@
         </table>
 
         <div class="form-actions">
-            <button class="btn btn--ghost" type="submit">{{ t('SQL for selected') }}</button>
+            <button class="btn btn--ghost" type="submit">{{ t('Review SQL') }}</button>
         </div>
     </form>
 {% endblock %}

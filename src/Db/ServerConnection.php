@@ -42,6 +42,11 @@ final class ServerConnection
         return $this->pdo;
     }
 
+    public function capabilities(): Capabilities
+    {
+        return Capabilities::mysql();
+    }
+
     public function introspector(): MySqlIntrospector
     {
         return new MySqlIntrospector($this->pdo, new TypeClassifier());

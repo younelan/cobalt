@@ -107,6 +107,7 @@ return static function (Request $request, array $config): App {
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);
     $router->post('/compare/sql', [$compareController, 'sql']);
+    $router->post('/compare/apply', [$compareController, 'apply']);
 
     $errorHandler = static function (\Throwable $e) use ($view, $config): Response {
         $status = $e instanceof HttpException ? $e->status : 500;

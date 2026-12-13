@@ -1,0 +1,78 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Apply to target') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/compare') }}">{{ t('Compare') }}</a>
+        <span>/</span>
+        <span class="mono">{{ left }}</span>
+        <span>→</span>
+        <span class="mono">{{ right }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Apply to target') }}</h1>
+            <p class="muted">
+                {{ t('Make') }} <span class="mono">{{ right }}</span> {{ t('match') }} <span class="mono">{{ left }}</span>
+                {% if selected is not empty %}· {{ selected|length }} {{ t('tables selected') }}{% endif %}
+            </p>
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="alert alert--error">{{ error }}</p>
+        {% if failed_sql %}
+            <div class="panel">
+                <p class="muted">{{ t('The statement that failed:') }}</p>
+                <pre class="sql">{{ failed_sql }}</pre>
+                <p class="muted">{{ applied }} {{ t('statement(s) were applied before the failure and cannot be rolled back.') }}</p>
+            </div>
+        {% endif %}
+        <p style="margin-top:12px"><a href="{{ summary_url }}">{{ t('Back to summary') }}</a></p>
+    {% elseif statements is empty %}
+        <div class="empty">{{ t('No differences for the selected tables.') }}</div>
+        <p style="margin-top:12px"><a href="{{ summary_url }}">{{ t('Back to summary') }}</a></p>
+    {% else %}
+        <div class="panel">
+            {% for statement in statements %}
+                <div class="sql-item">
+                    {% if statement.destructive %}<span class="badge badge--danger">{{ t('destructive') }}</span>{% endif %}
+                    <pre class="sql">{{ statement.sql }}</pre>
+                    {% for warning in statement.warnings %}
+                        <p class="alert">{{ warning }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if destructive_count > 0 %}
+            <p class="alert alert--error" style="margin-top:14px">
+                {{ destructive_count }}
+                {{ destructive_count == 1 ? t('destructive statement. Rows or tables may be lost.') : t('destructive statements. Rows or tables may be lost.') }}
+            </p>
+        {% endif %}
+
+        <p class="alert" style="margin-top:14px">
+            {% if transactional %}
+                {{ t('This runs inside a transaction; a failed statement rolls the migration back.') }}
+            {% else %}
+                {{ t('MySQL applies DDL immediately. If a later statement fails, earlier ones stay applied.') }}
+            {% endif %}
+        </p>
+
+        <form method="post" action="{{ url('/compare/apply') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <div class="form-actions">
+                <button class="btn" type="submit">{{ t('Apply to') }} <span class="mono">{{ right }}</span></button>
+                <a class="btn btn--ghost" href="{{ summary_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

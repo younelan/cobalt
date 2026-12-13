@@ -9,6 +9,7 @@ use Cobalt\Db\Compare\ForeignKeyDiff;
 use Cobalt\Db\Compare\IndexDiff;
 use Cobalt\Db\Compare\SchemaDiff;
 use Cobalt\Db\Compare\TableDiff;
+use Cobalt\Db\Schema\Table;
 
 /**
  * Turns a schema diff into statements that make the right-hand database match the left-hand one.
@@ -24,7 +25,7 @@ final class MigrationPlanner
      * @param list<string>|null $only restrict to these table names
      * @return list<DdlStatement>
      */
-    public function statements(SchemaDiff $diff, ?array $only = null): array
+    public function statements(SchemaDiff $diff, ?array $only = null, ?string $targetSchema = null): array
     {
         $statements = [];
 
@@ -33,7 +34,9 @@ final class MigrationPlanner
                 continue;
             }
 
-            foreach ($this->forTable($table) as $statement) {
+            $target = $targetSchema ?? $table->right?->schema ?? $table->left?->schema ?? '';
+
+            foreach ($this->forTable($table, $target) as $statement) {
                 $statements[] = $statement;
             }
         }
@@ -44,14 +47,14 @@ final class MigrationPlanner
     /**
      * @return list<DdlStatement>
      */
-    private function forTable(TableDiff $table): array
+    private function forTable(TableDiff $table, string $target): array
     {
         if ($table->status === TableDiff::MISSING_RIGHT && $table->left !== null) {
-            return [$this->ddl->createTable($table->left)];
+            return [$this->ddl->createTable($this->retarget($table->left, $target))];
         }
 
         if ($table->status === TableDiff::MISSING_LEFT) {
-            return [$this->ddl->dropTable($table->name)];
+            return [$this->ddl->dropTable($table->name, $target)];
         }
 
         if ($table->status === TableDiff::IDENTICAL) {
@@ -62,36 +65,51 @@ final class MigrationPlanner
 
         foreach ($table->columns as $column) {
             if ($column->status === ColumnDiff::MISSING_RIGHT && $column->left !== null) {
-                $statements[] = $this->ddl->addColumn($table->name, $column->left);
+                $statements[] = $this->ddl->addColumn($table->name, $column->left, $target);
             } elseif ($column->status === ColumnDiff::MISSING_LEFT && $column->right !== null) {
-                $statements[] = $this->ddl->dropColumn($table->name, $column->right->name);
+                $statements[] = $this->ddl->dropColumn($table->name, $column->right->name, $target);
             } elseif ($column->status === ColumnDiff::CHANGED && $column->left !== null) {
-                $statements[] = $this->ddl->modifyColumn($table->name, $column->left);
+                $statements[] = $this->ddl->modifyColumn($table->name, $column->left, $target);
             }
         }
 
         foreach ($table->indexes as $index) {
             if ($index->status === IndexDiff::MISSING_RIGHT && $index->left !== null) {
-                $statements[] = $this->ddl->addIndex($table->name, $index->left);
+                $statements[] = $this->ddl->addIndex($table->name, $index->left, $target);
             } elseif ($index->status === IndexDiff::MISSING_LEFT && $index->right !== null) {
-                $statements[] = $this->ddl->dropIndex($table->name, $index->right);
+                $statements[] = $this->ddl->dropIndex($table->name, $index->right, $target);
             } elseif ($index->status === IndexDiff::CHANGED && $index->left !== null && $index->right !== null) {
-                $statements[] = $this->ddl->dropIndex($table->name, $index->right);
-                $statements[] = $this->ddl->addIndex($table->name, $index->left);
+                $statements[] = $this->ddl->dropIndex($table->name, $index->right, $target);
+                $statements[] = $this->ddl->addIndex($table->name, $index->left, $target);
             }
         }
 
         foreach ($table->foreignKeys as $foreignKey) {
             if ($foreignKey->status === ForeignKeyDiff::MISSING_RIGHT && $foreignKey->left !== null) {
-                $statements[] = $this->ddl->addForeignKey($table->name, $foreignKey->left);
+                $statements[] = $this->ddl->addForeignKey($table->name, $foreignKey->left, $target);
             } elseif ($foreignKey->status === ForeignKeyDiff::MISSING_LEFT && $foreignKey->right !== null) {
-                $statements[] = $this->ddl->dropForeignKey($table->name, $foreignKey->right);
+                $statements[] = $this->ddl->dropForeignKey($table->name, $foreignKey->right, $target);
             } elseif ($foreignKey->status === ForeignKeyDiff::CHANGED && $foreignKey->left !== null && $foreignKey->right !== null) {
-                $statements[] = $this->ddl->dropForeignKey($table->name, $foreignKey->right);
-                $statements[] = $this->ddl->addForeignKey($table->name, $foreignKey->left);
+                $statements[] = $this->ddl->dropForeignKey($table->name, $foreignKey->right, $target);
+                $statements[] = $this->ddl->addForeignKey($table->name, $foreignKey->left, $target);
             }
         }
 
         return $statements;
+    }
+
+    private function retarget(Table $table, string $schema): Table
+    {
+        return new Table(
+            $table->name,
+            $schema,
+            $table->engine,
+            $table->rows,
+            $table->bytes,
+            $table->comment,
+            $table->columns,
+            $table->indexes,
+            $table->foreignKeys,
+        );
     }
 }
