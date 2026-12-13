@@ -8,11 +8,10 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M2 — metadata model + MySQL introspection
-**Next:** M2.5 — compare, ported onto the model (moved ahead of browse: it is the feature you
-called important, and the classic tool is only a stopgap)
-**Then:** M3 — browse (database → tables → rows)
-**Review gate:** each milestone stops for your review. The next one starts only on your go.
+**Now:** M2.5 — compare, ported onto the model
+**Next:** M3 — browse (database → tables → rows)
+**Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
+yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
 wrong — stop and reconsider rather than push on.
 
@@ -106,15 +105,17 @@ styled instead of being restyled later. Grid polish stays with M3.
 ## M2 — Metadata model + MySQL introspection
 The model every screen is generated from. ~2–3 sessions.
 
-- [ ] `docs/model.md`: fields of `Catalog`, `Schema`, `Table`, `Column`, `Index`, `ForeignKey`
+- [x] `docs/model.md`: fields of `Catalog`, `Schema`, `Table`, `Column`, `Index`, `ForeignKey`
       — reviewed before any driver code
-- [ ] Model classes
-- [ ] `MySQLIntrospector`: databases, tables, columns, indexes, FKs
-- [ ] Type classifier: raw type → family (text, number, date, bool, enum, json, binary)
-- [ ] `Capabilities` for MySQL
-- [ ] Metadata cache per connection+db, invalidated on DDL
-- [ ] `bin/cobalt schema:dump <conn> <db>` → JSON, for eyeballing and tests
-- Verify: dump matches `SHOW CREATE TABLE` for the fixture database
+- [x] Model classes: `Schema`, `Table`, `Column`, `Index`, `IndexPart`, `ForeignKey`
+- [x] `MySqlIntrospector`: catalogs, tables, columns, indexes, FKs — four bulk queries per database
+- [x] Type classifier: raw type → family (text, number, boolean, date, binary, enum, set, json,
+      spatial), raw type kept for DDL
+- [x] `Capabilities` for MySQL (no schemas, no sequences, DDL not transactional, prefix indexes)
+- [x] `MetadataCache` per connection+db, 30s TTL, `forget()`/`clear()` for DDL paths
+- [x] `bin/cobalt schema:dump --database=<name>` → JSON, for eyeballing and tests
+- Verify: fixture database introspects with composite PK order, FK rules, enum raw type; CLI dumps
+  `mysql` (38 tables) and exits 1 on a bad password
 
 ## M3 — Browse
 - [ ] Database → table list page
@@ -216,6 +217,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D17** The pre-rewrite tool stays reachable through a stable `/compare` route that currently
   redirects to the classic pages. Porting it at M2.5 replaces what that URL serves, so links and
   bookmarks survive. Two logins (new app and classic) are accepted until then.
+- **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
+  seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
+  call `forget()` for the affected database so the UI never shows a structure that just changed.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -253,3 +257,7 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M2 done. Schema model, MySQL introspector, type classifier, capabilities, metadata
+  cache and `bin/cobalt schema:dump`. 61 unit tests + 11 integration tests green. CLI dumps 38
+  tables of the `mysql` schema and reports the composite primary key of `columns_priv` in key order.
+  Brand fixed: glyph + wordmark in the top-left of both the login screen and the app shell.

@@ -3,7 +3,7 @@
 {% block body %}
 <div class="app">
     <header class="topbar">
-        <a class="brand" href="{{ url('/') }}"><span class="dot"></span>{{ app.name }}</a>
+        {% include '_brand.html.twig' %}
         <span class="version">v{{ app.version }}</span>
         <span class="spacer"></span>
         {% include '_theme_toggle.html.twig' %}

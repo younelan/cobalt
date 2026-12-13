@@ -131,18 +131,10 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
     align-items: center;
     gap: 8px;
     color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
 }
 .brand:hover { text-decoration: none; }
-.brand .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
-    background: var(--accent);
-}
+.brand__mark { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.brand__name { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 
 .version { color: var(--text-faint); font: 11px var(--mono); }
 .spacer { flex: 1; }
@@ -179,20 +171,9 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .login__card { width: min(420px, 100%); margin: auto; padding: 26px; }
 
 .login__head { margin-bottom: 18px; }
-.login__head h1 { font-size: 19px; margin: 12px 0 5px; }
+.login__head h1 { font-size: 20px; margin: 0 0 6px; }
 .login__head p { margin: 0; font-size: 13px; max-width: 36ch; }
 
-.login__mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    background: var(--surface-2);
-}
-.login__mark svg { width: 16px; height: 16px; color: var(--accent); }
 
 .hint { font-size: 11.5px; color: var(--text-faint); }
 .form-actions { margin-top: 18px; }

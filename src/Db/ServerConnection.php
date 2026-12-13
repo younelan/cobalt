@@ -6,6 +6,7 @@ namespace Cobalt\Db;
 
 use PDO;
 use PDOException;
+use Cobalt\Db\Schema\Schema;
 
 /**
  * One live MySQL server connection. PDO does the executing; this class adds only the
@@ -16,10 +17,11 @@ final class ServerConnection
     private function __construct(
         private readonly PDO $pdo,
         public readonly Credentials $credentials,
+        private readonly ?MetadataCache $cache = null,
     ) {
     }
 
-    public static function open(Credentials $credentials): self
+    public static function open(Credentials $credentials, ?MetadataCache $cache = null): self
     {
         try {
             $pdo = new PDO($credentials->dsn(), $credentials->username, $credentials->password, [
@@ -32,12 +34,41 @@ final class ServerConnection
             throw ConnectionFailed::fromPdo($e);
         }
 
-        return new self($pdo, $credentials);
+        return new self($pdo, $credentials, $cache);
     }
 
     public function pdo(): PDO
     {
         return $this->pdo;
+    }
+
+    public function introspector(): MySqlIntrospector
+    {
+        return new MySqlIntrospector($this->pdo, new TypeClassifier());
+    }
+
+    /**
+     * The introspected schema for one database, cached briefly when a cache is configured.
+     */
+    public function schema(string $catalog): Schema
+    {
+        $build = fn (): Schema => $this->introspector()->schema($catalog);
+
+        if ($this->cache === null) {
+            return $build();
+        }
+
+        $key = sprintf(
+            'schema|%s|%d|%s|%s',
+            $this->credentials->host,
+            $this->credentials->port,
+            $catalog,
+            $this->version(),
+        );
+
+        $schema = $this->cache->remember($key, $build);
+
+        return $schema instanceof Schema ? $schema : $build();
     }
 
     public function version(): string

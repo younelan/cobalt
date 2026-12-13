@@ -1,0 +1,85 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "cobalt: CLI only\n");
+    exit(1);
+}
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use Cobalt\Db\ConnectionFailed;
+use Cobalt\Db\Credentials;
+use Cobalt\Db\ServerConnection;
+
+/**
+ * Minimal --key=value / --key value parser.
+ *
+ * @param list<string> $argv
+ * @return array{command: ?string, options: array<string, string>}
+ */
+function cobalt_parse(array $argv): array
+{
+    $command = null;
+    $options = [];
+
+    for ($i = 0; $i < count($argv); $i++) {
+        $argument = $argv[$i];
+
+        if (str_starts_with($argument, '--')) {
+            $pair = substr($argument, 2);
+
+            if (str_contains($pair, '=')) {
+                [$key, $value] = explode('=', $pair, 2);
+            } else {
+                $key = $pair;
+                $value = $argv[++$i] ?? '';
+            }
+
+            $options[$key] = $value;
+            continue;
+        }
+
+        $command ??= $argument;
+    }
+
+    return ['command' => $command, 'options' => $options];
+}
+
+function cobalt_usage(): void
+{
+    fwrite(STDERR, <<<TXT
+        cobalt — database tool CLI
+
+          schema:dump --database=<name> [--host=127.0.0.1] [--port=3306]
+                      [--user=root] [--password=]
+
+        Prints the introspected model of one database as JSON.
+        TXT . PHP_EOL);
+}
+
+$parsed = cobalt_parse(array_slice($argv, 1));
+$options = $parsed['options'];
+
+if ($parsed['command'] !== 'schema:dump' || !isset($options['database'])) {
+    cobalt_usage();
+    exit(2);
+}
+
+$credentials = new Credentials(
+    $options['host'] ?? '127.0.0.1',
+    (int) ($options['port'] ?? 3306),
+    $options['user'] ?? 'root',
+    $options['password'] ?? '',
+);
+
+try {
+    $schema = ServerConnection::open($credentials)->schema($options['database']);
+} catch (ConnectionFailed $failed) {
+    fwrite(STDERR, 'cobalt: ' . $failed->getMessage() . PHP_EOL);
+    exit(1);
+}
+
+echo json_encode($schema, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL;
