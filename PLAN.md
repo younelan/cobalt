@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Final UI overhaul. The light theme’s sidebar is now genuinely light (ice gradient,
+  blue icon tiles, cobalt active pill) instead of an inverted rail, so the whole chrome switches
+  with the theme. Added a split login hero, a dark SQL editor in both themes, Inter/system typography
+  with a larger scale, roomier panels/forms, and fixed the legacy `--muted`/`--line` token aliases
+  used by older components. Screenshotted home, browse, structure, users, SQL and login in both
+  themes. 146 unit + 109 integration tests.
 - 2026-12-13 — Professional polish pass. The sidebar is now a proper rail: connection card with
   green status dot, driver badge and version, per-section rules, rounded icon tiles, a raised
   cobalt active item with a status dot, a session footer note, and consistent hover motion. Home

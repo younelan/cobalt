@@ -33,6 +33,10 @@
     --accent-line: rgba(109, 155, 255, 0.38);
     --glow: rgba(61, 120, 255, 0.24);
 
+    /* Back-compat aliases used by the older component rules. */
+    --muted: var(--text-muted);
+    --line: var(--border);
+
     --success: #4bd6a0;
     --warn: #f1c45b;
     --danger: #ff768c;
@@ -1260,12 +1264,13 @@ html[data-theme='light'] .empty {
     border-color: #b9d0ee;
     color: var(--text-muted);
 }
-html[data-theme='light'] .login__body {
+html[data-theme='light'] .login {
     background:
         radial-gradient(820px 520px at 20% 0%, rgba(29, 91, 255, 0.20), transparent 62%),
         radial-gradient(620px 420px at 95% 85%, rgba(29, 91, 255, 0.10), transparent 60%),
         #dce8fb;
 }
+html[data-theme='light'] .login__body { background: transparent; }
 html[data-theme='light'] .login__card {
     border-color: #c8daf3;
     box-shadow: 0 32px 70px -40px rgba(15, 60, 150, 0.55);
@@ -1288,12 +1293,13 @@ html[data-theme='light'] .login__card {
     html:not([data-theme]) .table tbody tr:hover { background: #e9f2ff; }
     html:not([data-theme]) .stat { background: linear-gradient(145deg, #ffffff, #eaf2ff); }
     html:not([data-theme]) .stat__value { color: #0f3fae; }
-    html:not([data-theme]) .login__body {
+    html:not([data-theme]) .login {
         background:
             radial-gradient(820px 520px at 20% 0%, rgba(29, 91, 255, 0.20), transparent 62%),
             radial-gradient(620px 420px at 95% 85%, rgba(29, 91, 255, 0.10), transparent 60%),
             #dce8fb;
     }
+    html:not([data-theme]) .login__body { background: transparent; }
 }
 
 /* =====================================================================
@@ -1629,4 +1635,256 @@ html[data-theme='light'] .section-title::after { background: linear-gradient(90d
     html:not([data-theme]) .server-card__user { color: #a9c1de; }
     html:not([data-theme]) .server-card__meta { color: #8fa8c8; }
     html:not([data-theme]) .sidebar__note { color: #8fa8c8; }
+}
+
+/* =====================================================================
+   Final design pass: light rail, typography, spacing and controls
+   ===================================================================== */
+
+:root {
+    --sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body { font-size: 14px; line-height: 1.6; letter-spacing: -0.005em; }
+.app { grid-template-columns: 268px 1fr; grid-template-rows: 60px minmax(0, 1fr); }
+.topbar { height: 60px; }
+.brand__mark { width: 28px; height: 28px; padding: 5px; }
+.brand__name { font-size: 13px; letter-spacing: 0.2em; }
+.main { padding: 30px 34px 56px; }
+h1 { font-size: 29px; font-weight: 680; letter-spacing: -0.03em; }
+h2 { font-size: 13.5px; font-weight: 650; }
+.page-head { padding: 20px 24px 20px 26px; margin-bottom: 26px; border-radius: 16px; }
+.page-head h1 { font-size: 29px; }
+.page-head h1.mono { font-size: 27px; }
+.page-head p { margin-top: 7px; font-size: 13.5px; }
+
+.panel { padding: 18px; border-radius: 14px; }
+.panel__head {
+    margin: -18px -18px 16px;
+    padding: 13px 18px;
+    border-radius: 13px 13px 0 0;
+}
+.panel__head h2 { font-size: 13.5px; }
+.grid-2 { gap: 18px; }
+.stack { gap: 14px; }
+
+.btn { height: 36px; padding: 0 15px; border-radius: 10px; font-size: 13px; }
+.btn--sm { height: 30px; padding: 0 11px; border-radius: 8px; font-size: 12px; }
+.input, .select { height: 38px; border-radius: 10px; font-size: 13.5px; }
+.input--sm { height: 32px; }
+.field label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
+.form-grid { gap: 16px 20px; }
+.table td { padding: 10px 12px; }
+.table th { padding: 0 12px 10px; font-size: 10.5px; }
+.table--grid td { padding: 8px 12px; }
+.table--grid { font-size: 13px; }
+.stat { padding: 17px 18px; border-radius: 14px; }
+.stat__value { font-size: 28px; }
+.stat__label { font-size: 10.5px; }
+.stat__value, .table .num, .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+.nav-link { min-height: 40px; font-size: 13.5px; }
+.sidebar { padding: 20px 15px 17px; }
+.sidebar__foot .btn { height: 36px; }
+
+/* Light rail: genuinely light, not inverted */
+html[data-theme='light'] .sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #eaf2ff 100%);
+    border-right: 1px solid var(--border);
+    box-shadow: 12px 0 32px -34px rgba(15, 60, 150, 0.45);
+}
+html[data-theme='light'] .section-title { color: var(--accent); }
+html[data-theme='light'] .section-title::after { background: linear-gradient(90deg, #c9dcf5, transparent); }
+html[data-theme='light'] .server-card {
+    background: linear-gradient(135deg, #ffffff, #f1f7ff);
+    border-color: #c8daf3;
+    color: var(--text);
+    box-shadow: 0 14px 30px -26px rgba(15, 60, 150, 0.45);
+}
+html[data-theme='light'] .server-card__user { color: var(--text-muted); }
+html[data-theme='light'] .server-card__meta { color: var(--text-faint); }
+html[data-theme='light'] .server-host { color: var(--text); }
+html[data-theme='light'] .server-card__driver { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+html[data-theme='light'] .nav-link { color: var(--text-muted); border-color: transparent; }
+html[data-theme='light'] .nav-link:hover {
+    background: #edf5ff;
+    border-color: #c8daf3;
+    color: var(--text);
+}
+html[data-theme='light'] .nav-icon {
+    background: #f2f8ff;
+    border-color: #d6e4f7;
+    color: #54739e;
+}
+html[data-theme='light'] .nav-link:hover .nav-icon {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+}
+html[data-theme='light'] .nav-link.is-active {
+    background: linear-gradient(135deg, #2f6bff, #0f47e8);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 14px 26px -16px rgba(15, 71, 232, 0.55);
+}
+html[data-theme='light'] .nav-link.is-active .nav-icon {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+html[data-theme='light'] .sidebar__foot { border-top-color: var(--border); }
+html[data-theme='light'] .sidebar__note { color: var(--text-faint); }
+html[data-theme='light'] .sidebar .btn--ghost {
+    background: #ffffff;
+    border-color: var(--border-strong);
+    color: var(--text-muted);
+}
+html[data-theme='light'] .sidebar .btn--ghost:hover {
+    background: #eaf2ff;
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) .sidebar { background: linear-gradient(180deg, #ffffff 0%, #eaf2ff 100%); }
+    html:not([data-theme]) .section-title { color: var(--accent); }
+    html:not([data-theme]) .server-card { background: linear-gradient(135deg, #ffffff, #f1f7ff); border-color: #c8daf3; }
+    html:not([data-theme]) .server-card__user { color: var(--text-muted); }
+    html:not([data-theme]) .server-card__meta { color: var(--text-faint); }
+    html:not([data-theme]) .server-host { color: var(--text); }
+    html:not([data-theme]) .nav-link { color: var(--text-muted); }
+    html:not([data-theme]) .nav-icon { background: #f2f8ff; border-color: #d6e4f7; color: #54739e; }
+    html:not([data-theme]) .nav-link.is-active { background: linear-gradient(135deg, #2f6bff, #0f47e8); color: #ffffff; }
+    html:not([data-theme]) .nav-link.is-active .nav-icon { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.24); color: #ffffff; }
+    html:not([data-theme]) .sidebar__foot { border-top-color: var(--border); }
+}
+
+@media (max-width: 860px) {
+    .main { padding: 22px 16px 56px; }
+    h1 { font-size: 24px; }
+    .page-head h1 { font-size: 24px; }
+}
+
+/* Login split hero */
+.login {
+    background:
+        radial-gradient(900px 520px at 12% -12%, var(--glow), transparent 62%),
+        radial-gradient(700px 420px at 100% 0%, rgba(61, 120, 255, 0.07), transparent 60%),
+        var(--bg);
+}
+.login__body {
+    background: transparent;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(380px, 460px);
+    gap: 52px;
+    align-items: center;
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 48px 32px;
+}
+.login__aside {
+    position: relative;
+    overflow: hidden;
+    padding: 44px;
+    color: #ffffff;
+    background:
+        radial-gradient(520px 300px at 85% 0%, rgba(109, 155, 255, 0.45), transparent 70%),
+        linear-gradient(155deg, #07152c 0%, #0e2f6a 60%, #1f5bff 140%);
+    border: 1px solid rgba(109, 155, 255, 0.28);
+    border-radius: 22px;
+    box-shadow: 0 34px 80px -50px rgba(6, 30, 90, 0.85);
+}
+.login__aside::before {
+    content: '';
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    right: -110px;
+    bottom: -120px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 38px rgba(255, 255, 255, 0.035), 0 0 0 76px rgba(255, 255, 255, 0.025);
+}
+.login__eyebrow {
+    margin: 0;
+    font: 600 10.5px/1 var(--mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #9dc1ff;
+}
+.login__aside h2 {
+    margin: 16px 0 14px;
+    max-width: 13ch;
+    font-size: clamp(30px, 3vw, 42px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    color: #ffffff;
+}
+.login__aside p { max-width: 42ch; color: #c8dcf8; font-size: 14px; }
+.login__features {
+    list-style: none;
+    margin: 26px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 11px;
+}
+.login__features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #e5efff;
+    font-size: 13px;
+}
+.login__features li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin-top: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: #7aa6ff;
+    box-shadow: 0 0 0 4px rgba(122, 166, 255, 0.16);
+}
+.login__card { width: auto; margin: 0; max-width: none; }
+@media (max-width: 980px) {
+    .login__body { grid-template-columns: 1fr; max-width: 520px; padding: 28px 20px; gap: 20px; }
+    .login__aside { display: none; }
+}
+
+/* SQL console as a proper code editor */
+.sql-editor {
+    min-height: 200px;
+    padding: 16px 18px;
+    background: #071022;
+    color: #dbe7ff;
+    border-color: #1b3156;
+    border-radius: 12px;
+    font: 13px/1.7 var(--mono);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.sql-editor::placeholder { color: #6883aa; }
+.sql-editor:focus {
+    background: #071022;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Keep the SQL editor dark in the light theme too (the .input focus/background rules win otherwise) */
+html[data-theme='light'] .sql-editor,
+html[data-theme='light'] .sql-editor:focus {
+    background: #071022;
+    color: #dbe7ff;
+    border-color: #1b3156;
+}
+html[data-theme='light'] .sql-editor::placeholder { color: #6883aa; }
+html[data-theme='light'] .sql-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) .sql-editor,
+    html:not([data-theme]) .sql-editor:focus {
+        background: #071022;
+        color: #dbe7ff;
+        border-color: #1b3156;
+    }
 }

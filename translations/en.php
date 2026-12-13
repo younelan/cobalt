@@ -492,4 +492,9 @@ return array (
   'Criteria' => 'Criteria',
   'Connected' => 'Connected',
   'Session credentials only' => 'Session credentials only',
+  'A calmer way to work with your databases.' => 'A calmer way to work with your databases.',
+  'Browse rows, design schemas, trace relationships and build queries — all in one place.' => 'Browse rows, design schemas, trace relationships and build queries — all in one place.',
+  'MySQL and PostgreSQL' => 'MySQL and PostgreSQL',
+  'Visual schema and query builder' => 'Visual schema and query builder',
+  'Review every schema change before it runs' => 'Review every schema change before it runs',
 );
