@@ -561,4 +561,6 @@ return array (
   'Inherit privileges' => '继承权限',
   'Replication' => '复制',
   'Bypass RLS' => '绕过 RLS',
+  'Filter databases' => '筛选数据库',
+  'No matching databases.' => '没有匹配的数据库。',
 );

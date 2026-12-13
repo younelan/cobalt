@@ -561,4 +561,6 @@ return array (
   'Inherit privileges' => '権限を継承',
   'Replication' => 'レプリケーション',
   'Bypass RLS' => 'RLSをバイパス',
+  'Filter databases' => 'データベースを絞り込む',
+  'No matching databases.' => '一致するデータベースはありません。',
 );

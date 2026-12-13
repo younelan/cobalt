@@ -561,4 +561,6 @@ return array (
   'Inherit privileges' => 'Hériter des privilèges',
   'Replication' => 'Réplication',
   'Bypass RLS' => 'Contourner RLS',
+  'Filter databases' => 'Filtrer les bases de données',
+  'No matching databases.' => 'Aucune base de données correspondante.',
 );

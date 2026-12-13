@@ -561,4 +561,6 @@ return array (
   'Inherit privileges' => 'विशेषाधिकार विरासत में लें',
   'Replication' => 'प्रतिकृति',
   'Bypass RLS' => 'RLS बायपास करें',
+  'Filter databases' => 'डेटाबेस फ़िल्टर करें',
+  'No matching databases.' => 'कोई मिलता-जुलता डेटाबेस नहीं।',
 );

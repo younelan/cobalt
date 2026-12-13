@@ -50,11 +50,11 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th>{{ t('Table') }}</th>
-                    <th>{{ t('Engine') }}</th>
-                    <th class="num">{{ t('Rows') }}</th>
-                    <th class="num">{{ t('Size') }}</th>
-                    <th>{{ t('Comment') }}</th>
+                    <th><a class="sort-link" href="{{ sort_urls.name }}">{{ t('Table') }}{% if sort == 'name' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
+                    <th><a class="sort-link" href="{{ sort_urls.engine }}">{{ t('Engine') }}{% if sort == 'engine' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
+                    <th class="num"><a class="sort-link" href="{{ sort_urls.rows }}">{{ t('Rows') }}{% if sort == 'rows' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
+                    <th class="num"><a class="sort-link" href="{{ sort_urls.size }}">{{ t('Size') }}{% if sort == 'size' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
+                    <th><a class="sort-link" href="{{ sort_urls.comment }}">{{ t('Comment') }}{% if sort == 'comment' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
                 </tr>
             </thead>
             <tbody>

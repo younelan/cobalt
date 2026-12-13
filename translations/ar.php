@@ -561,4 +561,6 @@ return array (
   'Inherit privileges' => 'وراثة الامتيازات',
   'Replication' => 'النسخ المتماثل',
   'Bypass RLS' => 'تجاوز RLS',
+  'Filter databases' => 'تصفية قواعد البيانات',
+  'No matching databases.' => 'لا توجد قواعد بيانات مطابقة.',
 );

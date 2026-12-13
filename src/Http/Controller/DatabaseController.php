@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cobalt\Http\Controller;
 
+use Cobalt\Db\Browse\DatabaseTree;
 use Cobalt\Db\ServerConnection;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
@@ -23,6 +24,7 @@ final class DatabaseController extends Controller
         return Response::html($this->view->render('databases.html.twig', [
             'server' => $this->serverInfo($server),
             'databases' => $databases,
+            'tree' => (new DatabaseTree())->build($databases),
             'total' => count($databases),
         ]));
     }

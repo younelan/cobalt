@@ -38,6 +38,9 @@ final class BrowseController extends Controller
         }
 
         $query = trim((string) ($request->query['q'] ?? ''));
+        $sort = (string) ($request->query['sort'] ?? 'name');
+        $sort = in_array($sort, ['name', 'engine', 'rows', 'size', 'comment'], true) ? $sort : 'name';
+        $direction = ($request->query['dir'] ?? '') === 'desc' ? 'desc' : 'asc';
         $tables = [];
 
         foreach ($schema->tables as $table) {
@@ -50,8 +53,27 @@ final class BrowseController extends Controller
                 'engine' => $table->engine,
                 'rows' => $table->rows,
                 'size' => self::bytes($table->bytes),
+                'bytes' => $table->bytes,
                 'comment' => $table->comment,
             ];
+        }
+
+        usort($tables, static function (array $a, array $b) use ($sort, $direction): int {
+            $result = match ($sort) {
+                'rows', 'bytes' => $a[$sort] <=> $b[$sort],
+                default => strnatcasecmp((string) $a[$sort], (string) $b[$sort]),
+            };
+
+            return $direction === 'desc' ? -$result : $result;
+        });
+
+        $sortUrls = [];
+
+        foreach (['name', 'engine', 'rows', 'size', 'comment'] as $field) {
+            $params = $request->query;
+            $params['sort'] = $field;
+            $params['dir'] = $sort === $field && $direction === 'asc' ? 'desc' : 'asc';
+            $sortUrls[$field] = $request->url('/databases/' . rawurlencode($catalog) . '?' . http_build_query($params));
         }
 
         return Response::html($this->view->render('browse/database.html.twig', [
@@ -60,6 +82,9 @@ final class BrowseController extends Controller
             'tables' => $tables,
             'total' => count($schema->tables),
             'query' => $query,
+            'sort' => $sort,
+            'direction' => $direction,
+            'sort_urls' => $sortUrls,
             'schema_list' => $schemaList,
             'current_schema' => $currentSchema,
         ]));

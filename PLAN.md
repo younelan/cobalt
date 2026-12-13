@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Database explorer navigation. Database names are grouped into a nested tree on
+  `__` prefixes (shop__orders → shop › orders), with aggregate database/table/size totals,
+  collapsible groups, instant filtering (including group prefix matches) and a root list for
+  ungrouped databases. Table lists gained sortable name/engine/rows/size/comment headers while
+  preserving the search filter. Covered by a tree unit test, page/sort integration tests and
+  screenshots. 149 unit + 112 integration tests.
 - 2026-12-13 — Complete translation pass. The eight non-English catalogs went from 59–90 stale
   comparison-tool keys to all 557 current UI keys each, with placeholders preserved. Added missing
   source strings (sidebar, query builder, schema diagram, user account/table detail labels, row and

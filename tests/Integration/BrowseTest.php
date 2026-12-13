@@ -819,6 +819,30 @@ final class BrowseTest extends TestCase
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
     }
 
+    public function testDatabaseTreePageRendersSearchableTree(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/databases'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('db-tree-wrap', $response->body());
+        self::assertStringContainsString('id="db-filter"', $response->body());
+        self::assertStringContainsString('database-tree.js', $response->body());
+        self::assertStringContainsString($this->database, $response->body());
+    }
+
+    public function testTableListSortingLinks(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '?sort=rows&dir=desc',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('sort=name', $response->body());
+        self::assertStringContainsString('sort=size', $response->body());
+        self::assertStringContainsString('class="sort-link"', $response->body());
+    }
+
     public function testLocaleSwitchesUiAndJavaScriptStrings(): void
     {
         $_COOKIE['cobalt_locale'] = 'fr';

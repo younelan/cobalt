@@ -1888,3 +1888,84 @@ html[data-theme='light'] .sql-editor:focus { border-color: var(--accent); box-sh
         border-color: #1b3156;
     }
 }
+
+/* Database tree */
+.db-tree-wrap {
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--panel-shadow);
+    padding: 8px;
+    max-height: calc(100vh - 280px);
+    overflow: auto;
+}
+.db-filter { width: 210px; }
+.db-tree { list-style: none; margin: 0; padding: 0; }
+.db-tree .db-tree { margin-left: 18px; padding-left: 14px; border-left: 1px dashed var(--border-strong); }
+.db-tree__group > details { margin: 2px 0; }
+.db-tree__group summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text);
+}
+.db-tree__group summary::-webkit-details-marker { display: none; }
+.db-tree__group summary:hover { background: var(--accent-soft); }
+.db-tree__chevron {
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--text-faint);
+    border-bottom: 1.5px solid var(--text-faint);
+    transform: rotate(-45deg);
+    transition: transform 120ms ease;
+    flex: none;
+}
+.db-tree__group details[open] > summary .db-tree__chevron { transform: rotate(45deg); }
+.db-tree__group-name {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--text);
+}
+.db-tree__meta {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-faint);
+    white-space: nowrap;
+}
+.db-tree__size { margin-left: auto; }
+.db-tree__item > a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--text);
+}
+.db-tree__item > a:hover { background: var(--accent-soft); text-decoration: none; }
+.db-tree__icon {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    color: var(--accent);
+}
+.db-tree__icon svg { width: 17px; height: 17px; }
+.db-tree__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+.db-tree__item .db-tree__meta { min-width: 90px; text-align: right; }
+.db-tree__item .db-tree__size { min-width: 72px; }
+.db-filter:placeholder-shown { background: var(--surface-2); }
+@media (max-width: 720px) {
+    .db-filter { width: 150px; }
+    .db-tree__group .db-tree__meta:not(.db-tree__size) { display: none; }
+}
+
+.sort-link { color: var(--text-faint); }
+.sort-link:hover { color: var(--accent); text-decoration: none; }
+.sort-link span { color: var(--accent); font-size: 11px; }
