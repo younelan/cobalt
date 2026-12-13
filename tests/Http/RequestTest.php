@@ -46,6 +46,7 @@ final class RequestTest extends TestCase
         $request = Request::create('GET', '/tables?page=2&sort=id', [], '/cobalt');
 
         self::assertSame('/tables', $request->path);
+        self::assertSame(['page' => '2', 'sort' => 'id'], $request->query);
     }
 
     public function testPartialPrefixIsNotStripped(): void

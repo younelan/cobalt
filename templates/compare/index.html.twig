@@ -1,0 +1,62 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Compare') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Compare databases') }}</h1>
+            <p class="muted">{{ t('Pick a source and a target. Differences are read from the schema model.') }}</p>
+        </div>
+    </div>
+
+    {% if catalogs is empty %}
+        <div class="empty">{{ t('No databases visible to this user.') }}</div>
+    {% else %}
+        <section class="panel">
+            <form method="get" action="{{ url('/compare') }}" class="compare-bar">
+                <div class="field">
+                    <label for="left">{{ t('Source') }}</label>
+                    <select class="select" id="left" name="left">
+                        {% for group, items in groups %}
+                            {% if group == '' %}
+                                {% for catalog in items %}
+                                    <option value="{{ catalog }}" {{ catalog == left ? 'selected' : '' }}>{{ catalog }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <optgroup label="{{ group }}">
+                                    {% for catalog in items %}
+                                        <option value="{{ catalog }}" {{ catalog == left ? 'selected' : '' }}>{{ catalog }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="right">{{ t('Target') }}</label>
+                    <select class="select" id="right" name="right">
+                        {% for group, items in groups %}
+                            {% if group == '' %}
+                                {% for catalog in items %}
+                                    <option value="{{ catalog }}" {{ catalog == right ? 'selected' : '' }}>{{ catalog }}</option>
+                                {% endfor %}
+                            {% else %}
+                                <optgroup label="{{ group }}">
+                                    {% for catalog in items %}
+                                        <option value="{{ catalog }}" {{ catalog == right ? 'selected' : '' }}>{{ catalog }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn" type="submit">{{ t('Compare') }}</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

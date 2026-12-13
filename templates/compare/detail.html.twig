@@ -1,0 +1,139 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ table.name }} — {{ t('Compare') }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    {% set status_labels = {
+        'identical': t('Identical'),
+        'changed': t('Changed'),
+        'missing_left': t('Only in target'),
+        'missing_right': t('Only in source')
+    } %}
+    {% set status_classes = {
+        'identical': 'badge--ok',
+        'changed': 'badge--warn',
+        'missing_left': 'badge--danger',
+        'missing_right': 'badge--danger'
+    } %}
+
+    <div class="page-head">
+        <div>
+            <h1 class="mono">{{ table.name }}</h1>
+            <p class="muted">
+                <a href="{{ summary_url }}">{{ t('Back to summary') }}</a>
+                · {{ left }} → {{ right }}
+            </p>
+        </div>
+        <span class="badge {{ table.status == 'identical' ? 'badge--ok' : 'badge--warn' }}">{{ status_labels[table.status] }}</span>
+    </div>
+
+    <form method="get" action="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ table.name|url_encode) }}" class="compare-bar panel" style="margin-bottom:16px">
+        <div class="field">
+            <label for="with">{{ t('Compare with table') }}</label>
+            <select class="select" id="with" name="with">
+                {% for name in right_tables %}
+                    <option value="{{ name }}" {{ name == with ? 'selected' : '' }}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn--ghost btn--sm" type="submit">{{ t('Apply') }}</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel__head"><h2>{{ t('Columns') }}</h2></div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ t('Name') }}</th>
+                    <th>{{ t('Source') }}</th>
+                    <th>{{ t('Target') }}</th>
+                    <th>{{ t('Status') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for column in table.columns %}
+                    <tr>
+                        <td class="mono">{{ column.name }}</td>
+                        <td class="mono">{{ column.left ? column.left.rawType ~ (column.left.nullable ? '' : ' NOT NULL') : '—' }}</td>
+                        <td class="mono">{{ column.right ? column.right.rawType ~ (column.right.nullable ? '' : ' NOT NULL') : '—' }}</td>
+                        <td>
+                            <span class="badge {{ status_classes[column.status] }}">{{ status_labels[column.status] }}</span>
+                            {% if column.differences is not empty %}
+                                <ul class="diff-list">
+                                    {% for difference in column.differences %}
+                                        <li>{{ difference }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head"><h2>{{ t('Indexes') }}</h2></div>
+        {% if table.indexes is empty %}
+            <div class="empty">{{ t('No indexes.') }}</div>
+        {% else %}
+            <table class="table">
+                <thead>
+                    <tr><th>{{ t('Name') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr>
+                </thead>
+                <tbody>
+                    {% for index in table.indexes %}
+                        <tr>
+                            <td class="mono">{{ index.name }}</td>
+                            <td class="mono">{{ index.left ? index.left.columnNames|join(', ') : '—' }}</td>
+                            <td class="mono">{{ index.right ? index.right.columnNames|join(', ') : '—' }}</td>
+                            <td><span class="badge {{ status_classes[index.status] }}">{{ status_labels[index.status] }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head"><h2>{{ t('Foreign keys') }}</h2></div>
+        {% if table.foreignKeys is empty %}
+            <div class="empty">{{ t('No foreign keys.') }}</div>
+        {% else %}
+            <table class="table">
+                <thead>
+                    <tr><th>{{ t('Name') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr>
+                </thead>
+                <tbody>
+                    {% for key in table.foreignKeys %}
+                        <tr>
+                            <td class="mono">{{ key.name }}</td>
+                            <td class="mono">{{ key.left ? key.left.referencedTable ~ '(' ~ key.left.referencedColumns|join(', ') ~ ')' : '—' }}</td>
+                            <td class="mono">{{ key.right ? key.right.referencedTable ~ '(' ~ key.right.referencedColumns|join(', ') ~ ')' : '—' }}</td>
+                            <td><span class="badge {{ status_classes[key.status] }}">{{ status_labels[key.status] }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    {% if statements is not empty %}
+        <section class="panel" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('SQL to make the target match') }}</h2></div>
+            {% for statement in statements %}
+                <div class="sql-item">
+                    {% if statement.destructive %}<span class="badge badge--danger">{{ t('destructive') }}</span>{% endif %}
+                    <pre class="sql">{{ statement.sql }}</pre>
+                    {% for warning in statement.warnings %}
+                        <p class="alert">{{ warning }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

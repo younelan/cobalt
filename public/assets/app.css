@@ -214,6 +214,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .server-host { color: var(--text); word-break: break-all; }
 
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table th.num { text-align: right; }
 .btn--block { width: 100%; }
 
 /* ---- Type ------------------------------------------------------------ */
@@ -417,3 +418,43 @@ pre {
     .sidebar { display: none; }
     .main { padding: 18px 16px 56px; }
 }
+
+/* ---- Compare ---------------------------------------------------------- */
+
+.select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font: 13px var(--sans);
+}
+
+.compare-bar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.compare-bar .field { margin-bottom: 0; min-width: 200px; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+}
+.stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+}
+.stat__value { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat__label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); }
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-link.is-active { background: var(--surface-2); color: var(--text); }
+
+.checkbox { width: 14px; height: 14px; accent-color: var(--accent); }
+
+.sql-item + .sql-item { margin-top: 14px; }
+.sql { margin: 6px 0 0; }
+
+.diff-list { margin: 4px 0 0; padding-left: 16px; font-size: 12px; color: var(--text-muted); }

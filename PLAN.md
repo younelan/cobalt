@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M2.5 — compare, ported onto the model
-**Next:** M3 — browse (database → tables → rows)
+**Now:** M3 — browse (database → tables → rows)
+**Next:** M4 — row CRUD
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -54,8 +54,9 @@ phpMyAdmin's cookie auth does.
 | Insert / edit / delete row | todo | M4 |
 | Create / alter / drop table, column, index | todo | M5 |
 | Run arbitrary SQL | todo | M6 |
-| Compare two schemas (ported) | todo | M2.5 |
-| Generate migration SQL from a diff | todo | M7 |
+| Compare two schemas (ported) | done | M2.5 |
+| Generate migration SQL from a diff | done | M2.5 |
+| Apply a migration to a target with preview | todo | M7 |
 | Postgres support | after v1 | M8 |
 | Cobalt accounts, several saved connections | after v1 | M9 |
 | Export / import | after v1 | M10 |
@@ -145,14 +146,14 @@ The model every screen is generated from. ~2–3 sessions.
 - [ ] Query history in session
 
 ## M2.5 — Compare (ported ahead of browse)
-The classic tool is reachable at `/compare` meanwhile, but it is a stopgap: it runs its own
-login and reads `information_schema` directly.
-
-- [ ] Parity checklist ticked against old cobalt: welcome page, table tree with `__` grouping,
+- [x] Parity checklist: picker (replaces the welcome page), `__` grouping as optgroups,
       compare-any-table dropdown, summary + detail views, batch selection
-- [ ] Comparator ported onto the model
-- [ ] Diff two schemas → SQL statements
-- Verify: same badges as the classic tool on two fixture databases with known differences
+- [x] Comparator ported onto the model: columns, indexes, foreign keys; direction is
+      "make the target match the source"
+- [x] Diff → SQL statements via `MigrationPlanner` + `MySqlDdl`, destructive statements flagged
+- Verify: two demo databases (left with an extra column, right with an extra table, a narrowed
+  column and a missing column) produce the expected badges and `ALTER`/`DROP` statements, then
+  were dropped
 
 ## M7 — Migration apply
 - [ ] Apply to a target with preview (respects `Capabilities::ddlInTransaction`)
@@ -214,12 +215,14 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   into a 500, and 403 Forbidden is accurate anyway.
 - **D16** Directory protection is a `Require all denied` .htaccess inside each non-public directory,
   never a `RedirectMatch` in the root. A substring rule for `/data` silently ate `/databases`.
-- **D17** The pre-rewrite tool stays reachable through a stable `/compare` route that currently
-  redirects to the classic pages. Porting it at M2.5 replaces what that URL serves, so links and
-  bookmarks survive. Two logins (new app and classic) are accepted until then.
+- **D17** `/compare` served the classic pages during the port, and M2.5 replaced what that URL
+  serves — bookmarks survived. The classic pages stay on disk until M7 parity, then get deleted.
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D19** Diff direction is always source (left) → target (right). Generated statements are shown,
+  never executed, and destructive ones (`DROP TABLE`, `DROP COLUMN`, `DROP INDEX`) are flagged so
+  M7 can require confirmation.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -257,6 +260,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M2.5 done. Compare rebuilt on the model at `/compare`: picker with `__` optgroups,
+  summary with counts and status badges, per-table detail with columns/indexes/FKs, compare against
+  a differently named table, batch selection, and generated SQL (destructive statements flagged).
+  Verified against two demo databases (created and dropped): narrowed column → `MODIFY`, missing
+  column → `ADD`, extra table → `DROP` flagged destructive. 77 unit tests + 17 integration tests.
+  Also fixed `Request::create` ignoring query strings, and a CSS specificity bug that left numeric
+  table headers misaligned.
 - 2026-12-13 — M2 done. Schema model, MySQL introspector, type classifier, capabilities, metadata
   cache and `bin/cobalt schema:dump`. 61 unit tests + 11 integration tests green. CLI dumps 38
   tables of the `mysql` schema and reports the composite primary key of `columns_priv` in key order.

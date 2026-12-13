@@ -55,7 +55,14 @@ final class Request
         $path = is_string($path) && $path !== '' ? rawurldecode($path) : '/';
         $base = $basePath ?? '';
 
-        return new self(strtoupper($method), self::stripBase($path, $base), $base, [], $post, [], $prettyUrls);
+        $query = [];
+        $queryString = parse_url($uri, PHP_URL_QUERY);
+
+        if (is_string($queryString) && $queryString !== '') {
+            parse_str($queryString, $query);
+        }
+
+        return new self(strtoupper($method), self::stripBase($path, $base), $base, $query, $post, [], $prettyUrls);
     }
 
     /**

@@ -1,0 +1,81 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Compare') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    {% set status_labels = {
+        'identical': t('Identical'),
+        'different': t('Different'),
+        'missing_left': t('Missing in source'),
+        'missing_right': t('Missing in target')
+    } %}
+    {% set status_classes = {
+        'identical': 'badge--ok',
+        'different': 'badge--warn',
+        'missing_left': 'badge--danger',
+        'missing_right': 'badge--danger'
+    } %}
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Compare databases') }}</h1>
+            <p class="muted">
+                {{ t('Make') }} <span class="mono">{{ right }}</span> {{ t('match') }} <span class="mono">{{ left }}</span>
+            </p>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url('/compare') }}">{{ t('Change databases') }}</a>
+    </div>
+
+    <div class="stats">
+        <div class="stat"><span class="stat__value">{{ counts.total }}</span><span class="stat__label">{{ t('Tables') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ counts.identical }}</span><span class="stat__label">{{ t('Identical') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ counts.different }}</span><span class="stat__label">{{ t('Different') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ counts.missing_left }}</span><span class="stat__label">{{ t('Missing in source') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ counts.missing_right }}</span><span class="stat__label">{{ t('Missing in target') }}</span></div>
+    </div>
+
+    <form method="post" action="{{ url('/compare/sql') }}">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="left" value="{{ left }}">
+        <input type="hidden" name="right" value="{{ right }}">
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width:32px"></th>
+                    <th>{{ t('Table') }}</th>
+                    <th>{{ t('Status') }}</th>
+                    <th class="num">{{ t('Columns') }}</th>
+                    <th class="num">{{ t('Indexes') }}</th>
+                    <th class="num">{{ t('Foreign keys') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for table in tables %}
+                    <tr>
+                        <td>
+                            {% if table.status != 'identical' %}
+                                <input class="checkbox" type="checkbox" name="tables[]" value="{{ table.name }}" aria-label="{{ table.name }}">
+                            {% endif %}
+                        </td>
+                        <td class="mono">
+                            <a href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ table.name }}</a>
+                        </td>
+                        <td><span class="badge {{ status_classes[table.status] }}">{{ status_labels[table.status] }}</span></td>
+                        <td class="num mono">{{ table.columns|length }}</td>
+                        <td class="num mono">{{ table.indexes|length }}</td>
+                        <td class="num mono">{{ table.foreignKeys|length }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="form-actions">
+            <button class="btn btn--ghost" type="submit">{{ t('SQL for selected') }}</button>
+        </div>
+    </form>
+{% endblock %}

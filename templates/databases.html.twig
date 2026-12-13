@@ -3,24 +3,7 @@
 {% block title %}{{ t('Databases') }} — {{ app.name }}{% endblock %}
 
 {% block sidebar %}
-    <p class="section-title">{{ t('Server') }}</p>
-    <div class="server-card">
-        <span class="server-host mono">{{ server.label }}</span>
-        <span class="muted">{{ server.user }}</span>
-        {% if server.version %}
-            <span class="faint mono">MySQL {{ server.version }}</span>
-        {% endif %}
-    </div>
-
-    <form method="post" action="{{ url('/logout') }}">
-        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-        <button class="btn btn--ghost btn--block" type="submit">{{ t('Disconnect') }}</button>
-    </form>
-
-    <p class="section-title">{{ t('Tools') }}</p>
-    <a class="nav-link" href="{{ url('/compare') }}">
-        {{ t('Compare databases') }} <span class="badge">{{ t('classic') }}</span>
-    </a>
+    {% include '_sidebar.html.twig' %}
 {% endblock %}
 
 {% block content %}

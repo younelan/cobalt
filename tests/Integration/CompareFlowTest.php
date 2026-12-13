@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cobalt\Tests\Integration;
+
+use Cobalt\App;
+use Cobalt\Db\ConnectionFailed;
+use Cobalt\Db\Credentials;
+use Cobalt\Db\ServerConnection;
+use Cobalt\Http\Request;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Boots the real app against a real server and requests the compare screens. Skips when no
+ * MySQL answers.
+ */
+final class CompareFlowTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        $_SESSION = [];
+        $_COOKIE = [];
+
+        $credentials = $this->credentials();
+
+        try {
+            ServerConnection::open($credentials);
+        } catch (ConnectionFailed $failed) {
+            self::markTestSkipped('No MySQL for integration tests: ' . $failed->getMessage());
+        }
+
+        $_SESSION['cobalt_credentials'] = $credentials->toSession();
+    }
+
+    public function testPickerListsDatabases(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/compare'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Compare databases', $response->body());
+        self::assertStringContainsString('<option value="mysql"', $response->body());
+    }
+
+    public function testIdenticalSchemaReportsNoDifferences(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/compare/mysql/mysql'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Identical', $response->body());
+        self::assertStringContainsString('0</span><span class="stat__label">Different', $response->body());
+    }
+
+    public function testSummaryListsTablesWithStatus(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/compare/mysql/information_schema'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('columns_priv', $response->body());
+    }
+
+    public function testDetailShowsColumnsForATable(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/compare/mysql/mysql/columns_priv'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Columns', $response->body());
+        self::assertStringContainsString('Column_name', $response->body());
+    }
+
+    public function testDetailCanCompareAgainstADifferentTableName(): void
+    {
+        $response = $this->app()->handle(
+            Request::create('GET', '/compare/mysql/mysql/columns_priv?with=user'),
+        );
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Compare with table', $response->body());
+        self::assertStringContainsString('<option value="user" selected', $response->body());
+    }
+
+    public function testBatchSqlForSelectedTables(): void
+    {
+        $_SESSION['_csrf'] = 'tok';
+
+        $response = $this->app()->handle(Request::create('POST', '/compare/sql', [
+            '_token' => 'tok',
+            'left' => 'mysql',
+            'right' => 'information_schema',
+            'tables' => ['columns_priv'],
+        ]));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Back to summary', $response->body());
+    }
+
+    private function app(): App
+    {
+        /** @var array<string, mixed> $config */
+        $config = require dirname(__DIR__, 2) . '/config/config.php';
+        $config['debug'] = true;
+
+        /** @var callable(Request, array<string, mixed>): App $factory */
+        $factory = require dirname(__DIR__, 2) . '/src/bootstrap.php';
+
+        return $factory(Request::create('GET', '/compare'), $config);
+    }
+
+    private function credentials(): Credentials
+    {
+        return new Credentials(
+            (string) (getenv('COBALT_TEST_HOST') ?: '127.0.0.1'),
+            (int) (getenv('COBALT_TEST_PORT') ?: 3306),
+            (string) (getenv('COBALT_TEST_USER') ?: 'root'),
+            (string) (getenv('COBALT_TEST_PASSWORD') ?: ''),
+        );
+    }
+}
