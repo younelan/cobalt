@@ -87,27 +87,63 @@ final class QueryBuilder
                 continue;
             }
 
+            $expressionAst = $row['expression'] ?? null;
+
+            if (is_string($expressionAst)) {
+                $decoded = json_decode($expressionAst, true);
+                $expressionAst = is_array($decoded) ? $decoded : null;
+            }
+
+            if (is_array($expressionAst)) {
+                $alias = trim((string) ($row['alias'] ?? ''));
+
+                if ($alias === '') {
+                    throw new RuntimeException('Give the calculated field a name.');
+                }
+
+                $fields[] = [
+                    'table' => '',
+                    'column' => '',
+                    'alias' => $alias,
+                    'expression' => $expressionAst,
+                    'expression_sql' => $this->calculated($expressionAst, $tables),
+                    'sort' => in_array(strtolower((string) ($row['sort'] ?? '')), ['asc', 'desc'], true) ? strtolower((string) $row['sort']) : '',
+                    'show' => (string) ($row['show'] ?? '') !== '',
+                    'criteria' => '',
+                    'aggregate' => '',
+                ];
+                continue;
+            }
+
             $tableName = (string) ($row['table'] ?? '');
             $columnName = (string) ($row['column'] ?? '');
+            $aggregate = strtoupper(trim((string) ($row['aggregate'] ?? '')));
 
-            if ($tableName === '' || $columnName === '') {
+            if (($columnName === '' && $aggregate !== 'COUNT') || ($columnName === '' && $tableName === '')) {
                 continue;
+            }
+
+            if ($tableName === '') {
+                $tableName = $names[0];
             }
 
             if (!isset($tables[$tableName])) {
                 throw new RuntimeException('Field table is not selected: ' . $tableName);
             }
 
-            if ($tables[$tableName]->column($columnName) === null) {
+            if ($columnName !== '*' && $tables[$tableName]->column($columnName) === null) {
                 throw new RuntimeException('Unknown column: ' . $tableName . '.' . $columnName);
             }
 
             $sort = strtolower((string) ($row['sort'] ?? ''));
             $criteria = trim((string) ($row['criteria'] ?? ''));
-            $aggregate = strtoupper(trim((string) ($row['aggregate'] ?? '')));
 
             if (!in_array($aggregate, ['', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX'], true)) {
                 throw new RuntimeException('Unknown aggregate: ' . $aggregate);
+            }
+
+            if ($columnName === '*' && $aggregate !== 'COUNT') {
+                throw new RuntimeException('Only COUNT can use *.');
             }
 
             if (str_contains($criteria, ';')) {
@@ -136,8 +172,10 @@ final class QueryBuilder
         $aggregated = false;
 
         foreach ($visible as $field) {
-            $label = $field['table'] . '.' . $field['column'];
-            $expression = $this->expression($field);
+            $label = isset($field['alias']) && $field['alias'] !== ''
+                ? $field['alias']
+                : ($field['column'] === '*' ? 'count' : $field['table'] . '.' . $field['column']);
+            $expression = $field['expression_sql'] ?? $this->expression($field);
             $aggregated = $aggregated || $field['aggregate'] !== '';
             $select[] = $expression . ' AS ' . $this->driver->quote($label);
             $columns[] = $label;
@@ -185,7 +223,13 @@ final class QueryBuilder
             }
         }
 
-        if ($conditions !== []) {
+        $filterSql = $this->filters((array) ($spec['filters'] ?? []), $tables);
+
+        if ($filterSql !== '' && $conditions !== []) {
+            $sql .= "\nWHERE " . $filterSql . ' AND (' . implode($match, $conditions) . ')';
+        } elseif ($filterSql !== '') {
+            $sql .= "\nWHERE " . $filterSql;
+        } elseif ($conditions !== []) {
             $sql .= "\nWHERE " . implode($match, $conditions);
         }
 
@@ -194,7 +238,7 @@ final class QueryBuilder
 
             foreach ($visible as $field) {
                 if ($field['aggregate'] === '') {
-                    $group[] = $this->columnRef($field['table'], $field['column']);
+                    $group[] = $field['expression_sql'] ?? $this->columnRef($field['table'], $field['column']);
                 }
             }
 
@@ -211,7 +255,7 @@ final class QueryBuilder
 
         foreach ($fields as $field) {
             if ($field['sort'] !== '') {
-                $order[] = $this->expression($field) . ' ' . strtoupper($field['sort']);
+                $order[] = ($field['expression_sql'] ?? $this->expression($field)) . ' ' . strtoupper($field['sort']);
             }
         }
 
@@ -224,6 +268,136 @@ final class QueryBuilder
         $sql .= "\nLIMIT " . $limit;
 
         return ['sql' => $sql, 'columns' => $columns];
+    }
+
+    /**
+     * @param array<string, mixed> $ast
+     * @param array<string, \Cobalt\Db\Schema\Table> $tables
+     */
+    private function calculated(array $ast, array $tables): string
+    {
+        $kind = (string) ($ast['kind'] ?? '');
+
+        if ($kind === 'concat') {
+            $parts = [];
+
+            foreach ((array) ($ast['parts'] ?? []) as $part) {
+                if (is_array($part) && isset($part['field']) && is_array($part['field'])) {
+                    $parts[] = $this->calculatedField($part['field'], $tables);
+                } elseif (is_array($part) && array_key_exists('text', $part)) {
+                    $parts[] = $this->quoteValue((string) $part['text']);
+                }
+            }
+
+            if (count($parts) < 2) {
+                throw new RuntimeException('Add at least two pieces to the calculated text.');
+            }
+
+            return 'CONCAT(' . implode(', ', $parts) . ')';
+        }
+
+        if ($kind === 'round') {
+            $field = $this->calculatedField((array) ($ast['field'] ?? []), $tables);
+            $decimals = max(0, min(6, (int) ($ast['decimals'] ?? 2)));
+
+            return 'ROUND(' . $field . ', ' . $decimals . ')';
+        }
+
+        if ($kind === 'case') {
+            $field = $this->calculatedField((array) ($ast['field'] ?? []), $tables);
+            $operator = strtoupper(trim((string) ($ast['operator'] ?? '=')));
+            $operators = ['=', '<>', '!=', '>', '>=', '<', '<=', 'LIKE'];
+
+            if (!in_array($operator, $operators, true)) {
+                throw new RuntimeException('Choose a valid comparison.');
+            }
+
+            $then = $this->quoteValue((string) ($ast['then'] ?? ''));
+            $else = $this->quoteValue((string) ($ast['else'] ?? ''));
+
+            return 'CASE WHEN ' . $field . ' ' . $operator . ' ' . $this->quoteValue((string) ($ast['value'] ?? '')) . ' THEN ' . $then . ' ELSE ' . $else . ' END';
+        }
+
+        throw new RuntimeException('Unknown calculated field type.');
+    }
+
+    /**
+     * @param array<string, mixed> $ref
+     * @param array<string, \Cobalt\Db\Schema\Table> $tables
+     */
+    private function calculatedField(array $ref, array $tables): string
+    {
+        $table = (string) ($ref['table'] ?? '');
+        $column = (string) ($ref['column'] ?? '');
+
+        if (!isset($tables[$table]) || $tables[$table]->column($column) === null) {
+            throw new RuntimeException('Choose a valid field for the calculated field.');
+        }
+
+        return $this->columnRef($table, $column);
+    }
+
+    /**
+     * @param array<string, mixed> $group
+     * @param array<string, \Cobalt\Db\Schema\Table> $tables
+     */
+    private function filters(array $group, array $tables, int $depth = 0): string
+    {
+        if ($depth > 10) {
+            throw new RuntimeException('Filters are nested too deeply.');
+        }
+
+        $rules = is_array($group['rules'] ?? null) ? $group['rules'] : [];
+        $parts = [];
+        $match = ($group['match'] ?? 'all') === 'any' ? ' OR ' : ' AND ';
+
+        foreach ($rules as $rule) {
+            if (!is_array($rule)) {
+                continue;
+            }
+
+            if (($rule['kind'] ?? 'rule') === 'group') {
+                $nested = $this->filters($rule, $tables, $depth + 1);
+                if ($nested !== '') {
+                    $parts[] = '(' . $nested . ')';
+                }
+                continue;
+            }
+
+            $table = (string) ($rule['table'] ?? '');
+            $column = (string) ($rule['column'] ?? '');
+            $operator = strtoupper(trim((string) ($rule['operator'] ?? '=')));
+            $operators = ['=', '<>', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IS NULL', 'IS NOT NULL'];
+
+            if (!isset($tables[$table]) || $tables[$table]->column($column) === null) {
+                throw new RuntimeException('Choose a valid filter field.');
+            }
+
+            if (!in_array($operator, $operators, true)) {
+                throw new RuntimeException('Choose a valid filter operator.');
+            }
+
+            $left = $this->columnRef($table, $column);
+
+            if ($operator === 'IS NULL' || $operator === 'IS NOT NULL') {
+                $parts[] = '(' . $left . ' ' . $operator . ')';
+                continue;
+            }
+
+            $value = (string) ($rule['value'] ?? '');
+            $parts[] = '(' . $left . ' ' . $operator . ' ' . $this->quoteValue($value) . ')';
+        }
+
+        return $parts === [] ? '' : implode($match, $parts);
+    }
+
+    private function quoteValue(string $value): string
+    {
+        if (preg_match('/^-?\d+(?:\.\d+)?$/', $value) === 1) {
+            return $value;
+        }
+
+        return "'" . str_replace("'", "''", $value) . "'";
     }
 
     /**
@@ -255,6 +429,10 @@ final class QueryBuilder
      */
     private function expression(array $field): string
     {
+        if ($field['column'] === '*' && $field['aggregate'] === 'COUNT') {
+            return 'COUNT(*)';
+        }
+
         $ref = $this->columnRef($field['table'], $field['column']);
 
         return $field['aggregate'] !== '' ? $field['aggregate'] . '(' . $ref . ')' : $ref;

@@ -10,10 +10,12 @@
     <div class="page-head">
         <div>
             <h1>{{ t('Compare databases') }}</h1>
-            <p class="muted">
-                {{ t('Make') }} <span class="mono">{{ right }}</span> {{ t('match') }} <span class="mono">{{ left }}</span>
-                {% if left_schema %}<br><span class="muted">{{ t('Schema') }}: <span class="mono">{{ left_schema }}</span> → <span class="mono">{{ right_schema }}</span></span>{% endif %}
-            </p>
+            <div class="compare-context">
+                <span class="compare-context__side"><span class="badge badge--ok">{{ t('Source') }}</span> <span class="mono" id="compare-source-name">{{ left }}</span></span>
+                <span class="compare-context__arrow" aria-hidden="true">→</span>
+                <span class="compare-context__side"><span class="badge">{{ t('Target') }}</span> <span class="mono" id="compare-target-name">{{ right }}</span></span>
+            </div>
+            <p class="muted">{{ t('Make the target match the source') }}</p>
         </div>
     </div>
 

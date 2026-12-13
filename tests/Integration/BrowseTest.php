@@ -739,6 +739,40 @@ final class BrowseTest extends TestCase
         );
     }
 
+    public function testQueryCheckExplainsWithoutRunningDataChanges(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/check',
+            [
+                '_token' => 'tok',
+                'tables' => ['customers' => 'customers'],
+                'fields' => [
+                    ['table' => 'customers', 'column' => 'email', 'show' => '1'],
+                ],
+                'limit' => '10',
+            ],
+        ));
+        self::assertSame(200, $response->status());
+        $payload = json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($payload['ok']);
+        self::assertStringContainsString('SELECT', strtoupper($payload['sql']));
+        self::assertNotEmpty($payload['rows']);
+    }
+
+    public function testQueryWorkspaceStartsWithTypeThenDatabase(): void
+    {
+        $types = $this->app()->handle(Request::create('GET', '/query'));
+        self::assertSame(200, $types->status());
+        self::assertStringContainsString('id="qb-types"', $types->body());
+        self::assertStringContainsString('query-type-page.js', $types->body());
+
+        $databases = $this->app()->handle(Request::create('GET', '/query/database?type=select'));
+        self::assertSame(200, $databases->status());
+        self::assertStringContainsString('id="qb-db-grid"', $databases->body());
+        self::assertStringContainsString('/query?type=select', $databases->body());
+    }
+
     public function testQueryBuilderPageAndRun(): void
     {
         $page = $this->app()->handle(Request::create(
@@ -953,6 +987,86 @@ final class BrowseTest extends TestCase
         ));
         self::assertSame(422, $bad->status());
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
+    }
+
+    public function testActionSqlCanBeParsedBackIntoTheDesigner(): void
+    {
+        $update = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/parse-action',
+            ['_token' => 'tok', 'sql' => "UPDATE customers SET email = 'done' WHERE id = 1"],
+        ));
+        self::assertSame(200, $update->status(), $update->body());
+        $updateSpec = json_decode($update->body(), true, 512, JSON_THROW_ON_ERROR)['spec'];
+        self::assertSame('update', $updateSpec['type']);
+        self::assertSame('customers', $updateSpec['table']);
+        self::assertSame('email', $updateSpec['values'][0]['column']);
+        self::assertSame('done', $updateSpec['values'][0]['value']);
+        self::assertSame('id', $updateSpec['where'][0]['column']);
+
+        $delete = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/parse-action',
+            ['_token' => 'tok', 'sql' => 'DELETE FROM customers WHERE id = 2'],
+        ));
+        self::assertSame(200, $delete->status());
+        $deleteSpec = json_decode($delete->body(), true, 512, JSON_THROW_ON_ERROR)['spec'];
+        self::assertSame('delete', $deleteSpec['type']);
+        self::assertSame('id', $deleteSpec['where'][0]['column']);
+
+        $insert = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/parse-action',
+            ['_token' => 'tok', 'sql' => "INSERT INTO customers (email) VALUES ('new')"],
+        ));
+        self::assertSame(200, $insert->status());
+        $insertSpec = json_decode($insert->body(), true, 512, JSON_THROW_ON_ERROR)['spec'];
+        self::assertSame('insert', $insertSpec['type']);
+        self::assertSame('new', $insertSpec['values'][0]['value']);
+    }
+
+    public function testConsoleFlowDetectsAndConfirmsWrites(): void
+    {
+        $this->pdo->exec('CREATE TABLE console_scratch (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20))');
+        $this->pdo->exec("INSERT INTO console_scratch (name) VALUES ('one'), ('two')");
+
+        try {
+            $detect = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/run-sql',
+                ['_token' => 'tok', 'console' => '1', 'sql' => 'UPDATE console_scratch SET name = \'changed\' WHERE id = 1'],
+            ));
+            self::assertSame(200, $detect->status());
+            $detectPayload = json_decode($detect->body(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($detectPayload['needs_confirm']);
+            self::assertSame(['UPDATE'], $detectPayload['types']);
+
+            $run = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/run-sql',
+                [
+                    '_token' => 'tok',
+                    'console' => '1',
+                    'confirm' => '1',
+                    'sql' => 'UPDATE console_scratch SET name = \'changed\' WHERE id = 1',
+                ],
+            ));
+            self::assertSame(200, $run->status());
+            $runPayload = json_decode($run->body(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($runPayload['ok']);
+            self::assertSame(1, $runPayload['sets'][0]['affected']);
+            self::assertSame('changed', (string) $this->pdo->query('SELECT name FROM console_scratch WHERE id = 1')->fetchColumn());
+
+            $unsafe = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/query/run-sql',
+                ['_token' => 'tok', 'console' => '1', 'confirm' => '1', 'sql' => 'DELETE FROM console_scratch'],
+            ));
+            $unsafePayload = json_decode($unsafe->body(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($unsafePayload['needs_ack']);
+        } finally {
+            $this->pdo->exec('DROP TABLE IF EXISTS console_scratch');
+        }
     }
 
     public function testVisualActionQueries(): void

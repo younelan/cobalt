@@ -12,62 +12,137 @@
                 {% if schema_name != catalog %}<span class="mono">· {{ schema_name }}</span>{% endif %}
             </p>
             <h1>{{ t('Query builder') }}</h1>
-            <p class="muted">{{ t('Pick tables, then click or drag fields into the grid and run.') }}</p>
+            <p class="muted">{{ t('Choose a query type, build it in the tabs, then run the result.') }}</p>
         </div>
         <div class="head-actions">
-            <a class="btn btn--ghost btn--sm" id="qb-console-link" data-base="{{ console_url }}" href="{{ sql_url }}">{{ t('SQL console') }}</a>
+
             <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
         </div>
     </div>
 
     <div class="qb" id="qb"
+         data-check-url="{{ check_url }}"
          data-run-url="{{ run_url }}"
          data-build-url="{{ build_url }}"
          data-run-sql-url="{{ run_sql_url }}"
          data-parse-url="{{ parse_url }}"
+         data-action-parse-url="{{ action_parse_url }}"
          data-schema-url="{{ schema_url }}"
          data-draft-sql="{{ draft_sql }}"
          data-console-url="{{ console_url }}"
          data-action-preview-url="{{ action_preview_url }}"
          data-action-run-url="{{ action_run_url }}"
-         data-csrf="{{ csrf_token() }}">
+         data-csrf="{{ csrf_token() }}"
+         data-catalog="{{ catalog }}">
+        <div class="qb-flow" id="qb-flow">
+            <a class="qb-flow__step" href="{{ url('/query') }}" data-flow-step="0"><b>1</b>{{ t('Type') }}</a>
+            <span class="qb-flow__line"></span>
+            <a class="qb-flow__step" href="{{ url('/query/database') }}?type={{ query_type|url_encode }}" data-flow-step="1"><b>2</b>{{ t('Database') }}</a>
+            <span class="qb-flow__line"></span>
+            <span class="qb-flow__step" data-flow-step="2"><b>3</b>{{ t('Query') }}</span>
+            <span class="qb-flow__line"></span>
+            <span class="qb-flow__step" data-flow-step="3"><b>4</b>{{ t('Result') }}</span>
+        </div>
+        <div id="qb-type-picker" class="qb-type-picker">
+            <div class="qb-type-picker__head">
+                <div class="qb-type-picker__copy">
+                    <p class="qb-wizard__kicker">{{ t('Query wizard') }} · {{ t('Step 1') }}</p>
+                    <h2>{{ t('What kind of query?') }}</h2>
+                    <p class="hint">{{ t('Choose a query type. The next screen is the tabbed query designer.') }}</p>
+                </div>
+                <div class="qb-type-picker__art" aria-hidden="true">
+                    <svg viewBox="0 0 220 120" role="img">
+                        <rect x="8" y="24" width="58" height="72" rx="7" class="art-panel"/>
+                        <rect x="17" y="36" width="40" height="5" rx="2.5" class="art-line"/>
+                        <rect x="17" y="48" width="31" height="5" rx="2.5" class="art-line"/>
+                        <rect x="17" y="60" width="36" height="5" rx="2.5" class="art-line"/>
+                        <rect x="81" y="38" width="58" height="52" rx="7" class="art-panel art-panel--accent"/>
+                        <rect x="90" y="49" width="40" height="5" rx="2.5" class="art-line art-line--light"/>
+                        <rect x="90" y="61" width="26" height="5" rx="2.5" class="art-line art-line--light"/>
+                        <rect x="90" y="73" width="33" height="5" rx="2.5" class="art-line art-line--light"/>
+                        <path d="M65 60h12" class="art-arrow"/>
+                        <path d="M143 60h12" class="art-arrow"/>
+                        <rect x="162" y="30" width="50" height="60" rx="7" class="art-panel"/>
+                        <circle cx="187" cy="45" r="5" class="art-dot"/>
+                        <rect x="171" y="58" width="32" height="4" rx="2" class="art-line"/>
+                        <rect x="171" y="68" width="24" height="4" rx="2" class="art-line"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="qb-type-groups" id="qb-type-cards"></div>
+            <div class="qb-type-helpbar">
+                <span class="qb-type-helpbar__icon" aria-hidden="true">?</span>
+                <div><strong>{{ t('Not sure where to start?') }}</strong> {{ t('Select is the easiest option: choose tables and fields, then run the datasheet.') }}</div>
+                <button class="btn btn--ghost btn--sm" type="button" id="qb-help-select">{{ t('Start with Select') }}</button>
+            </div>
+        </div>
+        <div id="qb-builder-shell" hidden>
         <div class="qb-mode-bar">
             <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
                 <button class="tab is-active" type="button" role="tab" aria-selected="true" data-qb-view="design">{{ t('Design') }}</button>
-                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="sql">{{ t('SQL') }}</button>
-                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="datasheet">{{ t('Datasheet') }}</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="sql" title="{{ t('Edit the generated SQL') }}">{{ t('SQL') }}</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="datasheet" title="{{ t('See the query result') }}">{{ t('Datasheet') }}</button>
             </div>
-            <label class="qb-type-select">
-                <span>{{ t('Query type') }}</span>
-                <select class="select select--sm" id="qb-query-type">
-                    <option value="select" selected>{{ t('Select') }}</option>
-                    <option value="insert">{{ t('Insert') }}</option>
-                    <option value="update">{{ t('Update') }}</option>
-                    <option value="delete">{{ t('Delete') }}</option>
-                    <option value="console">{{ t('SQL console') }}</option>
-                </select>
-            </label>
+            <select id="qb-query-type" hidden>
+                <option value="select" selected>Select</option>
+                <option value="insert">Insert</option>
+                <option value="update">Update</option>
+                <option value="delete">Delete</option>
+            </select>
+            <span class="qb-type-label" id="qb-type-label"></span>
+            <span class="qb-draft-status" id="qb-draft-status" hidden></span>
+        </div>
+        <p class="qb-workspace-hint">{{ t('Design and SQL stay in sync. Design changes refresh the SQL tab; SQL edits can be applied back to Design.') }}</p>
+
+        <div class="qb-custom-view" id="qb-custom-view" hidden>
+            <section class="panel qb-action-panel">
+                <div class="panel__head"><h2 id="qb-custom-title"></h2></div>
+                <p class="hint" id="qb-custom-help"></p>
+                <div id="qb-custom-graphic" class="qb-custom-graphic" aria-hidden="true"></div>
+                <div id="qb-custom-form"></div>
+                <p class="alert alert--error" id="qb-custom-error" hidden></p>
+                <div class="form-actions">
+                    <button class="btn btn--sm" type="button" id="qb-custom-build">{{ t('Build query') }}</button>
+                </div>
+            </section>
         </div>
 
         <div class="qb-action-view" id="qb-action-view" hidden>
             <section class="panel qb-action-panel">
                 <div class="panel__head"><h2 id="qb-action-title">{{ t('Insert') }}</h2></div>
                 <p class="hint" id="qb-action-help"></p>
-                <div class="field" style="max-width:360px">
-                    <label for="qb-action-table">{{ t('Table') }}</label>
-                    <select class="select" id="qb-action-table"></select>
+                <p class="qb-action-example" id="qb-action-example"></p>
+                <div class="qb-action-step">
+                    <span class="qb-action-step__num">1</span>
+                    <div class="qb-action-step__body">
+                        <h3>{{ t('Choose a table') }}</h3>
+                        <p class="field-help">{{ t('This is the table the action will change.') }}</p>
+                        <select class="select" id="qb-action-table"></select>
+                    </div>
                 </div>
                 <div id="qb-action-values-block">
-                    <div class="qb-action-block-head">
-                        <h3 id="qb-action-values-title">{{ t('Values') }}</h3>
-                        <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-value">{{ t('Add value') }}</button>
+                    <div class="qb-action-step">
+                        <span class="qb-action-step__num">2</span>
+                        <div class="qb-action-step__body">
+                            <div class="qb-action-block-head">
+                                <h3 id="qb-action-values-title">{{ t('Values') }}</h3>
+                                <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-value">{{ t('Add value') }}</button>
+                            </div>
+                            <p class="field-help">{{ t('Choose the columns to set and enter their new values.') }}</p>
+                        </div>
                     </div>
                     <div class="qb-action-rows" id="qb-action-values"></div>
                 </div>
                 <div id="qb-action-where-block">
-                    <div class="qb-action-block-head">
-                        <h3>{{ t('Only rows where') }}</h3>
-                        <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-where">{{ t('Add condition') }}</button>
+                    <div class="qb-action-step">
+                        <span class="qb-action-step__num" id="qb-action-where-step">3</span>
+                        <div class="qb-action-step__body">
+                            <div class="qb-action-block-head">
+                                <h3>{{ t('Which rows?') }}</h3>
+                                <button class="btn btn--ghost btn--sm" type="button" id="qb-action-add-where">{{ t('Add condition') }}</button>
+                            </div>
+                            <p class="field-help">{{ t('Only rows matching these conditions are changed.') }}</p>
+                        </div>
                     </div>
                     <label class="qb-action-match">{{ t('Match') }}
                         <select class="select select--sm" id="qb-action-match">
@@ -80,6 +155,10 @@
                 </div>
                 <p class="alert alert--error" id="qb-action-error" hidden></p>
                 <p class="hint" id="qb-action-matched" hidden></p>
+                <div class="qb-action-sample" id="qb-action-sample-wrap" hidden>
+                    <h3>{{ t('Rows that will be affected') }}</h3>
+                    <div class="table-wrap" id="qb-action-sample"></div>
+                </div>
                 <div class="form-actions">
                     <button class="btn btn--ghost" type="button" id="qb-action-preview">{{ t('Preview action') }}</button>
                     <button class="btn btn--danger" type="button" id="qb-action-run" disabled>{{ t('Run action') }}</button>
@@ -97,6 +176,17 @@
             </section>
         </div>
 
+        <div class="qb-sql-only-view" id="qb-sql-only-view" hidden>
+            <section class="panel qb-action-panel">
+                <div class="panel__head"><h2>{{ t('SQL-based query') }}</h2></div>
+                <p class="hint">{{ t('This query type is built and run as SQL. Use the SQL tab to edit and execute it.') }}</p>
+                <div class="form-actions">
+                    <button class="btn btn--sm" type="button" id="qb-sql-only-open">{{ t('Open SQL') }}</button>
+                </div>
+            </section>
+        </div>
+
+        <div class="qb-workspace" id="qb-workspace">
         <div class="qb-design-view" id="qb-design-view">
             <aside class="panel qb-tables">
                 <div class="panel__head"><h2>{{ t('Tables') }}</h2></div>
@@ -107,6 +197,14 @@
                     <p class="hint">{{ t('Choose a table to add it. Choose it again to add another copy.') }}</p>
                 </div>
                 <div class="qb-selected-tables" id="qb-table-list"></div>
+                <div class="qb-howto">
+                    <strong>{{ t('How to build a query') }}</strong>
+                    <ol>
+                        <li>{{ t('Add a table.') }}</li>
+                        <li>{{ t('Click a field to add it.') }}</li>
+                        <li>{{ t('Set filters or sort, then Run query.') }}</li>
+                    </ol>
+                </div>
             </aside>
 
             <div class="qb-main">
@@ -115,7 +213,14 @@
                     <div class="qb-canvas" id="qb-canvas">
                         <svg class="qb-edges" id="qb-edges"></svg>
                         <div class="qb-cards" id="qb-cards"></div>
-                        <div class="qb-empty" id="qb-empty">{{ t('Choose tables on the left to start.') }}</div>
+                        <div class="qb-empty" id="qb-empty">
+                            <svg viewBox="0 0 64 48" aria-hidden="true">
+                                <rect x="6" y="8" width="34" height="32" rx="4" class="empty-svg__panel"/>
+                                <path d="M6 17h34M16 17v23" class="empty-svg__line"/>
+                                <path d="M47 16v12M41 22h12" class="empty-svg__plus"/>
+                            </svg>
+                            <p>{{ t('Choose tables on the left to start.') }}</p>
+                        </div>
                     </div>
                 </section>
 
@@ -126,21 +231,30 @@
 
                 <section class="panel qb-grid-panel">
                     <div class="qb-toolbar">
+                        <button class="btn btn--ghost btn--sm qb-icon-button" type="button" id="qb-undo" title="{{ t('Undo') }}" aria-label="{{ t('Undo') }}" disabled>↶</button>
+                        <button class="btn btn--ghost btn--sm qb-icon-button" type="button" id="qb-redo" title="{{ t('Redo') }}" aria-label="{{ t('Redo') }}" disabled>↷</button>
+                        <span class="qb-toolbar__sep"></span>
                         <button class="btn btn--ghost btn--sm" type="button" id="qb-add-field">{{ t('Add field') }}</button>
-                        <label class="checkline"><input class="checkbox" type="checkbox" id="qb-distinct"> {{ t('Distinct') }}</label>
-                        <label class="checkline">{{ t('Match') }}
-                            <select class="select select--sm" id="qb-match">
-                                <option value="all">{{ t('all conditions') }}</option>
-                                <option value="any">{{ t('any condition') }}</option>
-                            </select>
-                        </label>
-                        <label class="checkline">{{ t('Limit') }}
-                            <input class="input input--sm" id="qb-limit" type="number" min="1" max="1000" value="500" style="width:80px">
-                        </label>
-                        <span class="spacer"></span>
-                        <details class="qb-saved-menu">
-                            <summary class="btn btn--ghost btn--sm">{{ t('Saved queries') }}</summary>
-                            <div class="qb-saved-menu__body">
+                        <details class="qb-more-menu" id="qb-more-menu">
+                            <summary class="btn btn--ghost btn--sm">{{ t('More') }} ▾</summary>
+                            <div class="qb-more-menu__body">
+                                <span class="qb-more-menu__label">{{ t('Build') }}</span>
+                                <button class="qb-more-menu__item" type="button" id="qb-summarize">{{ t('Summarize') }}</button>
+                                <button class="qb-more-menu__item" type="button" id="qb-calc">{{ t('Calculated field') }}</button>
+                                <label class="qb-more-menu__item"><input class="checkbox" type="checkbox" id="qb-distinct"> {{ t('Distinct') }}</label>
+                                <span class="qb-more-menu__label">{{ t('Query options') }}</span>
+                                <label class="qb-more-menu__item qb-more-menu__field">{{ t('Limit') }}
+                                    <input class="input input--sm" id="qb-limit" type="number" min="1" max="1000" value="500">
+                                </label>
+                                <label class="checkline qb-advanced-criteria">{{ t('Match') }}
+                                    <select class="select select--sm" id="qb-match">
+                                        <option value="all">{{ t('all conditions') }}</option>
+                                        <option value="any">{{ t('any condition') }}</option>
+                                    </select>
+                                </label>
+                                <span class="qb-more-menu__label">{{ t('Review') }}</span>
+                                <button class="qb-more-menu__item" type="button" id="qb-check">{{ t('Check query') }}</button>
+                                <span class="qb-more-menu__label">{{ t('Saved queries') }}</span>
                                 <select class="select select--sm" id="qb-saved"><option value="">{{ t('Saved queries') }}</option></select>
                                 <div class="qb-saved-menu__actions">
                                     <button class="btn btn--ghost btn--sm" type="button" id="qb-save">{{ t('Save') }}</button>
@@ -149,10 +263,18 @@
                                 </div>
                             </div>
                         </details>
+                        <span class="spacer"></span>
                         <button class="btn btn--sm" type="button" id="qb-run">{{ t('Run query') }}</button>
                     </div>
+                    <div class="qb-check-panel" id="qb-check-panel" hidden>
+                        <p class="alert alert--success" id="qb-check-status"></p>
+                        <details id="qb-check-plan" hidden>
+                            <summary>{{ t('Query plan') }}</summary>
+                            <div class="table-wrap" id="qb-check-table"></div>
+                        </details>
+                    </div>
                     <div class="table-wrap">
-                        <table class="table table--tight qb-grid">
+                        <table class="table table--tight qb-grid qb-grid--simple" id="qb-grid">
                             <thead>
                                 <tr>
                                     <th>{{ t('Field') }}</th>
@@ -167,28 +289,87 @@
                         </table>
                     </div>
                 </section>
+
+                <section class="panel qb-summary-panel" id="qb-summary-panel" hidden>
+                    <div class="panel__head">
+                        <h2>{{ t('Summarize') }}</h2>
+                        <button class="icon-btn" type="button" id="qb-summary-close" aria-label="{{ t('Cancel') }}">✕</button>
+                    </div>
+                    <p class="hint">{{ t('Group rows and calculate a total. Leave grouping empty for one grand total.') }}</p>
+                    <div class="qb-summary-grid">
+                        <div class="field">
+                            <label for="qb-summary-group">{{ t('Group results by') }}</label>
+                            <select class="select" id="qb-summary-group"></select>
+                        </div>
+                        <div class="field">
+                            <label for="qb-summary-fn">{{ t('Calculate') }}</label>
+                            <select class="select" id="qb-summary-fn">
+                                <option value="COUNT_ROWS">{{ t('Count rows') }}</option>
+                                <option value="COUNT">{{ t('Count values') }}</option>
+                                <option value="SUM">{{ t('Sum') }}</option>
+                                <option value="AVG">{{ t('Average') }}</option>
+                                <option value="MIN">{{ t('Minimum') }}</option>
+                                <option value="MAX">{{ t('Maximum') }}</option>
+                            </select>
+                        </div>
+                        <div class="field" id="qb-summary-field-wrap">
+                            <label for="qb-summary-field">{{ t('Field to calculate') }}</label>
+                            <select class="select" id="qb-summary-field"></select>
+                        </div>
+                    </div>
+                    <p class="alert alert--error" id="qb-summary-error" hidden></p>
+                    <div class="form-actions">
+                        <button class="btn btn--sm" type="button" id="qb-summary-apply">{{ t('Apply summary') }}</button>
+                    </div>
+                </section>
+
+                <section class="panel qb-filter-panel">
+                    <div class="panel__head">
+                        <h2>{{ t('Filters') }}</h2>
+                        <span class="head-actions">
+                            <button class="btn btn--ghost btn--sm" type="button" id="qb-filter-add">{{ t('Add filter') }}</button>
+                            <button class="btn btn--ghost btn--sm" type="button" id="qb-filter-group">{{ t('Add group') }}</button>
+                            <button class="btn btn--ghost btn--sm" type="button" id="qb-toggle-criteria">{{ t('Advanced criteria') }}</button>
+                        </span>
+                    </div>
+                    <p class="hint">{{ t('Show rows where all or any of these conditions are true. Groups can be nested.') }}</p>
+                    <div class="qb-filters" id="qb-filters"></div>
+                </section>
             </div>
         </div>
 
-        <div class="qb-view" id="qb-sql-view" hidden>
+        <div class="qb-view qb-sql-pane" id="qb-sql-view" hidden>
             <section class="panel">
                 <div class="panel__head">
-                    <h2>{{ t('SQL') }}</h2>
+                    <h2>{{ t('SQL') }} <span class="badge" id="qb-sql-type">{{ t('Auto') }}</span></h2>
                     <span class="head-actions">
                         <button class="btn btn--ghost btn--sm" type="button" id="qb-refresh-sql">{{ t('Refresh from design') }}</button>
-                        <button class="btn btn--ghost btn--sm" type="button" id="qb-apply-sql">{{ t('Apply to design') }}</button>
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-apply-sql">{{ t('Open in designer') }}</button>
                         <button class="btn btn--ghost btn--sm" type="button" id="qb-copy">{{ t('Copy SQL') }}</button>
                         <button class="btn btn--sm" type="button" id="qb-run-sql">{{ t('Run SQL') }}</button>
                     </span>
                 </div>
-                <p class="hint">{{ t('Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.') }}</p>
+                <p class="hint" id="qb-sql-hint">{{ t('Paste any SQL. SELECT results appear in tabs; writes ask for confirmation. A parseable SELECT can be opened in the designer.') }}</p>
                 <p class="alert alert--error" id="qb-sql-error" hidden></p>
+                <div class="qb-sql-confirm" id="qb-sql-confirm-wrap" hidden>
+                    <p id="qb-sql-confirm-text"></p>
+                    <label class="checkline" id="qb-sql-ack-wrap" hidden>
+                        <input class="checkbox" type="checkbox" id="qb-sql-ack">
+                        {{ t('I understand this can destroy data.') }}
+                    </label>
+                    <div class="form-actions">
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-sql-confirm-cancel">{{ t('Cancel') }}</button>
+                        <button class="btn btn--danger btn--sm" type="button" id="qb-sql-confirm-run" disabled>{{ t('Confirm and run') }}</button>
+                    </div>
+                </div>
                 <div class="qb-sql-sets" id="qb-sql-sets" hidden></div>
                 <div class="sql-editor-wrap qb-sql-wrap">
                     <pre class="sql-highlight" aria-hidden="true"><code></code></pre>
                     <textarea class="input input--area sql-editor qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false" data-schema-url="{{ schema_url }}"></textarea>
                 </div>
             </section>
+        </div>
+
         </div>
 
         <div class="qb-view" id="qb-datasheet-view" hidden>
@@ -208,6 +389,67 @@
             </section>
         </div>
 
+        <div class="qb-leave-dialog" id="qb-draft-dialog" hidden>
+            <div class="qb-leave-card" role="dialog" aria-modal="true" aria-labelledby="qb-draft-title">
+                <h2 id="qb-draft-title">{{ t('Restore your draft?') }}</h2>
+                <p id="qb-draft-meta"></p>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" id="qb-draft-discard">{{ t('Discard draft') }}</button>
+                    <button class="btn btn--sm" type="button" id="qb-draft-restore">{{ t('Restore draft') }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="qb-leave-dialog" id="qb-leave-dialog" hidden>
+            <div class="qb-leave-card" role="dialog" aria-modal="true" aria-labelledby="qb-leave-title">
+                <h2 id="qb-leave-title">{{ t('Leave this query?') }}</h2>
+                <p>{{ t('You have unsaved work. Leaving now will discard your query changes.') }}</p>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" id="qb-leave-stay">{{ t('Stay') }}</button>
+                    <button class="btn btn--danger" type="button" id="qb-leave-confirm">{{ t('Leave and discard') }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="qb-leave-dialog" id="qb-parse-dialog" hidden>
+            <div class="qb-leave-card" role="dialog" aria-modal="true" aria-labelledby="qb-parse-title">
+                <h2 id="qb-parse-title">{{ t('SQL cannot be mapped to Design') }}</h2>
+                <p>{{ t('Switching would leave your SQL unchanged but the Design form could not be filled. Stay in SQL or discard and switch?') }}</p>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" id="qb-parse-stay">{{ t('Stay in SQL') }}</button>
+                    <button class="btn btn--danger" type="button" id="qb-parse-switch">{{ t('Discard and switch') }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="qb-join-dialog" id="qb-calc-dialog" hidden>
+            <div class="qb-join-card" role="dialog" aria-modal="true" aria-labelledby="qb-calc-title">
+                <div class="qb-join-card__head">
+                    <h2 id="qb-calc-title">{{ t('Add calculated field') }}</h2>
+                    <button class="icon-btn" type="button" id="qb-calc-cancel" aria-label="{{ t('Cancel') }}">✕</button>
+                </div>
+                <p class="field-help">{{ t('Create a new column from other fields. No SQL needed.') }}</p>
+                <div class="field">
+                    <label for="qb-calc-alias">{{ t('Name this column') }}</label>
+                    <input class="input" id="qb-calc-alias" maxlength="80" placeholder="{{ t('e.g. full name') }}">
+                </div>
+                <div class="field">
+                    <label for="qb-calc-kind">{{ t('What should it do?') }}</label>
+                    <select class="select" id="qb-calc-kind">
+                        <option value="concat">{{ t('Join text together') }}</option>
+                        <option value="round">{{ t('Round a number') }}</option>
+                        <option value="case">{{ t('Show a label based on a condition') }}</option>
+                    </select>
+                </div>
+                <div id="qb-calc-body"></div>
+                <p class="alert alert--error" id="qb-calc-error" hidden></p>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" id="qb-calc-close">{{ t('Cancel') }}</button>
+                    <button class="btn btn--sm" type="button" id="qb-calc-apply">{{ t('Add calculated field') }}</button>
+                </div>
+            </div>
+        </div>
+
         <div class="qb-join-dialog" id="qb-join-dialog" hidden>
             <div class="qb-join-card" role="dialog" aria-modal="true" aria-labelledby="qb-join-title">
                 <div class="qb-join-card__head">
@@ -225,6 +467,7 @@
                     <button class="btn btn--ghost" type="button" data-join-type="RIGHT">{{ t('Right join') }}</button>
                 </div>
             </div>
+        </div>
         </div>
     </div>
 {% endblock %}

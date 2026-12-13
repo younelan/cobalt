@@ -108,6 +108,47 @@ final class QueryActionBuilder
     }
 
     /**
+     * Preview a few rows that match an Update/Delete condition.
+     *
+     * @param array<string, mixed> $spec
+     * @return array{columns: list<string>, rows: list<array<string, mixed>>}|null
+     */
+    public function sample(array $spec): ?array
+    {
+        $type = (string) ($spec['type'] ?? '');
+
+        if (!in_array($type, [QueryType::UPDATE, QueryType::DELETE], true)) {
+            return null;
+        }
+
+        $tableName = trim((string) ($spec['table'] ?? ''));
+        $table = $this->schema->table($tableName);
+
+        if ($table === null) {
+            return null;
+        }
+
+        $params = [];
+        $where = $this->where($spec, $table, $params);
+        $tableRef = $this->driver->quote($this->schema->name) . '.' . $this->driver->quote($tableName);
+        $statement = $this->pdo->prepare('SELECT * FROM ' . $tableRef . ($where['sql'] !== '' ? ' WHERE ' . $where['sql'] : '') . ' LIMIT 5');
+        $statement->execute($params);
+        $columns = [];
+
+        for ($index = 0; $index < $statement->columnCount(); $index++) {
+            $columns[] = (string) $statement->getColumnMeta($index)['name'];
+        }
+
+        $rows = [];
+
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $rows[] = $row;
+        }
+
+        return ['columns' => $columns, 'rows' => $rows];
+    }
+
+    /**
      * @param array<string, mixed> $spec
      */
     public function count(array $spec): ?int

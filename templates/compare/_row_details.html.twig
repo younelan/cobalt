@@ -5,7 +5,7 @@
     <h3 class="diff-heading">{{ t('Column comparison') }}</h3>
     <table class="table table--tight">
         <thead>
-            <tr><th>{{ t('Column') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr>
+            <tr><th>{{ t('Column') }}</th><th>{{ t('Source') }} · {{ row.left }}</th><th>{{ t('Target') }} · {{ row.right }}</th><th>{{ t('Status') }}</th></tr>
         </thead>
         <tbody>
             {% for column in table.columns %}
@@ -32,7 +32,7 @@
         <div class="empty">{{ t('No indexes.') }}</div>
     {% else %}
         <table class="table table--tight">
-            <thead><tr><th>{{ t('Index') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr></thead>
+            <thead><tr><th>{{ t('Index') }}</th><th>{{ t('Source') }} · {{ row.left }}</th><th>{{ t('Target') }} · {{ row.right }}</th><th>{{ t('Status') }}</th></tr></thead>
             <tbody>
                 {% for index in table.indexes %}
                     <tr>
@@ -56,7 +56,7 @@
         <div class="empty">{{ t('No foreign keys.') }}</div>
     {% else %}
         <table class="table table--tight">
-            <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr></thead>
+            <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Source') }} · {{ row.left }}</th><th>{{ t('Target') }} · {{ row.right }}</th><th>{{ t('Status') }}</th></tr></thead>
             <tbody>
                 {% for key in table.foreignKeys %}
                     <tr>

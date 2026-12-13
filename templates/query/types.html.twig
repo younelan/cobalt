@@ -1,0 +1,68 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Query workspace') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <span>{{ t('Query workspace') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Query workspace') }}</h1>
+            <p class="muted">{{ t('Choose a query type first. Next you will pick the database, then build it in the tabs.') }}</p>
+        </div>
+    </div>
+
+    <div class="qb-flow qb-flow--start">
+        <span class="qb-flow__step is-active" data-flow-step="0"><b>1</b>{{ t('Type') }}</span>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step" data-flow-step="1"><b>2</b>{{ t('Database') }}</span>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step" data-flow-step="2"><b>3</b>{{ t('Query') }}</span>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step" data-flow-step="3"><b>4</b>{{ t('Result') }}</span>
+    </div>
+
+    <div class="qb-type-picker" id="qb-types" data-database-url="{{ database_url }}">
+        <div class="qb-type-picker__head">
+            <div class="qb-type-picker__copy">
+                <p class="qb-wizard__kicker">{{ t('Query wizard') }} · {{ t('Step 1') }}</p>
+                <h2>{{ t('What kind of query?') }}</h2>
+                <p class="hint">{{ t('Choose a query type. The next screen asks for the database.') }}</p>
+            </div>
+            <div class="qb-type-picker__art" aria-hidden="true">
+                <svg viewBox="0 0 220 120">
+                    <rect x="8" y="24" width="58" height="72" rx="7" class="art-panel"/>
+                    <rect x="17" y="36" width="40" height="5" rx="2.5" class="art-line"/>
+                    <rect x="17" y="48" width="31" height="5" rx="2.5" class="art-line"/>
+                    <rect x="17" y="60" width="36" height="5" rx="2.5" class="art-line"/>
+                    <rect x="81" y="38" width="58" height="52" rx="7" class="art-panel art-panel--accent"/>
+                    <rect x="90" y="49" width="40" height="5" rx="2.5" class="art-line art-line--light"/>
+                    <rect x="90" y="61" width="26" height="5" rx="2.5" class="art-line art-line--light"/>
+                    <rect x="90" y="73" width="33" height="5" rx="2.5" class="art-line art-line--light"/>
+                    <path d="M65 60h12" class="art-arrow"/>
+                    <path d="M143 60h12" class="art-arrow"/>
+                    <rect x="162" y="30" width="50" height="60" rx="7" class="art-panel"/>
+                    <circle cx="187" cy="45" r="5" class="art-dot"/>
+                    <rect x="171" y="58" width="32" height="4" rx="2" class="art-line"/>
+                    <rect x="171" y="68" width="24" height="4" rx="2" class="art-line"/>
+                </svg>
+            </div>
+        </div>
+        <div class="qb-type-groups" id="qb-type-cards"></div>
+        <div class="qb-type-helpbar">
+            <span class="qb-type-helpbar__icon" aria-hidden="true">?</span>
+            <div><strong>{{ t('Not sure where to start?') }}</strong> {{ t('Select is the easiest option: choose tables and fields, then run the datasheet.') }}</div>
+            <a class="btn btn--ghost btn--sm" href="{{ database_url }}?type=select">{{ t('Start with Select') }}</a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/query-type-page.js?v={{ assets_version }}" defer></script>
+{% endblock %}

@@ -1,56 +1,73 @@
 {% set table = row.table %}
+{% set missing_columns = table.columns|filter(item => item.status == 'missing_left' or item.status == 'missing_right') %}
+{% set changed_columns = table.columns|filter(item => item.status == 'changed') %}
+{% set changed_keys = table.foreignKeys|filter(item => item.status == 'changed') %}
+{% set missing_keys = table.foreignKeys|filter(item => item.status == 'missing_left' or item.status == 'missing_right') %}
+{% set indexes = table.indexes|filter(item => item.status != 'identical') %}
+
 {% if table.status == 'identical' %}
     <div class="empty">{{ t('No differences.') }}</div>
 {% elseif table.left is null %}
-    <div class="empty">{{ t('Table only in target') }}</div>
+    <div class="empty">{{ t('Table only in target') }} · <span class="mono">{{ row.right }}</span></div>
+{% elseif table.right is null %}
+    <div class="empty">{{ t('Table only in source') }} · <span class="mono">{{ row.left }}</span></div>
 {% else %}
     <div class="diff-summary">
-        <div class="diff-line">
-            <span class="diff-title">{{ t('Missing') }}</span>
-            <div class="diff-items">
-                {% for column in table.columns %}
-                    {% if column.status == 'missing_right' %}
-                        <span class="diff-item diff-item--danger">+ {{ column.name }} ({{ column.left.rawType }})</span>
-                    {% elseif column.status == 'missing_left' %}
-                        <span class="diff-item diff-item--danger">− {{ column.name }} ({{ column.right.rawType }})</span>
-                    {% endif %}
-                {% endfor %}
-                {% for index in table.indexes %}
-                    {% if index.status == 'missing_right' %}
-                        <span class="diff-item diff-item--danger">+ {{ index.name }}</span>
-                    {% elseif index.status == 'missing_left' %}
-                        <span class="diff-item diff-item--danger">− {{ index.name }}</span>
-                    {% endif %}
-                {% endfor %}
-                {% for key in table.foreignKeys %}
-                    {% if key.status == 'missing_right' %}
-                        <span class="diff-item diff-item--danger">+ {{ key.name }} → {{ key.left.referencedTable }}</span>
-                    {% elseif key.status == 'missing_left' %}
-                        <span class="diff-item diff-item--danger">− {{ key.name }} → {{ key.right.referencedTable }}</span>
-                    {% endif %}
-                {% endfor %}
+        {% if missing_columns is not empty or missing_keys is not empty %}
+            <div class="diff-line">
+                <span class="diff-title">{{ t('Missing') }}</span>
+                <div class="diff-items-wrapper">
+                    {% for column in missing_columns %}
+                        <span class="diff-item missing" title="{{ column.details()|join('; ') }}">
+                            {% include 'compare/_kind_icon.html.twig' with {kind: 'column'} %}<strong>{{ t('Column') }}</strong> {{ column.name }}:
+                            {{ column.status == 'missing_right' ? t('Only in source') ~ ' ' ~ row.left : t('Only in target') ~ ' ' ~ row.right }}
+                        </span>
+                    {% endfor %}
+                    {% for key in missing_keys %}
+                        <span class="diff-item missing" title="{{ key.details()|join('; ') }}">
+                            {% include 'compare/_kind_icon.html.twig' with {kind: 'key'} %}<strong>{{ t('Foreign key') }}</strong> {{ key.name }}:
+                            {{ key.status == 'missing_right' ? t('Only in source') ~ ' ' ~ row.left : t('Only in target') ~ ' ' ~ row.right }}
+                        </span>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
+        {% endif %}
 
-        <div class="diff-line">
-            <span class="diff-title">{{ t('Mismatches') }}</span>
-            <div class="diff-items">
-                {% for column in table.columns %}
-                    {% if column.status == 'changed' %}
-                        <span class="diff-item diff-item--warn"><strong>{{ column.name }}</strong>: {{ column.details()|join('; ') }}</span>
-                    {% endif %}
-                {% endfor %}
-                {% for index in table.indexes %}
-                    {% if index.status == 'changed' %}
-                        <span class="diff-item diff-item--warn"><strong>{{ index.name }}</strong>: {{ index.details()|join('; ') }}</span>
-                    {% endif %}
-                {% endfor %}
-                {% for key in table.foreignKeys %}
-                    {% if key.status == 'changed' %}
-                        <span class="diff-item diff-item--warn"><strong>{{ key.name }}</strong>: {{ key.details()|join('; ') }}</span>
-                    {% endif %}
-                {% endfor %}
+        {% if changed_columns is not empty or changed_keys is not empty %}
+            <div class="diff-line">
+                <span class="diff-title">{{ t('Mismatches') }}:</span>
+                <div class="diff-items-wrapper">
+                    {% for column in changed_columns %}
+                        <span class="diff-item mismatch">
+                            {% include 'compare/_kind_icon.html.twig' with {kind: 'column'} %}<strong>{{ t('Column') }} {{ column.name }}:</strong>
+                            {{ column.left ? column.left.rawType : '—' }}<span class="diff-arrow">→</span>{{ column.right ? column.right.rawType : '—' }}
+                            {% if column.details() is not empty %}<span class="diff-detail">· {{ column.details()|join('; ') }}</span>{% endif %}
+                        </span>
+                    {% endfor %}
+                    {% for key in changed_keys %}
+                        <span class="diff-item mismatch">
+                            {% include 'compare/_kind_icon.html.twig' with {kind: 'key'} %}<strong>{{ t('Foreign key') }} {{ key.name }}:</strong>
+                            {{ key.left ? key.left.referencedTable : '—' }}<span class="diff-arrow">→</span>{{ key.right ? key.right.referencedTable : '—' }}
+                            {% if key.details() is not empty %}<span class="diff-detail">· {{ key.details()|join('; ') }}</span>{% endif %}
+                        </span>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
+        {% endif %}
+
+        {% if indexes is not empty %}
+            <div class="diff-line">
+                <span class="diff-title">{{ t('Indexes') }}:</span>
+                <div class="diff-items-wrapper">
+                    {% for index in indexes %}
+                        <span class="diff-item index">
+                            {% include 'compare/_kind_icon.html.twig' with {kind: 'index'} %}<strong>{{ t('Index') }} {{ index.name }}:</strong>
+                            {{ index.left ? index.left.columnNames|join(', ') : '—' }}<span class="diff-arrow">→</span>{{ index.right ? index.right.columnNames|join(', ') : '—' }}
+                            <span class="diff-detail">· {{ index.status == 'changed' ? t('Changed') : (index.status == 'missing_right' ? t('Only in source') ~ ' ' ~ row.left : t('Only in target') ~ ' ' ~ row.right) }}</span>
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
     </div>
 {% endif %}

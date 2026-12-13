@@ -15,6 +15,10 @@
         {% endif %}
 
         <span class="badge badge--{{ row.status.tone }}">{{ t(row.status.label) }}</span>
+        <span class="table-entry__context">
+            <span class="mono">{{ row.left }}</span> → <span class="mono">{{ row.right }}</span>
+            {% if row.with and row.with != table.name %}<span class="muted"> · <span class="mono">{{ table.name }}</span> ↔ <span class="mono">{{ row.with }}</span></span>{% endif %}
+        </span>
 
         <span class="view-switch">
             <a class="view-summary {{ row.view == 'summary' ? 'active' }}" href="{{ url('/compare/' ~ row.left|url_encode ~ '/' ~ row.right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Summary') }}</a>

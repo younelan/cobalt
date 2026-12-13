@@ -1,0 +1,88 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Harmonize databases') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ summary_url }}">{{ t('Compare') }}</a>
+        <span>/</span>
+        <span>{{ t('Harmonize') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Harmonize databases') }}</h1>
+            <div class="compare-context">
+                <span class="compare-context__side"><span class="badge badge--ok">{{ t('Source') }}</span> <span class="mono">{{ left }}</span></span>
+                <span class="compare-context__arrow" aria-hidden="true">→</span>
+                <span class="compare-context__side"><span class="badge">{{ t('Target') }}</span> <span class="mono">{{ right }}</span></span>
+            </div>
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="alert alert--error">{{ error }}</p>
+        {% if failed_sql %}<pre class="code">{{ failed_sql }}</pre>{% endif %}
+        <p class="muted">{{ applied }} {{ t('statement(s) were applied before the failure.') }}</p>
+        <p><a class="btn btn--ghost" href="{{ summary_url }}">{{ t('Back to compare') }}</a></p>
+    {% elseif statements is empty and data is empty %}
+        <div class="empty">{{ t('No changes were selected.') }}</div>
+        <p><a class="btn btn--ghost" href="{{ summary_url }}">{{ t('Back to compare') }}</a></p>
+    {% else %}
+        <section class="panel" style="margin-bottom:16px">
+            <div class="panel__head"><h2>{{ t('Selected changes') }}</h2></div>
+            <div class="diff-items">
+                {% for action in actions %}
+                    <span class="diff-item">{{ action.table }} · {{ t(action.label) }}</span>
+                {% endfor %}
+            </div>
+        </section>
+
+        {% for side in ['source', 'target'] %}
+            {% set side_sql = statements|filter(s => s.side == side) %}
+            {% if side_sql is not empty %}
+                <section class="panel" style="margin-bottom:16px">
+                    <div class="panel__head">
+                        <h2>{{ side == 'source' ? t('Run on source') : t('Run on target') }}
+                            <span class="mono">{{ side == 'source' ? left : right }}</span>
+                        </h2>
+                    </div>
+                    {% for statement in side_sql %}
+                        <div class="sql-item">
+                            {% if statement.destructive %}<span class="badge badge--danger">{{ t('destructive') }}</span>{% endif %}
+                            <pre class="sql">{{ statement.sql }}</pre>
+                            {% for warning in statement.warnings %}<p class="alert">{{ warning }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endfor %}
+
+        {% if data is not empty %}
+            <section class="panel" style="margin-bottom:16px">
+                <div class="panel__head"><h2>{{ t('Copy table rows') }}</h2></div>
+                {% for copy in data %}
+                    <p class="muted">
+                        {{ t('Copy all rows for') }} <span class="mono">{{ copy.table }}</span>
+                        {{ t('from') }} <span class="mono">{{ copy.from }}</span>
+                        {{ t('to') }} <span class="mono">{{ copy.to }}</span>.
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        <div class="panel">
+            <p class="alert alert--error">{{ t('Review the statements above. DDL is applied immediately on MySQL and cannot be rolled back automatically.') }}</p>
+            <form method="post" action="{{ url('/compare/fix/apply') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="token" value="{{ token }}">
+                <div class="form-actions">
+                    <button class="btn btn--danger" type="submit">{{ t('Harmonize') }}</button>
+                    <a class="btn btn--ghost" href="{{ summary_url }}">{{ t('Cancel') }}</a>
+                </div>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

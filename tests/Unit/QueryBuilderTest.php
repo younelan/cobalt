@@ -51,6 +51,72 @@ final class QueryBuilderTest extends TestCase
         self::assertStringContainsString('(`orders`.`total` > 10)', $sql);
     }
 
+    public function testCalculatedFields(): void
+    {
+        $sql = $this->builder()->build([
+            'tables' => ['customers', 'orders'],
+            'fields' => [
+                ['alias' => 'label', 'show' => '1', 'expression' => json_encode([
+                    'kind' => 'concat',
+                    'parts' => [
+                        ['field' => ['table' => 'customers', 'column' => 'email']],
+                        ['text' => ' — '],
+                        ['field' => ['table' => 'orders', 'column' => 'id']],
+                    ],
+                ])],
+                ['alias' => 'rounded', 'show' => '1', 'expression' => [
+                    'kind' => 'round',
+                    'field' => ['table' => 'orders', 'column' => 'total'],
+                    'decimals' => 2,
+                ]],
+                ['alias' => 'flag', 'show' => '1', 'expression' => [
+                    'kind' => 'case',
+                    'field' => ['table' => 'orders', 'column' => 'total'],
+                    'operator' => '>',
+                    'value' => '10',
+                    'then' => 'big',
+                    'else' => 'small',
+                ]],
+            ],
+        ])['sql'];
+
+        self::assertStringContainsString("CONCAT(`customers`.`email`, ' — ', `orders`.`id`) AS `label`", $sql);
+        self::assertStringContainsString('ROUND(`orders`.`total`, 2) AS `rounded`', $sql);
+        self::assertStringContainsString("CASE WHEN `orders`.`total` > 10 THEN 'big' ELSE 'small' END AS `flag`", $sql);
+    }
+
+    public function testCountRowsSummary(): void
+    {
+        $sql = $this->builder()->build([
+            'tables' => ['customers'],
+            'fields' => [
+                ['table' => 'customers', 'column' => '*', 'aggregate' => 'COUNT', 'show' => '1'],
+            ],
+        ])['sql'];
+
+        self::assertStringContainsString('COUNT(*) AS `count`', $sql);
+    }
+
+    public function testNestedFilterGroupsBuildAllAndAny(): void
+    {
+        $sql = $this->builder()->build([
+            'tables' => ['customers', 'orders'],
+            'fields' => [['table' => 'customers', 'column' => 'email', 'show' => '1']],
+            'filters' => [
+                'match' => 'all',
+                'rules' => [
+                    ['kind' => 'rule', 'table' => 'customers', 'column' => 'email', 'operator' => 'LIKE', 'value' => '%example%'],
+                    ['kind' => 'group', 'match' => 'any', 'rules' => [
+                        ['kind' => 'rule', 'table' => 'orders', 'column' => 'total', 'operator' => '>', 'value' => '10'],
+                        ['kind' => 'rule', 'table' => 'orders', 'column' => 'total', 'operator' => 'IS NULL', 'value' => ''],
+                    ]],
+                ],
+            ],
+        ])['sql'];
+
+        self::assertStringContainsString("WHERE (`customers`.`email` LIKE '%example%') AND ((`orders`.`total` > 10) OR (`orders`.`total` IS NULL))", $sql);
+    }
+
     public function testAggregatesDistinctJoinsAndHaving(): void
     {
         $result = $this->builder()->build([

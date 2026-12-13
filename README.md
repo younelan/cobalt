@@ -1,7 +1,7 @@
 # Cobalt
 
 A web-based database admin tool for MySQL/MariaDB and PostgreSQL: browse databases, edit rows,
-change schema, compare structures and apply the migration. Small PHP core, PDO only, no ORM.
+change schema, compare structures and harmonize the differences. Small PHP core, PDO only, no ORM.
 
 ## Features
 
@@ -17,24 +17,38 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   such as `varchar(20)` or `decimal(10,2)` are accepted with suggestions, comments included, and a
   batch can be inserted FIRST or AFTER a column on MySQL). The create-table form uses the same
   dynamic rows. Schema changes always show the SQL first and apply from a single-use token.
-- **Compare** two databases with the original tool's workflow: results load as you pick databases,
-  the summary counts tables/identical/missing for both sides, every table row can be compared with
-  any table on the other side, and a Summary/Detailed switch shows concrete differences
-  (`type: int → bigint`, missing columns, index/FK changes). Select tables, review the generated
-  SQL, then **apply the migration** to the target with destructive statements called out. The page
-  works without JavaScript; the dynamic behaviour is progressive enhancement. On PostgreSQL each
-  side uses the schema selected for that database (shown in the header), so schemas beyond
-  `public` are compared correctly.
+- **Compare and harmonize** two databases with the original tool's workflow: results load as you
+  pick databases, the header and every result show which database is the source and which is the
+  target, and the summary counts tables/identical/missing for both sides. Each table can be compared
+  with a differently named table on the other side. Differences keep the classic color coding —
+  red missing pills, amber mismatches, blue index pills — with type icons for columns, indexes and
+  foreign keys, concrete values (`type: int → bigint`, nullability/defaults, index columns), and a
+  Summary/Detailed switch. On PostgreSQL each side uses the schema selected for that database
+  (shown in the header), so schemas beyond `public` are compared correctly.
+- **Guided fixes**: tick the tables you want, choose **Fix selected**, then filter the work on a
+  **What to fix** screen (missing tables/columns/indexes/foreign keys and their changed variants;
+  only applicable categories appear). The wizard then shows one screen per selected table with every
+  difference of the checked kinds and a direction choice per item: add to the target, remove from the
+  source, or use the source/target version. Missing tables can copy their definition, copy
+  definition and rows, or be deleted from the extra side. Review the generated SQL for each side,
+  including destructive statements and data copies, then apply it. The compare page works without
+  JavaScript; dynamic reloads and the fix wizard are progressive enhancement.
 - **Visual query builder**: pick tables, drag fields into an Access-style grid, auto-joins from
   foreign keys with editable INNER/LEFT/RIGHT types, aggregates (COUNT/SUM/AVG/MIN/MAX with
   GROUP BY/HAVING), DISTINCT, criteria, sorting, saved queries, SQL copy and CSV export. Design,
   SQL and Datasheet views can be switched without leaving the builder. The SQL view runs read-only
   SELECTs and can apply the supported SELECT subset back into Design; unsupported SQL stays
   SQL-only. Tables can be duplicated for self-joins. Dragging a field onto another field or table
-  opens a join dialog where INNER/LEFT/RIGHT is chosen; custom joins round-trip back into Design. Tables are added from a dropdown; choosing
-  the same table again creates an aliased copy, copies can be removed/reordered, joins can be
-  removed, and the canvas grows to fit tall tables. The SQL view has the same keyword highlighting
-  and FROM/JOIN/alias-aware autocomplete as the SQL console.
+  opens a join dialog where INNER/LEFT/RIGHT is chosen; custom joins round-trip back into Design.
+  Tables are added from a dropdown; choosing the same table again creates an aliased copy, copies
+  can be removed/reordered, joins can be removed, and the canvas grows to fit tall tables. The SQL
+  view has the same keyword highlighting and FROM/JOIN/alias-aware autocomplete as the SQL console.
+  Queries start with a type-first flow, grouped into read/analyse (Select, Crosstab, Find
+  Duplicates, Find Unmatched, Union), change data (Insert, Append, Update, Delete, Make Table) and
+  advanced SQL (Pass-Through, SQL/Console). Guided types use Design, SQL and Datasheet views.
+  Drafts autosave per database and can be restored or discarded, destructive SQL is confirmed,
+  undo/redo and keyboard shortcuts work across the designer, and filters support nested All/Any
+  groups, summarize (group/count/sum/avg/min/max), calculated fields and an EXPLAIN-based check.
 - **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
   columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
   for simple single-table SELECTs, last-query recall, timings and session history. Destructive
@@ -58,6 +72,21 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Nine interface languages** — English, French, Spanish, German, Portuguese, Arabic, Japanese,
   Hindi and Chinese — switched from the header and remembered in a cookie. Missing strings fall
   back to English.
+
+## Documentation
+
+Beginner-oriented guides are available as HTML in
+[`documentation/index.html`](documentation/index.html). Markdown sources sit beside the rendered
+pages:
+
+- [Getting started](documentation/getting-started.md) — sign in, choose a database, learn the layout
+- [Browsing and editing](documentation/browsing-and-editing.md) — rows, cells, columns and indexes
+- [Compare and harmonize](documentation/compare-and-harmonize.md) — compare, select fixes, apply
+- [Query builder](documentation/query-builder.md) — build queries without writing SQL
+- [SQL console](documentation/sql-console.md) — run SQL directly and handle warnings
+- [Import and export](documentation/import-and-export.md) — backups, restores and bulk table work
+- [Users and permissions](documentation/users-and-permissions.md) — accounts, grants and roles
+- [Troubleshooting](documentation/troubleshooting.md) — common connection and permission problems
 
 ## Requirements
 

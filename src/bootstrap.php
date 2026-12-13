@@ -134,6 +134,8 @@ return static function (Request $request, array $config): App {
     $router->get('/server', [$serverController, 'index']);
     $router->get('/databases/new', [$databaseAdminController, 'createForm']);
     $router->get('/databases/{catalog}/diagram', [$diagramController, 'index']);
+    $router->get('/query', [$queryBuilderController, 'start']);
+    $router->get('/query/database', [$queryBuilderController, 'database']);
     $router->get('/databases/{catalog}/query', [$queryBuilderController, 'index']);
     $router->get('/databases/{catalog}/objects', [$objectsController, 'index']);
     $router->post('/databases/{catalog}/tables/bulk', [$tableBulkController, 'confirm']);
@@ -143,9 +145,11 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/query/action/preview', [$queryBuilderController, 'actionPreview']);
     $router->post('/databases/{catalog}/query/action/run', [$queryBuilderController, 'actionRun']);
     $router->post('/databases/{catalog}/query/build', [$queryBuilderController, 'build']);
+    $router->post('/databases/{catalog}/query/check', [$queryBuilderController, 'check']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
     $router->post('/databases/{catalog}/query/run-sql', [$queryBuilderController, 'runSql']);
     $router->post('/databases/{catalog}/query/parse', [$queryBuilderController, 'parse']);
+    $router->post('/databases/{catalog}/query/parse-action', [$queryBuilderController, 'parseAction']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/copy', [$databaseAdminController, 'copyForm']);
     $router->post('/databases/{catalog}/copy', [$databaseAdminController, 'copy']);
@@ -218,6 +222,8 @@ return static function (Request $request, array $config): App {
     $router->get('/compare/{left}/{right}/{table}/row', [$compareController, 'row']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);
     $router->post('/compare/sql', [$compareController, 'sql']);
+    $router->post('/compare/fix/preview', [$compareController, 'fixPreview']);
+    $router->post('/compare/fix/apply', [$compareController, 'fixApply']);
     $router->post('/compare/apply', [$compareController, 'apply']);
 
     $errorHandler = static function (\Throwable $e) use ($view, $config): Response {

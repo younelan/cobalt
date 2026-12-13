@@ -1,0 +1,63 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Query workspace') }} — {{ app.name }}{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/query-start.js?v={{ assets_version }}" defer></script>
+{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/query') }}">{{ t('Query workspace') }}</a>
+        <span>/</span>
+        <span>{{ t('Database') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Choose a database') }}</h1>
+            <p class="muted">{{ t('The database sets the starting context. Your SQL can still use other databases with qualified names or USE.') }}</p>
+        </div>
+    </div>
+
+    <div class="qb-flow qb-flow--start">
+        <a class="qb-flow__step is-done" href="{{ url('/query') }}" data-flow-step="0"><b>✓</b>{{ t('Type') }}</a>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step is-active" data-flow-step="1"><b>2</b>{{ t('Database') }}</span>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step" data-flow-step="2"><b>3</b>{{ t('Query') }}</span>
+        <span class="qb-flow__line"></span>
+        <span class="qb-flow__step" data-flow-step="3"><b>4</b>{{ t('Result') }}</span>
+    </div>
+
+    {% if databases is empty %}
+        <div class="empty">{{ t('No databases.') }}</div>
+    {% else %}
+        <div class="qb-db-filter">
+            <input class="input input--sm" id="qb-db-filter" type="search" placeholder="{{ t('Filter databases') }}" autocomplete="off">
+            <span class="muted" id="qb-db-count">{{ databases|length }} {{ t('databases') }}</span>
+            <span class="spacer"></span>
+            <a class="btn btn--ghost btn--sm" href="{{ url('/query') }}">{{ t('Back to type') }}</a>
+        </div>
+        <div class="qb-db-grid" id="qb-db-grid">
+            {% for database in databases %}
+                <a class="qb-db-card" href="{{ database.url }}" data-name="{{ database.name|lower }}">
+                    <span class="qb-db-card__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5.5" rx="7" ry="3"/>
+                            <path d="M5 5.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>
+                            <path d="M5 11.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>
+                        </svg>
+                    </span>
+                    <span class="qb-db-card__body">
+                        <strong class="mono">{{ database.name }}</strong>
+                        <span>{{ t('Open the query workspace for this database.') }}</span>
+                    </span>
+                    <span class="qb-db-card__arrow" aria-hidden="true">→</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,9 +1,15 @@
 <section class="panel" style="margin-bottom:16px">
-    <div class="panel__head"><h2>{{ t('Comparison summary') }}</h2></div>
+    <div class="panel__head">
+        <h2>{{ t('Comparison summary') }}</h2>
+        <span class="compare-context compare-context--compact">
+            <span class="mono">{{ left }}</span><span class="compare-context__arrow" aria-hidden="true">→</span><span class="mono">{{ right }}</span>
+            {% if left_schema %}<span class="muted">· {{ t('Schema') }} <span class="mono">{{ left_schema }}</span> → <span class="mono">{{ right_schema }}</span></span>{% endif %}
+        </span>
+    </div>
     <div class="stats">
         <div class="stat">
             <span class="stat__value">{{ totals.source }} | {{ totals.target }}</span>
-            <span class="stat__label">{{ t('Tables (source | target)') }}</span>
+            <span class="stat__label">{{ t('Tables') }} · {{ left }} → {{ right }}</span>
         </div>
         <div class="stat">
             <span class="stat__value">{{ counts.identical }}</span>
@@ -11,11 +17,11 @@
         </div>
         <div class="stat">
             <span class="stat__value">{{ counts.missing_left }}</span>
-            <span class="stat__label">{{ t('Missing in source') }}</span>
+            <span class="stat__label">{{ t('Missing in source') }} · {{ left }}</span>
         </div>
         <div class="stat">
             <span class="stat__value">{{ counts.missing_right }}</span>
-            <span class="stat__label">{{ t('Missing in target') }}</span>
+            <span class="stat__label">{{ t('Missing in target') }} · {{ right }}</span>
         </div>
     </div>
 </section>
@@ -29,6 +35,7 @@
             {% if lists.missing_in_target is not empty %}
                 <p>
                     <span class="badge badge--danger">{{ t('Missing in target') }}</span>
+                    <span class="muted mono">{{ right }}</span>
                     {% for name in lists.missing_in_target %}
                         <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
                     {% endfor %}
@@ -37,6 +44,7 @@
             {% if lists.missing_in_source is not empty %}
                 <p>
                     <span class="badge badge--danger">{{ t('Missing in source') }}</span>
+                    <span class="muted mono">{{ left }}</span>
                     {% for name in lists.missing_in_source %}
                         <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
                     {% endfor %}
@@ -61,7 +69,8 @@
 
     <div class="compare-list__head">
         <label class="checkline"><input class="checkbox" type="checkbox" id="select-all"> {{ t('Select all') }}</label>
-        <span class="muted">{{ t('Tables comparison') }}</span>
+        <span class="muted">{{ t('Tables comparison') }} · <span class="mono">{{ left }}</span> → <span class="mono">{{ right }}</span></span>
+        <button class="btn btn--sm" type="button" id="compare-fix-open" disabled>{{ t('Fix selected') }}</button>
     </div>
 
     {% for row in rows %}
@@ -72,3 +81,162 @@
         <button class="btn btn--ghost" type="submit">{{ t('Review SQL for selected tables') }}</button>
     </div>
 </form>
+<div class="compare-fix-dialog" id="compare-fix-dialog" hidden>
+    <div class="compare-fix-card" role="dialog" aria-modal="true" aria-labelledby="compare-fix-title">
+        <div class="qb-join-card__head">
+            <div>
+                <h2 id="compare-fix-title">{{ t('Fix selected tables') }}</h2>
+                <p class="muted" id="compare-fix-meta">{{ t('Review every difference and choose a direction.') }}</p>
+            </div>
+            <button class="icon-btn" type="button" id="compare-fix-close" aria-label="{{ t('Close') }}">✕</button>
+        </div>
+        <form method="post" action="{{ url('/compare/fix/preview') }}" id="compare-fix-form">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="left" value="{{ left }}">
+            <input type="hidden" name="right" value="{{ right }}">
+            <input type="hidden" name="actions_json" id="compare-fix-actions">
+            <div class="compare-fix-steps">
+                <section class="compare-fix-step compare-fix-intro" id="compare-fix-intro" hidden>
+                    <h3>{{ t('What to fix') }}</h3>
+                    <p class="muted">{{ t('Choose the kinds of differences you want to fix.') }}</p>
+                    <div class="fix-category-list">
+                        <label class="fix-category-row" data-category="missing_tables">
+                            <input type="checkbox" class="fix-category" value="missing_tables" checked>
+                            <span>{{ t('Missing tables') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="missing_columns">
+                            <input type="checkbox" class="fix-category" value="missing_columns" checked>
+                            <span>{{ t('Missing columns') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="column_differences">
+                            <input type="checkbox" class="fix-category" value="column_differences" checked>
+                            <span>{{ t('Column differences') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="missing_indexes">
+                            <input type="checkbox" class="fix-category" value="missing_indexes" checked>
+                            <span>{{ t('Missing indexes') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="index_differences">
+                            <input type="checkbox" class="fix-category" value="index_differences" checked>
+                            <span>{{ t('Index differences') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="missing_foreign_keys">
+                            <input type="checkbox" class="fix-category" value="missing_foreign_keys" checked>
+                            <span>{{ t('Missing foreign keys') }}</span><span class="fix-category-count"></span>
+                        </label>
+                        <label class="fix-category-row" data-category="foreign_key_differences">
+                            <input type="checkbox" class="fix-category" value="foreign_key_differences" checked>
+                            <span>{{ t('Foreign key differences') }}</span><span class="fix-category-count"></span>
+                        </label>
+                    </div>
+                </section>
+                {% for row in rows %}
+                    {% if row.table.status != 'identical' %}
+                        <section class="compare-fix-step" data-table="{{ row.table.name }}" data-status="{{ row.table.status }}" data-category="{{ row.table.status == 'missing_left' or row.table.status == 'missing_right' ? 'missing_tables' : '' }}" hidden>
+                            <div class="compare-fix-step__head">
+                                <div>
+                                    <h3 class="mono">{{ row.table.name }}</h3>
+                                    <span class="muted">{{ left }} → {{ right }} · {{ t(row.status.label) }}</span>
+                                </div>
+                                <span class="badge badge--{{ row.status.tone }}">{{ t(row.status.label) }}</span>
+                            </div>
+
+                            {% if row.table.status == 'missing_left' %}
+                                <div class="field">
+                                    <label>{{ t('Action for this table') }} ({{ t('exists only in target') }})</label>
+                                    <select class="select fix-table-action">
+                                        <option value="">{{ t('Leave unchanged') }}</option>
+                                        <option value="copy_source">{{ t('Copy definition to source') }} ({{ left }})</option>
+                                        <option value="copy_source_data">{{ t('Copy definition and rows to source') }} ({{ left }})</option>
+                                        <option value="delete_target">{{ t('Delete table from target') }} ({{ right }})</option>
+                                    </select>
+                                </div>
+                            {% elseif row.table.status == 'missing_right' %}
+                                <div class="field">
+                                    <label>{{ t('Action for this table') }} ({{ t('exists only in source') }})</label>
+                                    <select class="select fix-table-action">
+                                        <option value="">{{ t('Leave unchanged') }}</option>
+                                        <option value="copy_target">{{ t('Copy definition to target') }} ({{ right }})</option>
+                                        <option value="copy_target_data">{{ t('Copy definition and rows to target') }} ({{ right }})</option>
+                                        <option value="delete_source">{{ t('Delete table from source') }} ({{ left }})</option>
+                                    </select>
+                                </div>
+                            {% else %}
+                                <div class="fix-items">
+                                    {% for column in row.table.columns %}
+                                        {% if column.status != 'identical' %}
+                                            <div class="fix-item" data-kind="column" data-name="{{ column.name }}" data-category="{{ column.status == 'changed' ? 'column_differences' : 'missing_columns' }}">
+                                                <div class="fix-item__info">{% include 'compare/_kind_icon.html.twig' with {kind: 'column'} %}<span class="fix-item__type">{{ t('Column') }}</span><strong class="mono">{{ column.name }}</strong><span class="badge badge--{{ column.status == 'changed' ? 'warn' : (column.status == 'missing_right' ? 'ok' : 'danger') }}">{{ column.status == 'changed' ? t('Changed') : (column.status == 'missing_right' ? t('Only in source') ~ ' · ' ~ left : t('Only in target') ~ ' · ' ~ right) }}</span><span class="muted">{{ column.details()|join('; ') }}</span></div>
+                                                <div class="fix-item__choices">
+                                                    {% if column.status == 'missing_right' %}
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_source"> {{ t('Add to target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_target"> {{ t('Remove from source') }} ({{ left }})</label>
+                                                    {% elseif column.status == 'missing_left' %}
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_source"> {{ t('Remove from target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_target"> {{ t('Add to source') }} ({{ left }})</label>
+                                                    {% else %}
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_source"> {{ t('Use source version') }} ({{ left }})</label>
+                                                        <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="use_target"> {{ t('Use target version') }} ({{ right }})</label>
+                                                    {% endif %}
+                                                    <label class="checkline"><input type="radio" name="c-{{ row.table.name }}-{{ column.name }}" value="" checked> {{ t('Skip') }}</label>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for index in row.table.indexes %}
+                                        {% if index.status != 'identical' %}
+                                            <div class="fix-item" data-kind="index" data-name="{{ index.name }}" data-category="{{ index.status == 'changed' ? 'index_differences' : 'missing_indexes' }}">
+                                                <div class="fix-item__info">{% include 'compare/_kind_icon.html.twig' with {kind: 'index'} %}<span class="fix-item__type">{{ t('Index') }}</span><strong class="mono">{{ index.name }}</strong><span class="badge badge--{{ index.status == 'changed' ? 'warn' : (index.status == 'missing_right' ? 'ok' : 'danger') }}">{{ index.status == 'changed' ? t('Changed') : (index.status == 'missing_right' ? t('Only in source') ~ ' · ' ~ left : t('Only in target') ~ ' · ' ~ right) }}</span><span class="muted">{{ index.details()|join('; ') }}</span></div>
+                                                <div class="fix-item__choices">
+                                                    {% if index.status == 'missing_right' %}
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_source"> {{ t('Add to target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_target"> {{ t('Remove from source') }} ({{ left }})</label>
+                                                    {% elseif index.status == 'missing_left' %}
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_source"> {{ t('Remove from target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_target"> {{ t('Add to source') }} ({{ left }})</label>
+                                                    {% else %}
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_source"> {{ t('Use source version') }} ({{ left }})</label>
+                                                        <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="use_target"> {{ t('Use target version') }} ({{ right }})</label>
+                                                    {% endif %}
+                                                    <label class="checkline"><input type="radio" name="i-{{ row.table.name }}-{{ index.name }}" value="" checked> {{ t('Skip') }}</label>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for key in row.table.foreignKeys %}
+                                        {% if key.status != 'identical' %}
+                                            <div class="fix-item" data-kind="foreign_key" data-name="{{ key.name }}" data-category="{{ key.status == 'changed' ? 'foreign_key_differences' : 'missing_foreign_keys' }}">
+                                                <div class="fix-item__info">{% include 'compare/_kind_icon.html.twig' with {kind: 'key'} %}<span class="fix-item__type">{{ t('Foreign key') }}</span><strong class="mono">{{ key.name }}</strong><span class="badge badge--{{ key.status == 'changed' ? 'warn' : (key.status == 'missing_right' ? 'ok' : 'danger') }}">{{ key.status == 'changed' ? t('Changed') : (key.status == 'missing_right' ? t('Only in source') ~ ' · ' ~ left : t('Only in target') ~ ' · ' ~ right) }}</span><span class="muted">{{ key.details()|join('; ') }}</span></div>
+                                                <div class="fix-item__choices">
+                                                    {% if key.status == 'missing_right' %}
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_source"> {{ t('Add to target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_target"> {{ t('Remove from source') }} ({{ left }})</label>
+                                                    {% elseif key.status == 'missing_left' %}
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_source"> {{ t('Remove from target') }} ({{ right }})</label>
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_target"> {{ t('Add to source') }} ({{ left }})</label>
+                                                    {% else %}
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_source"> {{ t('Use source version') }} ({{ left }})</label>
+                                                        <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="use_target"> {{ t('Use target version') }} ({{ right }})</label>
+                                                    {% endif %}
+                                                    <label class="checkline"><input type="radio" name="f-{{ row.table.name }}-{{ key.name }}" value="" checked> {{ t('Skip') }}</label>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </section>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <p class="alert alert--error" id="compare-fix-error" hidden></p>
+            <div class="form-actions">
+                <button class="btn btn--ghost" type="button" id="compare-fix-cancel">{{ t('Cancel') }}</button>
+                <button class="btn btn--ghost" type="button" id="compare-fix-back">{{ t('Back') }}</button>
+                <button class="btn btn--sm" type="button" id="compare-fix-next">{{ t('Next') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+

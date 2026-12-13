@@ -70,6 +70,7 @@ final class CompareFlowTest extends TestCase
         self::assertStringContainsString('Comparison summary', $body);
         self::assertStringContainsString('Missing in target', $body);
         self::assertStringContainsString('Tables comparison', $body);
+        self::assertStringContainsString('Fix selected', $body);
     }
 
     public function testResultsFragmentRendersWithoutLayout(): void

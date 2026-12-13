@@ -25,7 +25,8 @@
             <h1 class="mono">{{ table.name }}</h1>
             <p class="muted">
                 <a href="{{ summary_url }}">{{ t('Back to summary') }}</a>
-                · {{ left }} → {{ right }}
+                · <span class="badge badge--ok">{{ t('Source') }}</span> <span class="mono">{{ left }}</span>
+                → <span class="badge">{{ t('Target') }}</span> <span class="mono">{{ right }}</span>
             </p>
         </div>
         <span class="badge {{ table.status == 'identical' ? 'badge--ok' : 'badge--warn' }}">{{ status_labels[table.status] }}</span>
@@ -62,8 +63,8 @@
             <thead>
                 <tr>
                     <th>{{ t('Name') }}</th>
-                    <th>{{ t('Source') }}</th>
-                    <th>{{ t('Target') }}</th>
+                    <th>{{ t('Source') }} · {{ left }}</th>
+                    <th>{{ t('Target') }} · {{ right }}</th>
                     <th>{{ t('Status') }}</th>
                 </tr>
             </thead>
