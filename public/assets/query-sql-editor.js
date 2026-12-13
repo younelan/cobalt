@@ -96,6 +96,7 @@
         wrap.classList.add('is-highlighted');
         highlight(editor.value);
         editor.addEventListener('input', () => highlight(editor.value));
+        editor.addEventListener('cobalt-sql-updated', () => highlight(editor.value));
         editor.addEventListener('scroll', () => {
             pre.scrollTop = editor.scrollTop;
             pre.scrollLeft = editor.scrollLeft;

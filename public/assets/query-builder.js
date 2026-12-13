@@ -716,6 +716,11 @@
         }
     }
 
+    function setSqlText(value) {
+        sqlText.value = value || '';
+        sqlText.dispatchEvent(new Event('cobalt-sql-updated'));
+    }
+
     function showView(view) {
         currentView = view;
         designView.hidden = view !== 'design';
@@ -756,7 +761,7 @@
             return;
         }
 
-        sqlText.value = payload.sql || '';
+        setSqlText(payload.sql || '');
         sqlDirty = false;
         builtRevision = designRevision;
     }
@@ -826,7 +831,7 @@
         const payload = await postJson(root.dataset.runUrl, buildPayload());
 
         if (payload.sql) {
-            sqlText.value = payload.sql;
+            setSqlText(payload.sql);
             sqlDirty = false;
             builtRevision = designRevision;
         }

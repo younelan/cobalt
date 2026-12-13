@@ -775,3 +775,7 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   to allow all effects. The duplicate-table button was also being clipped out of the table list;
   it is now visible beside each table and adds the base table plus a copy, in addition to the
   existing card `+` control.
+- 2026-12-13 — Query builder SQL visibility fix. Generated SQL was being written to the transparent
+  editor textarea without refreshing the highlighted overlay, so the SQL appeared blank. Setting
+  generated SQL now dispatches an editor update event; both build and run paths refresh the
+  highlight layer.
