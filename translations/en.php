@@ -25,6 +25,8 @@ return [
     'Cannot reach the server. Check the host and port.' => 'Cannot reach the server. Check the host and port.',
     'This host is not allowed to connect.' => 'This host is not allowed to connect.',
     'Connection failed.' => 'Connection failed.',
+    'Host and optional port, for example localhost:3306' => 'Host and optional port, for example localhost:3306',
+    'Direct connection. Credentials stay in this session.' => 'Direct connection. Credentials stay in this session.',
 
     // Databases
     'Databases' => 'Databases',
@@ -36,4 +38,7 @@ return [
     'Tables' => 'Tables',
     'Size' => 'Size',
     'No databases visible to this user.' => 'No databases visible to this user.',
+    'Tools' => 'Tools',
+    'Compare databases' => 'Compare databases',
+    'classic' => 'classic',
 ];

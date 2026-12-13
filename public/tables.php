@@ -9,7 +9,7 @@ require_once $basedir . '/classes/DBSessionManager.php';
 $session = new DBSessionManager();
 $credentials = $session->getCredentials();
 if (!$credentials) {
-    header('Location: index.php');
+    header('Location: login.php');
     exit;
 }
 

@@ -80,6 +80,16 @@ final class AppTest extends TestCase
         self::assertStringContainsString('?theme=dark', $response->body());
     }
 
+    public function testCompareRouteRedirectsToTheClassicTool(): void
+    {
+        $this->authenticate();
+
+        $response = $this->app()->handle(Request::create('GET', '/compare'));
+
+        self::assertSame(302, $response->status());
+        self::assertSame('/public/welcome.php', $response->headers()['Location']);
+    }
+
     private function app(string $basePath = ''): App
     {
         /** @var array<string, mixed> $config */

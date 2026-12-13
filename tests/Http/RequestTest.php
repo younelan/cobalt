@@ -53,6 +53,13 @@ final class RequestTest extends TestCase
         self::assertSame('/cobalt2/x', Request::create('GET', '/cobalt2/x', [], '/cobalt')->path);
     }
 
+    public function testRawPathBypassesTheFrontController(): void
+    {
+        $request = Request::create('GET', '/', [], '/cobalt');
+
+        self::assertSame('/cobalt/public/app.css', $request->rawPath('/public/app.css'));
+    }
+
     public function testFrontControllerPathIsTreatedAsRoot(): void
     {
         $previous = $_SERVER;

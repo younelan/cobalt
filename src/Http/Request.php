@@ -109,6 +109,14 @@ final class Request
         return $this->basePath . '/index.php' . ($path === '/' ? '' : $path);
     }
 
+    /**
+     * URL for a real file on disk (an asset or a legacy page), without the front controller.
+     */
+    public function rawPath(string $path = '/'): string
+    {
+        return $this->basePath . '/' . ltrim($path, '/');
+    }
+
     private static function stripBase(string $path, string $base): string
     {
         if ($base !== '') {

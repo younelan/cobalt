@@ -49,6 +49,9 @@ return static function (Request $request, array $config): App {
 
     $assetDir = defined('COBALT_ASSETS') ? COBALT_ASSETS : 'assets';
     $twig->addGlobal('assets', ($request->basePath === '' ? '' : $request->basePath) . '/' . trim($assetDir, '/'));
+
+    $legacyDir = defined('COBALT_LEGACY') ? COBALT_LEGACY : 'public/welcome.php';
+    $twig->addGlobal('legacy_url', $request->rawPath($legacyDir));
     $twig->addGlobal('runtime', [
         'php' => PHP_VERSION,
         'urls' => $request->prettyUrls ? 'pretty' : 'path-info',
@@ -74,6 +77,11 @@ return static function (Request $request, array $config): App {
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
+    // Transitional entry to the pre-rewrite compare tool. Swapped for the ported screens
+    // at M2.5 without changing this URL.
+    $router->get('/compare', static fn (Request $r): Response => Response::redirect($r->rawPath(
+        defined('COBALT_LEGACY') ? COBALT_LEGACY : 'public/welcome.php',
+    )));
 
     $errorHandler = static function (\Throwable $e) use ($view, $config): Response {
         $status = $e instanceof HttpException ? $e->status : 500;

@@ -9,7 +9,9 @@ Last updated: 2026-12-13
 ## Where we are
 
 **Now:** M2 — metadata model + MySQL introspection
-**Next:** M3 — browse (database → tables → rows)
+**Next:** M2.5 — compare, ported onto the model (moved ahead of browse: it is the feature you
+called important, and the classic tool is only a stopgap)
+**Then:** M3 — browse (database → tables → rows)
 **Review gate:** each milestone stops for your review. The next one starts only on your go.
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
 wrong — stop and reconsider rather than push on.
@@ -53,7 +55,8 @@ phpMyAdmin's cookie auth does.
 | Insert / edit / delete row | todo | M4 |
 | Create / alter / drop table, column, index | todo | M5 |
 | Run arbitrary SQL | todo | M6 |
-| Compare two schemas, generate migration SQL | todo | M7 |
+| Compare two schemas (ported) | todo | M2.5 |
+| Generate migration SQL from a diff | todo | M7 |
 | Postgres support | after v1 | M8 |
 | Cobalt accounts, several saved connections | after v1 | M9 |
 | Export / import | after v1 | M10 |
@@ -140,11 +143,17 @@ The model every screen is generated from. ~2–3 sessions.
 - [ ] Run arbitrary SQL, render results, timing, affected rows
 - [ ] Query history in session
 
-## M7 — Compare & migrate
+## M2.5 — Compare (ported ahead of browse)
+The classic tool is reachable at `/compare` meanwhile, but it is a stopgap: it runs its own
+login and reads `information_schema` directly.
+
 - [ ] Parity checklist ticked against old cobalt: welcome page, table tree with `__` grouping,
       compare-any-table dropdown, summary + detail views, batch selection
 - [ ] Comparator ported onto the model
 - [ ] Diff two schemas → SQL statements
+- Verify: same badges as the classic tool on two fixture databases with known differences
+
+## M7 — Migration apply
 - [ ] Apply to a target with preview (respects `Capabilities::ddlInTransaction`)
 - Verify: two divergent fixture databases converge
 
@@ -204,6 +213,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   into a 500, and 403 Forbidden is accurate anyway.
 - **D16** Directory protection is a `Require all denied` .htaccess inside each non-public directory,
   never a `RedirectMatch` in the root. A substring rule for `/data` silently ate `/databases`.
+- **D17** The pre-rewrite tool stays reachable through a stable `/compare` route that currently
+  redirects to the classic pages. Porting it at M2.5 replaces what that URL serves, so links and
+  bookmarks survive. Two logins (new app and classic) are accepted until then.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -236,3 +248,8 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   Two bugs found only by testing through Apache: the old `RedirectMatch 404 /data` matched
   `/databases` and 404'd the route before PHP ran, and status 419 became a 500. Both fixed —
   per-directory deny files and 403 respectively.
+- 2026-12-13 — restored the classic compare tool: `/compare` redirects to the classic welcome page,
+  and its two guards (`tables.php`, `compare.php`) now bounce to the classic login instead of the
+  path that the new front controller took over. Verified the whole classic flow responds again
+  (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
+  full-width primary button, footer with version. 56 tests green.

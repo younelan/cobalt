@@ -16,6 +16,11 @@
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
         <button class="btn btn--ghost btn--block" type="submit">{{ t('Disconnect') }}</button>
     </form>
+
+    <p class="section-title">{{ t('Tools') }}</p>
+    <a class="nav-link" href="{{ url('/compare') }}">
+        {{ t('Compare databases') }} <span class="badge">{{ t('classic') }}</span>
+    </a>
 {% endblock %}
 
 {% block content %}

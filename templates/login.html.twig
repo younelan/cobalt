@@ -11,8 +11,17 @@
 
     <div class="login__body">
         <section class="panel login__card">
-            <h1>{{ t('Connect to a server') }}</h1>
-            <p class="muted">{{ t('Use the database credentials. They are kept in this session and never stored.') }}</p>
+            <div class="login__head">
+                <span class="login__mark" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+                        <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+                        <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+                        <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+                    </svg>
+                </span>
+                <h1>{{ t('Connect to a server') }}</h1>
+                <p class="muted">{{ t('Use the database credentials. They are kept in this session and never stored.') }}</p>
+            </div>
 
             {% if error %}
                 <p class="alert alert--error">{{ t(error) }}</p>
@@ -25,6 +34,7 @@
                     <label for="host">{{ t('Host') }}</label>
                     <input class="input" id="host" name="host" value="{{ host|default('localhost') }}"
                            placeholder="localhost:3306" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+                    <span class="hint">{{ t('Host and optional port, for example localhost:3306') }}</span>
                 </div>
 
                 <div class="field">
@@ -38,8 +48,15 @@
                     <input class="input" id="password" name="password" type="password" autocomplete="current-password">
                 </div>
 
-                <button class="btn" type="submit">{{ t('Connect') }}</button>
+                <div class="form-actions">
+                    <button class="btn btn--lg" type="submit">{{ t('Connect') }}</button>
+                </div>
             </form>
+
+            <p class="login__foot faint">
+                <span>{{ t('Direct connection. Credentials stay in this session.') }}</span>
+                <span class="mono">v{{ app.version }}</span>
+            </p>
         </section>
     </div>
 </div>

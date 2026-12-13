@@ -9,7 +9,7 @@ $session = new DBSessionManager();
 $credentials = $session->getCredentials();
 
 if (!$credentials) {
-    header('Location: index.php');
+    header('Location: login.php');
     exit;
 }
 
