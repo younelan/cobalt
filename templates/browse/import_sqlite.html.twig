@@ -1,0 +1,38 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Import SQLite') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Import SQLite') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Import SQLite') }}</h1>
+            <p class="muted">{{ t('Import tables from a SQLite database into this database.') }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ t(error) }}</p>{% endif %}
+
+    <form method="post" action="{{ preview_url }}" enctype="multipart/form-data" class="panel" style="max-width:620px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <div class="field">
+            <label for="sqlite-file">{{ t('SQLite file') }}</label>
+            <input class="input" id="sqlite-file" name="file" type="file" accept=".sqlite,.sqlite3,.db,application/vnd.sqlite3,application/x-sqlite3" required>
+            <span class="hint">{{ t('Maximum size:') }} {{ max_mb }} MB. {{ t('Tables and data are inspected before anything is written.') }}</span>
+        </div>
+        <p class="alert">{{ t('Existing target tables are never overwritten; the import stops before creating a conflicting table.') }}</p>
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQLite import') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

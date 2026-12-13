@@ -1054,6 +1054,9 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('/copy', $tree->body());
         self::assertStringContainsString('/export.sql', $tree->body());
         self::assertStringContainsString('/drop', $tree->body());
+        $databasePage = $this->app()->handle(Request::create('GET', '/databases/' . $this->database));
+        self::assertStringContainsString('/import-sqlite', $databasePage->body());
+        self::assertStringContainsString('/export.sqlite', $databasePage->body());
 
         $target = 'cobalt_db_copy_' . bin2hex(random_bytes(4));
         $copy = $this->app()->handle(Request::create(
@@ -1079,6 +1082,79 @@ final class BrowseTest extends TestCase
         } finally {
             $this->pdo->exec('DROP DATABASE IF EXISTS `' . $target . '`');
         }
+    }
+
+    public function testSqliteImportPreviewAndApply(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'cobalt-sqlite-');
+        $sqlite = new PDO('sqlite:' . $file);
+        $sqlite->exec('CREATE TABLE import_test_sqlite (id INTEGER PRIMARY KEY, label TEXT, amount REAL)');
+        $sqlite->exec('CREATE UNIQUE INDEX idx_import_label ON import_test_sqlite (label)');
+        $sqlite->exec("INSERT INTO import_test_sqlite VALUES (1, 'one', 1.5), (2, 'two', 2.5)");
+        $sqlite = null;
+        $sql = file_get_contents($file);
+        self::assertNotFalse($sql);
+
+        try {
+            $preview = $this->app()->handle(new Request(
+                'POST',
+                '/databases/' . $this->database . '/import-sqlite/preview',
+                '',
+                [],
+                ['_token' => 'tok'],
+                [],
+                false,
+                ['file' => [
+                    'name' => 'import.sqlite',
+                    'tmp_name' => $file,
+                    'size' => strlen($sql),
+                    'error' => UPLOAD_ERR_OK,
+                ]],
+            ));
+            self::assertSame(200, $preview->status());
+            self::assertStringContainsString('import_test_sqlite', $preview->body());
+            self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+            $apply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/import-sqlite/apply',
+                ['_token' => 'tok', 'token' => $matches[1], 'confirm' => '1'],
+            ));
+            self::assertSame(302, $apply->status());
+            self::assertSame('2', (string) $this->pdo->query('SELECT COUNT(*) FROM import_test_sqlite')->fetchColumn());
+            self::assertSame('two', (string) $this->pdo->query('SELECT label FROM import_test_sqlite WHERE id = 2')->fetchColumn());
+            self::assertSame('1', (string) $this->pdo->query(
+                "SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
+                 WHERE table_schema = '" . $this->database . "' AND table_name = 'import_test_sqlite' AND index_name = 'idx_import_label'",
+            )->fetchColumn());
+        } finally {
+            @unlink($file);
+            $this->pdo->exec('DROP TABLE IF EXISTS import_test_sqlite');
+        }
+    }
+
+    public function testCsvArchiveAndSqliteExports(): void
+    {
+        $csv = $this->app()->handle(Request::create('GET', '/databases/' . $this->database . '/export.csv'));
+        self::assertSame(200, $csv->status());
+        self::assertStringContainsString('application/zip', $csv->headers()['Content-Type'] ?? '');
+        $zipPath = tempnam(sys_get_temp_dir(), 'cobalt-export-');
+        file_put_contents($zipPath, $this->streamedBody($csv));
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($zipPath) === true);
+        self::assertNotFalse($zip->locateName('customers.csv'));
+        $zip->close();
+        @unlink($zipPath);
+
+        $sqliteExport = $this->app()->handle(Request::create('GET', '/databases/' . $this->database . '/export.sqlite'));
+        self::assertSame(200, $sqliteExport->status());
+        self::assertStringContainsString('application/vnd.sqlite3', $sqliteExport->headers()['Content-Type'] ?? '');
+        $sqlitePath = tempnam(sys_get_temp_dir(), 'cobalt-export-');
+        file_put_contents($sqlitePath, $this->streamedBody($sqliteExport));
+        $sqlite = new PDO('sqlite:' . $sqlitePath);
+        self::assertSame('3', (string) $sqlite->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+        self::assertSame('3', (string) $sqlite->query('SELECT COUNT(*) FROM orders')->fetchColumn());
+        @unlink($sqlitePath);
     }
 
     public function testBulkTableDropAndCopy(): void

@@ -23,8 +23,16 @@
                 <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
                 <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
             </form>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.sql') }}">{{ t('Backup SQL') }}</a>
+            <details class="export-menu">
+                <summary class="btn btn--ghost btn--sm">{{ t('Export') }}</summary>
+                <div class="export-menu__list">
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.sql') }}">{{ t('SQL dump') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.csv') }}">{{ t('CSV archive') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.sqlite') }}">{{ t('SQLite database') }}</a>
+                </div>
+            </details>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sql') }}">{{ t('Import SQL') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sqlite') }}">{{ t('Import SQLite') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/objects') }}">{{ t('Objects') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/diagram') }}">{{ t('Diagram') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/query') }}">{{ t('Query builder') }}</a>

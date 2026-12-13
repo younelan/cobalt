@@ -1,0 +1,56 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Review SQLite import') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Review SQLite import') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Review SQLite import') }}</h1>
+            <p class="muted">{{ summary|length }} {{ t('tables') }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ t(error) }}</p>{% endif %}
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('SQLite tables') }}</h2></div>
+        <table class="grid">
+            <thead><tr><th>{{ t('Table') }}</th><th>{{ t('Columns') }}</th><th>{{ t('Rows') }}</th></tr></thead>
+            <tbody>
+                {% for table in summary %}
+                    <tr><td class="mono">{{ table.name }}</td><td>{{ table.columns }}</td><td>{{ table.rows }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <form method="post" action="{{ apply_url }}" class="panel">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <div class="bulk-confirm-warning">
+            <span class="bulk-confirm-icon" aria-hidden="true">!</span>
+            <div>
+                <h2>{{ t('Please review this carefully') }}</h2>
+                <p>{{ t('Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.') }}</p>
+            </div>
+        </div>
+        <label class="checkline" style="margin-top:16px">
+            <input class="checkbox" type="checkbox" name="confirm" value="1" required>
+            {{ t('I understand this action cannot be undone.') }}
+        </label>
+        <div class="form-actions">
+            <button class="btn btn--danger" type="submit">{{ t('Import SQLite') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

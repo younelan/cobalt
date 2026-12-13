@@ -88,6 +88,7 @@ final class BrowseController extends Controller
             'bulk_moved' => 'Selected tables moved.',
             'sql_imported' => 'SQL import completed.',
             'database_copied' => 'Database copied.',
+            'sqlite_imported' => 'SQLite import completed.',
             default => null,
         };
 

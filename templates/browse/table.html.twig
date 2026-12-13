@@ -28,8 +28,14 @@
                 <a class="tab is-active" href="{{ base_url }}">{{ t('Browse') }}</a>
                 <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
             </div>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/export.sql') }}">{{ t('Export SQL') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ export_url }}">{{ t('Export CSV') }}</a>
+            <details class="export-menu">
+                <summary class="btn btn--ghost btn--sm">{{ t('Export') }}</summary>
+                <div class="export-menu__list">
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/export.sql') }}">{{ t('SQL dump') }}</a>
+                    <a href="{{ export_url }}">{{ t('Export CSV') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/export.sqlite') }}">{{ t('SQLite database') }}</a>
+                </div>
+            </details>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/import') }}">{{ t('Import CSV') }}</a>
             {% if can_insert %}
                 <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/new') }}">{{ t('Insert row') }}</a>

@@ -26,6 +26,7 @@ use Cobalt\Http\Controller\ObjectEditorController;
 use Cobalt\Http\Controller\ObjectsController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Http\Controller\SqlImportController;
+use Cobalt\Http\Controller\SqliteImportController;
 use Cobalt\Http\Controller\TableAdminController;
 use Cobalt\Http\Controller\TableBulkController;
 use Cobalt\Db\MetadataCache;
@@ -105,6 +106,7 @@ return static function (Request $request, array $config): App {
     $browseController = new BrowseController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $backupController = new BackupController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $sqlImportController = new SqlImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $sqliteImportController = new SqliteImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $rowController = new RowController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $ddlController = new DdlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $sqlController = new SqlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
@@ -144,9 +146,14 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
     $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);
     $router->get('/databases/{catalog}/export.sql', [$backupController, 'database']);
+    $router->get('/databases/{catalog}/export.csv', [$backupController, 'csv']);
+    $router->get('/databases/{catalog}/export.sqlite', [$backupController, 'sqlite']);
     $router->get('/databases/{catalog}/import-sql', [$sqlImportController, 'form']);
     $router->post('/databases/{catalog}/import-sql/preview', [$sqlImportController, 'preview']);
     $router->post('/databases/{catalog}/import-sql/apply', [$sqlImportController, 'apply']);
+    $router->get('/databases/{catalog}/import-sqlite', [$sqliteImportController, 'form']);
+    $router->post('/databases/{catalog}/import-sqlite/preview', [$sqliteImportController, 'preview']);
+    $router->post('/databases/{catalog}/import-sqlite/apply', [$sqliteImportController, 'apply']);
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->post('/databases/{catalog}/schema', [$browseController, 'selectSchema']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
@@ -155,6 +162,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/{table}/rows/duplicate', [$gridController, 'bulkDuplicate']);
     $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
     $router->get('/databases/{catalog}/{table}/export.sql', [$backupController, 'table']);
+    $router->get('/databases/{catalog}/{table}/export.sqlite', [$backupController, 'tableSqlite']);
     $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);
     $router->post('/databases/{catalog}/{table}/import', [$importController, 'run']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);

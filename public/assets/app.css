@@ -2700,3 +2700,22 @@ html[data-palette='teal'][data-theme='light'] {
 .db-actions__menu a { display: block; padding: 7px 9px; border-radius: 6px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 .db-actions__menu a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
 .db-actions__menu a.danger-link { color: var(--danger); }
+
+.export-menu { position: relative; }
+.export-menu summary { list-style: none; cursor: pointer; }
+.export-menu summary::-webkit-details-marker { display: none; }
+.export-menu[open] summary { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.export-menu__list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 35;
+    min-width: 180px;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    box-shadow: var(--card-shadow);
+}
+.export-menu__list a { display: block; padding: 7px 9px; border-radius: 6px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.export-menu__list a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }

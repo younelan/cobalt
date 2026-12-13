@@ -526,6 +526,28 @@ final class PostgresTest extends TestCase
         self::assertStringContainsString('a@example.com', $sql);
     }
 
+    public function testSqliteExport(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/export.sqlite',
+        ));
+
+        self::assertSame(200, $response->status());
+        ob_start();
+        $response->send();
+        $body = (string) ob_get_clean();
+        $path = tempnam(sys_get_temp_dir(), 'cobalt-pg-sqlite-');
+        file_put_contents($path, $body);
+
+        try {
+            $sqlite = new PDO('sqlite:' . $path);
+            self::assertSame('2', (string) $sqlite->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function testServerAndObjectsPagesRender(): void
     {
         $server = $this->app()->handle(Request::create('GET', '/server'));

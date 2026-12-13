@@ -390,6 +390,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Export formats and SQLite import. Database/table Export menus now offer SQL, a
+  zipped CSV archive and a SQLite database; SQLite exports carry table types, indexes and primary
+  keys. SQLite files can be previewed and imported into the selected MySQL/PostgreSQL database,
+  with type/index mapping and all-or-nothing table creation on PostgreSQL. 157 unit + 129
+  integration tests.
 - 2026-12-13 — Database actions and copy. Each database row has a ⋯ menu for Copy database,
   Export SQL and Delete (with the existing confirmation). Copy creates a new database and uses the
   bulk copy engine to carry tables, indexes, data, resolvable FKs and triggers; failures drop the
