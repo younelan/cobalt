@@ -75,8 +75,9 @@ Front controller, routing, rendering, deployment shape. Nothing database-specifi
 Tokens and the shell ported from `cobaltdesign/index v2-aurora.html`, so M1 pages are born
 styled instead of being restyled later. Grid polish stays with M3.
 
-- [x] Tokens in `public/assets/app.css`: palette, type scale, radii, dark and light
-- [x] Shell: topbar, sidebar, main; collapses under 860px
+- [x] Tokens in `public/assets/app.css`: neutral palette, one accent, type scale, radii,
+      dark and light. Flat surfaces — no gradients, glow, or serif headings
+- [x] Shell: fixed topbar, sidebar and content scroll independently; collapses under 860px
 - [x] Components: button, field/input, card, table, badge, alert, empty state
 - [x] Fonts named, not fetched — no CDN dependency on an intranet tool
 - [x] PATH_INFO URLs by default (`/cobalt/index.php/databases`), no rewrite rules needed
@@ -184,9 +185,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D11** Session stores credentials only; PDO is opened per request and never stored.
 - **D12** URLs are PATH_INFO by default (`/cobalt/index.php/databases`), because that needs no
   rewrite rules on Apache, nginx or shared hosting. `pretty_urls` opts into `/cobalt/databases`.
-- **D13** Design tokens and the shell are ported now, from `cobaltdesign/index v2-aurora.html`.
-  Grid density and interaction states wait for M3, where real rows exist. Fonts are named but
-  not fetched from a CDN.
+- **D13** Design language is neutral and flat: charcoal surfaces, one accent, borders instead of
+  shadows, monospace for data. The aurora mockup supplied the tokens, not the look — its gradients,
+  glow and serif headings are not carried over, and it is not a 1:1 target. Grid density and
+  interaction states wait for M3, where real rows exist. Fonts are named, not fetched from a CDN.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -205,3 +207,8 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   `/cobalt/public/assets/app.css`, `/cobalt/index.php/nope` reaches the router, CSRF POST accepted.
   Not verified: pixels — headless Chrome/Brave are blocked in this sandbox, so the visual result
   is unchecked until you open `http://localhost/cobalt/`.
+- 2026-12-13 — visual revision after review: dropped the aurora gradients/glow/serif for a flat
+  neutral system, fixed the shell (topbar pinned, sidebar and main scroll separately) and raised
+  faint-text contrast. Screenshots now possible via headless Chrome with `HOME` redirected to
+  `/tmp`; the strip at the bottom of the captures reproduces on plain HTML, so it is a renderer
+  artifact, not a layout bug. 24 tests green.

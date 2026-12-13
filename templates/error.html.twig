@@ -4,19 +4,21 @@
 
 {% block body %}
 <div class="standalone">
-    <h1 class="serif" style="font-size:32px">{{ status }} — {{ message }}</h1>
+    <div class="panel">
+        <h1>{{ status }} — {{ message }}</h1>
 
-    {% if debug and detail and detail != message %}
-        <pre>{{ detail }}</pre>
-    {% endif %}
+        {% if debug and detail and detail != message %}
+            <pre>{{ detail }}</pre>
+        {% endif %}
 
-    {% if debug and trace %}
-        <details>
-            <summary>{{ t('Server error') }}</summary>
-            <pre>{{ trace }}</pre>
-        </details>
-    {% endif %}
+        {% if debug and trace and status >= 500 %}
+            <details>
+                <summary class="muted">{{ t('Details') }}</summary>
+                <pre>{{ trace }}</pre>
+            </details>
+        {% endif %}
 
-    <p><a href="{{ url('/') }}">{{ t('Back to home') }}</a></p>
+        <p style="margin-top:14px"><a href="{{ url('/') }}">{{ t('Back to home') }}</a></p>
+    </div>
 </div>
 {% endblock %}

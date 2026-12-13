@@ -15,4 +15,13 @@ return [
     'Token accepted' => 'Token accepted',
     'Connection' => 'Connection',
     'Not connected' => 'Not connected',
+    'Bootstrap milestone. Nothing is connected yet.' => 'Bootstrap milestone. Nothing is connected yet.',
+    'Runtime' => 'Runtime',
+    'Base path' => 'Base path',
+    'URL scheme' => 'URL scheme',
+    'Assets' => 'Assets',
+    'CSRF round-trip' => 'CSRF round-trip',
+    'Submitting proves the session and token middleware are wired.' => 'Submitting proves the session and token middleware are wired.',
+    'Submit with token' => 'Submit with token',
+    'Details' => 'Details',
 ];

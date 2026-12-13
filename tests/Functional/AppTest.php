@@ -21,7 +21,7 @@ final class AppTest extends TestCase
 
         self::assertSame(200, $response->status());
         self::assertStringContainsString('<!doctype html>', $response->body());
-        self::assertStringContainsString('M0 is in place', $response->body());
+        self::assertStringContainsString('CSRF round-trip', $response->body());
         self::assertStringContainsString('assets/app.css', $response->body());
     }
 

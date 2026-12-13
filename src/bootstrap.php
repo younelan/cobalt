@@ -44,6 +44,10 @@ return static function (Request $request, array $config): App {
 
     $assetDir = defined('COBALT_ASSETS') ? COBALT_ASSETS : 'assets';
     $twig->addGlobal('assets', ($request->basePath === '' ? '' : $request->basePath) . '/' . trim($assetDir, '/'));
+    $twig->addGlobal('runtime', [
+        'php' => PHP_VERSION,
+        'urls' => $request->prettyUrls ? 'pretty' : 'path-info',
+    ]);
 
     $csrf = new CsrfMiddleware();
     $twig->addFunction(new TwigFunction('csrf_token', static fn (): string => $csrf->token()));
