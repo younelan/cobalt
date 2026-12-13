@@ -20,13 +20,48 @@ final class DatabaseController extends Controller
         }
 
         $databases = $this->databases($server);
+        $names = array_column($databases, 'name');
+        $favorites = array_values(array_intersect((array) ($_SESSION['cobalt_favorite_databases'] ?? []), $names));
+        $recent = array_values(array_intersect((array) ($_SESSION['cobalt_recent_databases'] ?? []), $names));
+        $favoriteMap = array_fill_keys($favorites, true);
 
         return Response::html($this->view->render('databases.html.twig', [
             'server' => $this->serverInfo($server),
             'databases' => $databases,
             'tree' => (new DatabaseTree())->build($databases),
+            'favorites' => $favoriteMap,
+            'favorite_names' => $favorites,
+            'recent_names' => $recent,
+            'favorite_url' => $request->url('/databases/favorite'),
+            'current_url' => $request->url('/databases'),
             'total' => count($databases),
         ]));
+    }
+
+    public function toggleFavorite(Request $request): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $name = (string) ($request->post['name'] ?? '');
+        $names = array_column($this->databases($server), 'name');
+        $favorites = (array) ($_SESSION['cobalt_favorite_databases'] ?? []);
+
+        if (in_array($name, $names, true)) {
+            if (in_array($name, $favorites, true)) {
+                $favorites = array_values(array_filter($favorites, static fn (string $favorite): bool => $favorite !== $name));
+            } else {
+                $favorites[] = $name;
+            }
+        }
+
+        $_SESSION['cobalt_favorite_databases'] = array_slice($favorites, 0, 20);
+        $back = (string) ($request->post['back'] ?? '/databases');
+
+        return Response::redirect($request->url(str_starts_with($back, '/databases') ? $back : '/databases'));
     }
 
     public function home(Request $request): Response

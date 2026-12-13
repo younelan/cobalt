@@ -448,6 +448,23 @@ final class PostgresTest extends TestCase
         self::assertStringContainsString('"edges"', $response->body());
     }
 
+    public function testServerAndObjectsPagesRender(): void
+    {
+        $server = $this->app()->handle(Request::create('GET', '/server'));
+        self::assertSame(200, $server->status());
+        self::assertStringContainsString('Process list', $server->body());
+        self::assertStringContainsString('Status variables', $server->body());
+
+        $objects = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/objects',
+        ));
+        self::assertSame(200, $objects->status());
+        self::assertStringContainsString('Objects', $objects->body());
+        self::assertStringContainsString('Views', $objects->body());
+        self::assertStringContainsString('Routines', $objects->body());
+    }
+
     public function testBrowsePageRenders(): void
     {
         $response = $this->app()->handle(Request::create(

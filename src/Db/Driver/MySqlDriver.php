@@ -8,7 +8,9 @@ use Cobalt\Db\Capabilities;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\Ddl\MySqlDdl;
 use Cobalt\Db\MySqlIntrospector;
+use Cobalt\Db\Server\MySqlServerAdmin;
 use Cobalt\Db\Users\MySqlUserAdmin;
+use Cobalt\Db\Server\ServerAdmin;
 use Cobalt\Db\Users\UserAdmin;
 use PDO;
 
@@ -114,6 +116,11 @@ final class MySqlDriver implements Driver
     public function userAdmin(PDO $pdo): UserAdmin
     {
         return new MySqlUserAdmin($pdo);
+    }
+
+    public function serverAdmin(PDO $pdo): ServerAdmin
+    {
+        return new MySqlServerAdmin($pdo);
     }
 
     public function currentUser(PDO $pdo): string

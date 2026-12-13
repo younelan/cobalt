@@ -21,6 +21,18 @@
     {% if databases is empty %}
         <div class="empty">{{ t('No databases visible to this user.') }}</div>
     {% else %}
+        {% if favorite_names is not empty or recent_names is not empty %}
+            <div class="db-quick">
+                {% if favorite_names is not empty %}
+                    <span class="db-quick__label">{{ t('Favorites') }}</span>
+                    {% for name in favorite_names %}<a class="db-quick__link mono" href="{{ url('/databases/' ~ name|url_encode) }}">{{ name }}</a>{% endfor %}
+                {% endif %}
+                {% if recent_names is not empty %}
+                    <span class="db-quick__label">{{ t('Recent') }}</span>
+                    {% for name in recent_names|slice(0, 5) %}<a class="db-quick__link mono" href="{{ url('/databases/' ~ name|url_encode) }}">{{ name }}</a>{% endfor %}
+                {% endif %}
+            </div>
+        {% endif %}
         <div class="db-tree-wrap">
             {% include '_database_tree.html.twig' with {'nodes': tree} %}
         </div>

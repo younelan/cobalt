@@ -1,0 +1,101 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Objects') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ database_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Objects') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Objects') }}</h1>
+            <p class="muted">{{ counts.views }} {{ t('views') }} · {{ counts.routines }} {{ t('routines') }} · {{ counts.triggers }} {{ t('triggers') }} · {{ counts.events }} {{ t('events') }}</p>
+        </div>
+        <div class="head-actions">
+            <a class="btn btn--ghost btn--sm" href="{{ sql_url }}">{{ t('SQL console') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
+        </div>
+    </div>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Views') }} <span class="badge">{{ counts.views }}</span></h2></div>
+        {% if objects.views is empty %}
+            <div class="empty">{{ t('No views.') }}</div>
+        {% else %}
+            {% for view in objects.views %}
+                <details class="object-row">
+                    <summary>
+                        <span class="mono object-row__name">{{ view.name }}</span>
+                        <span class="muted">{{ view.security }}</span>
+                        <span class="badge">{{ view.updatable }}</span>
+                    </summary>
+                    <pre class="code">{{ view.definition }}</pre>
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Routines') }} <span class="badge">{{ counts.routines }}</span></h2></div>
+        {% if objects.routines is empty %}
+            <div class="empty">{{ t('No routines.') }}</div>
+        {% else %}
+            {% for routine in objects.routines %}
+                <details class="object-row">
+                    <summary>
+                        <span class="mono object-row__name">{{ routine.name }}</span>
+                        <span class="badge">{{ routine.type }}</span>
+                        <span class="muted">{{ routine.return_type }}</span>
+                        <span class="muted">{{ routine.definer }}</span>
+                    </summary>
+                    <pre class="code">{{ routine.definition }}</pre>
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Triggers') }} <span class="badge">{{ counts.triggers }}</span></h2></div>
+        {% if objects.triggers is empty %}
+            <div class="empty">{{ t('No triggers.') }}</div>
+        {% else %}
+            {% for trigger in objects.triggers %}
+                <details class="object-row">
+                    <summary>
+                        <span class="mono object-row__name">{{ trigger.name }}</span>
+                        <span class="badge">{{ trigger.timing }}</span>
+                        <span class="muted">{{ trigger.event }}</span>
+                        <span class="muted mono">{{ trigger.table_name }}</span>
+                    </summary>
+                    <pre class="code">{{ trigger.definition }}</pre>
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel__head"><h2>{{ t('Events') }} <span class="badge">{{ counts.events }}</span></h2></div>
+        {% if objects.events is empty %}
+            <div class="empty">{{ t('No events.') }}</div>
+        {% else %}
+            {% for event in objects.events %}
+                <details class="object-row">
+                    <summary>
+                        <span class="mono object-row__name">{{ event.name }}</span>
+                        <span class="badge">{{ event.status }}</span>
+                        <span class="muted">{{ event.type }}</span>
+                        <span class="muted">{{ event.on_completion }}</span>
+                    </summary>
+                    <pre class="code">{{ event.definition }}</pre>
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+{% endblock %}

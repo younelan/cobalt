@@ -1,0 +1,90 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Server') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <p class="muted">{{ server.driver }} {{ server.version }}</p>
+            <h1>{{ t('Server') }}</h1>
+            <p class="muted">{{ server.user }} @ {{ server.label }}</p>
+        </div>
+        <div class="head-actions">
+            <a class="btn btn--ghost btn--sm" href="{{ sql_url }}">{{ t('SQL console') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ home_url }}">{{ t('Home') }}</a>
+        </div>
+    </div>
+
+    <div class="stats">
+        {% for metric in metrics %}
+            <div class="stat">
+                <span class="stat__value mono">{{ metric.value }}</span>
+                <span class="stat__label">{{ t(metric.label) }}</span>
+            </div>
+        {% endfor %}
+    </div>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Process list') }} <span class="badge">{{ processes|length }}</span></h2></div>
+        {% if processes is empty %}
+            <div class="empty">{{ t('No active processes.') }}</div>
+        {% else %}
+            <div class="table-wrap">
+                <table class="table table--tight">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{{ t('User') }}</th>
+                            <th>{{ t('Host') }}</th>
+                            <th>{{ t('Database') }}</th>
+                            <th>{{ t('Command') }}</th>
+                            <th class="num">{{ t('Time') }}</th>
+                            <th>{{ t('State') }}</th>
+                            <th>{{ t('Query') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for process in processes %}
+                            <tr>
+                                <td class="mono muted">{{ process.id }}</td>
+                                <td class="mono">{{ process.user }}</td>
+                                <td class="mono muted">{{ process.host }}</td>
+                                <td class="mono muted">{{ process.database }}</td>
+                                <td>{{ process.command }}</td>
+                                <td class="num mono">{{ process.time }}</td>
+                                <td class="muted">{{ process.state }}</td>
+                                <td class="mono server-query" title="{{ process.query }}">{{ process.query }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Status variables') }}</h2></div>
+        <div class="table-wrap server-vars">
+            <table class="table table--tight">
+                <thead><tr><th>{{ t('Variable') }}</th><th>{{ t('Value') }}</th></tr></thead>
+                <tbody>
+                    {% for name, value in status %}<tr><td class="mono">{{ name }}</td><td class="mono">{{ value }}</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel__head"><h2>{{ t('Server variables') }}</h2></div>
+        <div class="table-wrap server-vars">
+            <table class="table table--tight">
+                <thead><tr><th>{{ t('Variable') }}</th><th>{{ t('Value') }}</th></tr></thead>
+                <tbody>
+                    {% for name, value in variables %}<tr><td class="mono">{{ name }}</td><td class="mono">{{ value }}</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

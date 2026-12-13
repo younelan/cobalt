@@ -6,6 +6,7 @@ namespace Cobalt\Db\Driver;
 
 use Cobalt\Db\Capabilities;
 use Cobalt\Db\Credentials;
+use Cobalt\Db\Server\ServerAdmin;
 use Cobalt\Db\Users\UserAdmin;
 use PDO;
 
@@ -46,6 +47,8 @@ interface Driver
     public function currentUser(PDO $pdo): string;
 
     public function userAdmin(PDO $pdo): UserAdmin;
+
+    public function serverAdmin(PDO $pdo): ServerAdmin;
 
     /**
      * Engine-level table metadata for the structure page (labels => values).

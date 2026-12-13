@@ -20,6 +20,8 @@ use Cobalt\Http\Controller\GridController;
 use Cobalt\Http\Controller\ImportController;
 use Cobalt\Http\Controller\UserController;
 use Cobalt\Http\Controller\RowController;
+use Cobalt\Http\Controller\ServerController;
+use Cobalt\Http\Controller\ObjectsController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Http\Controller\TableAdminController;
 use Cobalt\Db\MetadataCache;
@@ -106,6 +108,8 @@ return static function (Request $request, array $config): App {
     $tableAdminController = new TableAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $diagramController = new DiagramController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $queryBuilderController = new QueryBuilderController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $serverController = new ServerController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $objectsController = new ObjectsController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -113,9 +117,12 @@ return static function (Request $request, array $config): App {
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
+    $router->post('/databases/favorite', [$databaseController, 'toggleFavorite']);
+    $router->get('/server', [$serverController, 'index']);
     $router->get('/databases/new', [$databaseAdminController, 'createForm']);
     $router->get('/databases/{catalog}/diagram', [$diagramController, 'index']);
     $router->get('/databases/{catalog}/query', [$queryBuilderController, 'index']);
+    $router->get('/databases/{catalog}/objects', [$objectsController, 'index']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);

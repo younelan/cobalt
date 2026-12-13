@@ -7,7 +7,9 @@ namespace Cobalt\Db\Driver;
 use Cobalt\Db\Capabilities;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\PostgresDdl;
+use Cobalt\Db\Server\PostgresServerAdmin;
 use Cobalt\Db\Users\PostgresUserAdmin;
+use Cobalt\Db\Server\ServerAdmin;
 use Cobalt\Db\Users\UserAdmin;
 use Cobalt\Db\PostgresIntrospector;
 use PDO;
@@ -134,6 +136,11 @@ final class PostgresDriver implements Driver
     public function userAdmin(PDO $pdo): UserAdmin
     {
         return new PostgresUserAdmin($pdo);
+    }
+
+    public function serverAdmin(PDO $pdo): ServerAdmin
+    {
+        return new PostgresServerAdmin($pdo);
     }
 
     public function currentUser(PDO $pdo): string

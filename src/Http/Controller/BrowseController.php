@@ -26,6 +26,9 @@ final class BrowseController extends Controller
         }
 
         [$server, $catalog] = $resolved;
+        $recent = array_values(array_filter((array) ($_SESSION['cobalt_recent_databases'] ?? []), static fn (string $name): bool => $name !== $catalog));
+        array_unshift($recent, $catalog);
+        $_SESSION['cobalt_recent_databases'] = array_slice($recent, 0, 8);
         $currentSchema = $this->currentSchema($server, $catalog);
         $schema = $server->schema($catalog, $currentSchema);
         $schemaList = [];

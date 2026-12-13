@@ -819,6 +819,26 @@ final class BrowseTest extends TestCase
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
     }
 
+    public function testServerAndObjectsPagesRender(): void
+    {
+        $server = $this->app()->handle(Request::create('GET', '/server'));
+        self::assertSame(200, $server->status());
+        self::assertStringContainsString('Process list', $server->body());
+        self::assertStringContainsString('Status variables', $server->body());
+        self::assertStringContainsString('Server variables', $server->body());
+
+        $objects = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/objects',
+        ));
+        self::assertSame(200, $objects->status());
+        self::assertStringContainsString('Objects', $objects->body());
+        self::assertStringContainsString('Views', $objects->body());
+        self::assertStringContainsString('Routines', $objects->body());
+        self::assertStringContainsString('Triggers', $objects->body());
+        self::assertStringContainsString('Events', $objects->body());
+    }
+
     public function testDatabaseTreePageRendersSearchableTree(): void
     {
         $response = $this->app()->handle(Request::create('GET', '/databases'));

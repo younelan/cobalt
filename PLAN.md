@@ -8,8 +8,12 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** complete — M0–M10 implemented and verified.
-**Remaining backlog:** none.
+**Now:** complete — M0–M10 implemented and verified, plus post-v1 editor/ERD/query/tree/server work.
+**Remaining backlog (phpMyAdmin parity):**
+- Create/drop/edit views, routines, triggers and events (the Objects screen is read-only today).
+- Partition management.
+- Multi-table selection with bulk export/drop.
+- Favorites/recent are implemented; process termination in the Server screen is not.
 **Deferred by decision, not unfinished:**
 - PostgreSQL comparison works on one schema (the selected one) at a time; per-schema pairing across
   two databases is not built yet.
@@ -56,7 +60,7 @@ phpMyAdmin's cookie auth does.
 |---|---|---|
 | Log in with DB credentials | done | M1 |
 | List databases (name, table count, size) | done | M1 |
-| List tables inside a database | todo | M3 |
+| List tables inside a database | done | M3 |
 | View table structure (columns, indexes, FKs) | done | M3 |
 | Browse rows (page, sort, filter) | done | M3 |
 | Insert / edit / delete row | done | M4 |
@@ -70,6 +74,10 @@ phpMyAdmin's cookie auth does.
 | Export CSV | done | M10 |
 | Import | done | M10 |
 | Nine interface languages | done | M10 |
+| Database tree grouping/search, sortable table list | done | post-v1 |
+| Visual query builder / schema designer | done | post-v1 |
+| Server status, variables, process list | done | post-v1 |
+| Views / routines / triggers / events inventory | done (read-only) | post-v1 |
 
 ## M0 — Bootstrap
 Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
@@ -225,8 +233,9 @@ M0–M10 complete: MySQL/MariaDB and PostgreSQL (public schema), parity checklis
 unit, integration and HTTP level.
 
 ## Not now
-Views, triggers, routines, events, partitions, MSSQL/Oracle, SSH tunnels, roles between cobalt
-accounts.
+Object creation/editing (views, routines, triggers, events) — the inventory is read-only and
+creation still goes through the SQL console; partitions; multi-table bulk export/drop; favourites
+and recent databases; MSSQL/Oracle; SSH tunnels; roles between cobalt accounts.
 
 ## Testing
 Written alongside the code, never after. A task is only `[x]` when its test exists and passes.
@@ -383,6 +392,15 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Favorites and recent databases. The tree now has session-backed star toggles and a
+  quick bar with pinned/recently opened databases, shown above the grouped tree. Read-only
+  object inventory and server diagnostics remain available from each database and the sidebar.
+- 2026-12-13 — Server and object inventory. Added a Server page backed by a driver-level
+  `ServerAdmin`: uptime, connections, threads/queries, received/sent bytes and slow queries, a
+  live process list, and collapsible status/server-variable tables (PostgreSQL uses
+  `pg_stat_activity`/`pg_stat_database`/`pg_settings`). Added an Objects page listing views,
+  routine/procedure/function definitions, triggers and events with their SQL, linked from each
+  database. Both engines are covered by integration tests. 149 unit + 114 integration tests.
 - 2026-12-13 — Database explorer navigation. Database names are grouped into a nested tree on
   `__` prefixes (shop__orders → shop › orders), with aggregate database/table/size totals,
   collapsible groups, instant filtering (including group prefix matches) and a root list for
