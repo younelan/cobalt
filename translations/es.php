@@ -744,4 +744,7 @@ return array (
   'Move table left' => 'Mover tabla a la izquierda',
   'Move table right' => 'Mover tabla a la derecha',
   'Remove join' => 'Quitar unión',
+  'Views, routines & triggers' => 'Vistas, rutinas y disparadores',
+  'No matching tables.' => 'No hay tablas coincidentes.',
+  'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'Las vistas son consultas guardadas; las rutinas son procedimientos/funciones almacenados; los disparadores y eventos se ejecutan automáticamente.',
 );

@@ -744,4 +744,7 @@ return array (
   'Move table left' => 'Tabelle nach links verschieben',
   'Move table right' => 'Tabelle nach rechts verschieben',
   'Remove join' => 'Join entfernen',
+  'Views, routines & triggers' => 'Views, Routinen & Trigger',
+  'No matching tables.' => 'Keine passenden Tabellen.',
+  'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'Views sind gespeicherte Abfragen; Routinen sind gespeicherte Prozeduren/Funktionen; Trigger und Events laufen automatisch.',
 );

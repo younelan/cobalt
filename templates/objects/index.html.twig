@@ -17,6 +17,7 @@
         <div>
             <h1>{{ t('Objects') }}</h1>
             <p class="muted">{{ counts.views }} {{ t('views') }} · {{ counts.routines }} {{ t('routines') }} · {{ counts.triggers }} {{ t('triggers') }} · {{ counts.events }} {{ t('events') }}</p>
+            <p class="muted">{{ t('Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.') }}</p>
         </div>
         <div class="head-actions">
             <a class="btn btn--ghost btn--sm" href="{{ new_urls.view }}">{{ t('New view') }}</a>

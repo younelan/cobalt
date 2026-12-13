@@ -775,6 +775,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   to allow all effects. The duplicate-table button was also being clipped out of the table list;
   it is now visible beside each table and adds the base table plus a copy, in addition to the
   existing card `+` control.
+- 2026-12-13 — Database page simplification. The header is one compact row with a live
+  table/engine/comment filter, Create table and a grouped Actions menu; the bulk bar stays hidden
+  until at least one table is selected. Objects now explains views/routines/triggers/events in
+  place. 166 unit + 132 integration tests.
 - 2026-12-13 — Custom-join round-trip. The SQL parser no longer requires a foreign-key-backed
   join; designer-generated custom joins are restored as custom joins with their ON columns and
   INNER/LEFT/RIGHT type. Added parser unit coverage and verified Apply to design from the SQL tab.

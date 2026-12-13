@@ -1346,6 +1346,9 @@ final class BrowseTest extends TestCase
         self::assertSame(200, $listing->status());
         self::assertStringContainsString('id="table-bulk"', $listing->body());
         self::assertStringContainsString('name="tables[]"', $listing->body());
+        self::assertStringContainsString('id="table-filter"', $listing->body());
+        self::assertStringContainsString('id="table-bulk-bar" hidden', $listing->body());
+        self::assertStringContainsString('database-actions', $listing->body());
 
         $confirm = $this->app()->handle(Request::create(
             'POST',

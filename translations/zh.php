@@ -744,4 +744,7 @@ return array (
   'Move table left' => '将表左移',
   'Move table right' => '将表右移',
   'Remove join' => '移除连接',
+  'Views, routines & triggers' => '视图、例程和触发器',
+  'No matching tables.' => '没有匹配的表。',
+  'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => '视图是已保存的查询；例程是存储过程/函数；触发器和事件会自动运行。',
 );

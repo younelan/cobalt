@@ -744,4 +744,7 @@ return array (
   'Move table left' => 'तालिका को बाईं ओर ले जाएँ',
   'Move table right' => 'तालिका को दाईं ओर ले जाएँ',
   'Remove join' => 'जॉइन हटाएँ',
+  'Views, routines & triggers' => 'व्यू, रूटीन और ट्रिगर',
+  'No matching tables.' => 'कोई मिलती-जुलती तालिका नहीं।',
+  'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'व्यू सहेजी गई क्वेरी हैं; रूटीन संग्रहीत प्रक्रियाएँ/फ़ंक्शन हैं; ट्रिगर और इवेंट स्वचालित रूप से चलते हैं।',
 );

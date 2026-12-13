@@ -13,31 +13,35 @@
         <span class="mono">{{ catalog }}</span>
     </div>
 
-    <div class="page-head">
-        <div>
+    <div class="page-head database-head">
+        <div class="database-head__title">
             <h1 class="mono">{{ catalog }}</h1>
-            <p class="muted">{{ tables|length }} {{ t('of') }} {{ total }} {{ t('tables') }}</p>
+            <span class="muted" id="table-count" data-total="{{ total }}" data-initial="{{ tables|length }}" data-of="{{ t('of') }}" data-tables="{{ t('tables') }}">{{ tables|length }} {{ t('of') }} {{ total }} {{ t('tables') }}</span>
         </div>
-        <div class="head-actions">
-            <form method="get" action="{{ url('/databases/' ~ catalog|url_encode) }}" class="inline-form">
-                <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
+        <div class="head-actions database-toolbar">
+            <form method="get" action="{{ url('/databases/' ~ catalog|url_encode) }}" class="table-filter-form">
+                <input class="input input--sm" id="table-filter" name="q" type="search" value="{{ query }}" placeholder="{{ t('Filter tables') }}" autocomplete="off">
                 <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
             </form>
-            <details class="export-menu">
-                <summary class="btn btn--ghost btn--sm">{{ t('Export') }}</summary>
-                <div class="export-menu__list">
+            <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/table/new') }}">{{ t('Create table') }}</a>
+            <details class="database-actions">
+                <summary class="btn btn--ghost btn--sm">{{ t('Actions') }}</summary>
+                <div class="database-actions__list">
+                    <span class="database-actions__label">{{ t('Export') }}</span>
                     <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.sql') }}">{{ t('SQL dump') }}</a>
                     <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.csv') }}">{{ t('CSV archive') }}</a>
                     <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/export.sqlite') }}">{{ t('SQLite database') }}</a>
+                    <span class="database-actions__label">{{ t('Import') }}</span>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sql') }}">{{ t('Import SQL') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sqlite') }}">{{ t('Import SQLite') }}</a>
+                    <span class="database-actions__label">{{ t('Tools') }}</span>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/objects') }}">{{ t('Views, routines & triggers') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/diagram') }}">{{ t('Diagram') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/query') }}">{{ t('Query builder') }}</a>
+                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/copy') }}">{{ t('Copy database') }}</a>
+                    <a class="danger-link" href="{{ url('/databases/' ~ catalog|url_encode ~ '/drop') }}">{{ t('Drop database') }}</a>
                 </div>
             </details>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sql') }}">{{ t('Import SQL') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/import-sqlite') }}">{{ t('Import SQLite') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/objects') }}">{{ t('Objects') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/diagram') }}">{{ t('Diagram') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/query') }}">{{ t('Query builder') }}</a>
-            <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/table/new') }}">{{ t('Create table') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/drop') }}">{{ t('Drop database') }}</a>
         </div>
     </div>
 
@@ -61,7 +65,7 @@
     {% else %}
         <form method="post" action="{{ bulk_url }}" id="table-bulk" class="table-bulk-form">
             <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-            <div class="table-bulk-bar">
+            <div class="table-bulk-bar" id="table-bulk-bar" hidden>
                 <span><strong id="table-bulk-count">0</strong> {{ t('selected') }}</span>
                 <select class="select select--sm" name="action" id="table-bulk-action" aria-label="{{ t('Bulk action') }}">
                     <option value="">{{ t('Choose action') }}</option>
@@ -82,7 +86,7 @@
                 <button class="btn btn--sm" type="submit">{{ t('Continue') }}</button>
                 <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>{{ t('Clear') }}</button>
             </div>
-            <p class="hint table-bulk-hint">{{ t('Selected actions are confirmed with a warning on the next screen.') }} {{ t('Indexes are always copied.') }}</p>
+            <p class="hint table-bulk-hint" id="table-bulk-hint" hidden>{{ t('Selected actions are confirmed with a warning on the next screen.') }} {{ t('Indexes are always copied.') }}</p>
         <div class="grid-wrap">
         <table class="table">
             <thead>
@@ -97,7 +101,7 @@
             </thead>
             <tbody>
                 {% for table in tables %}
-                    <tr>
+                    <tr data-search="{{ table.name|lower }} {{ table.engine|lower }} {{ table.comment|lower }}">
                         <td class="col-select"><input class="checkbox table-select" type="checkbox" name="tables[]" value="{{ table.name }}" aria-label="{{ table.name }}"></td>
                         <td class="mono">
                             <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ table.name }}</a>
@@ -111,10 +115,12 @@
             </tbody>
         </table>
         </div>
+        <p class="empty" id="table-filter-empty" hidden>{{ t('No matching tables.') }}</p>
         </form>
     {% endif %}
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ assets }}/table-filter.js?v={{ assets_version }}" defer></script>
     <script src="{{ assets }}/table-bulk.js?v={{ assets_version }}" defer></script>
 {% endblock %}

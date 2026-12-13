@@ -744,4 +744,7 @@ return array (
   'Move table left' => 'Déplacer la table vers la gauche',
   'Move table right' => 'Déplacer la table vers la droite',
   'Remove join' => 'Supprimer la jointure',
+  'Views, routines & triggers' => 'Vues, routines et déclencheurs',
+  'No matching tables.' => 'Aucune table correspondante.',
+  'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'Les vues sont des requêtes enregistrées ; les routines sont des procédures/fonctions stockées ; les déclencheurs et événements s’exécutent automatiquement.',
 );

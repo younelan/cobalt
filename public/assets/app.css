@@ -3181,3 +3181,36 @@ html[data-theme='light'] .sidebar {
     line-height: 1;
 }
 .qb-join-remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }
+
+/* Compact database header */
+.database-head { align-items: center; padding: 14px 18px; gap: 18px; }
+.database-head .database-head__title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.database-head h1 { margin: 0; font-size: 24px; }
+.database-head .database-head__title .muted { font-size: 12px; white-space: nowrap; }
+.database-toolbar { gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.table-filter-form { display: flex; align-items: center; gap: 6px; }
+.table-filter-form .input { width: 190px; }
+.database-actions { position: relative; }
+.database-actions summary { list-style: none; cursor: pointer; }
+.database-actions summary::-webkit-details-marker { display: none; }
+.database-actions[open] summary { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.database-actions__list {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 45;
+    min-width: 230px; max-height: 70vh; overflow: auto; padding: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 9px; box-shadow: var(--card-shadow);
+}
+.database-actions__list a { display: block; padding: 7px 9px; border-radius: 6px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.database-actions__list a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
+.database-actions__list a.danger-link { color: var(--danger); margin-top: 3px; }
+.database-actions__label { display: block; padding: 8px 9px 3px; color: var(--text-faint); font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.table-bulk-bar[hidden], .table-bulk-hint[hidden] { display: none !important; }
+@media (max-width: 700px) {
+    .database-head { align-items: stretch; }
+    .database-head .database-head__title { justify-content: space-between; }
+    .database-toolbar { justify-content: flex-start; }
+    .table-filter-form { flex: 1; }
+    .table-filter-form .input { width: 100%; min-width: 0; flex: 1; }
+    .database-actions__list { right: auto; left: 0; }
+}
+.database-head { position: relative; z-index: 30; }

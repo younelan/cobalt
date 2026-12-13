@@ -9,6 +9,8 @@
     const boxes = () => Array.from(form.querySelectorAll('.table-select'));
     const all = document.getElementById('table-select-all');
     const count = document.getElementById('table-bulk-count');
+    const bar = document.getElementById('table-bulk-bar');
+    const hint = document.getElementById('table-bulk-hint');
     const action = document.getElementById('table-bulk-action');
     const target = document.getElementById('table-bulk-target');
     const includeData = form.querySelector('[name="include_data"]');
@@ -20,6 +22,12 @@
         const selected = boxes().filter((box) => box.checked).length;
         if (count) {
             count.textContent = String(selected);
+        }
+        if (bar) {
+            bar.hidden = selected === 0;
+        }
+        if (hint) {
+            hint.hidden = selected === 0;
         }
         if (all) {
             all.checked = selected > 0 && selected === boxes().length;
