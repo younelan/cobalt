@@ -28,8 +28,14 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Visual query builder**: pick tables, drag fields into an Access-style grid, auto-joins from
   foreign keys with editable INNER/LEFT/RIGHT types, aggregates (COUNT/SUM/AVG/MIN/MAX with
   GROUP BY/HAVING), DISTINCT, criteria, sorting, saved queries, SQL copy and CSV export.
-- **SQL console** with timings and session history.
-- **Export CSV**, create/drop databases.
+- **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
+  columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
+  for simple single-table SELECTs, last-query recall, timings and session history.
+- **Exports and restore**: SQL dumps, zipped CSV archives and SQLite databases from the database or
+  table Export menus; import SQL scripts with statement preview, or SQLite files with table/row
+  review. Bulk table actions support empty, drop, copy and move, including PostgreSQL cross-database
+  copy; database rows have Copy/Export/Delete actions.
+- **Create/drop databases** and copy them, with partial-target cleanup on failure.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved
   connections and encrypted passwords. The login form remembers the engine you used last.
 - **User management**: list, create and drop accounts/roles, and edit **current** privileges as
@@ -46,7 +52,8 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 
 ## Requirements
 
-- PHP 8.3+ with `pdo_mysql` and/or `pdo_pgsql`, `openssl`, `sqlite3` (account mode).
+- PHP 8.3+ with `pdo_mysql` and/or `pdo_pgsql`, `openssl`, `sqlite3`/`pdo_sqlite` and `zip` for
+  SQLite exports, account mode and CSV archives.
 - Composer.
 
 ## Install
