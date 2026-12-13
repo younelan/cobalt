@@ -399,6 +399,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   suggest tables, SELECT/WHERE/ON/ORDER BY/etc. suggest columns, and `alias.` resolves columns
   from the aliases in the full statement. Includes Ctrl+Space, keyboard navigation and schema
   fetching per selected database. 157 unit + 132 integration tests.
+- 2026-12-13 — Query builder SQL authoring. The SQL tab now has keyword highlighting and
+  schema-aware autocomplete: tables after FROM/JOIN, columns after SELECT/WHERE/ON/ORDER BY, and
+  alias-dot completion using the builder's embedded table metadata. Ctrl+Space, keyboard
+  navigation and Ctrl/Cmd+Enter are supported. 162 unit + 132 integration tests.
 - 2026-12-13 — Query builder round-trip and self-joins. The SQL view can now apply a constrained
   single-table or FK-joined SELECT back into Design: fields, aggregates, criteria, sort, limit and
   distinct. Expressions, subqueries, unions, non-FK joins and OFFSET are rejected as SQL-only.

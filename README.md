@@ -31,7 +31,8 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   SQL and Datasheet views can be switched without leaving the builder. The SQL view runs read-only
   SELECTs and can apply the supported SELECT subset back into Design; unsupported SQL stays
   SQL-only. Tables can be duplicated for self-joins, and dragging a field onto another creates a
-  custom join.
+  custom join. The SQL view has the same keyword highlighting and FROM/JOIN/alias-aware autocomplete
+  as the SQL console.
 - **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
   columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
   for simple single-table SELECTs, last-query recall, timings and session history. Destructive

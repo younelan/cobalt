@@ -3058,3 +3058,8 @@ html[data-theme='light'] .sidebar {
     cursor: pointer;
 }
 .qb-card__remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }
+.qb-sql-wrap .sql-highlight {
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.65;
+}

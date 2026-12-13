@@ -111,7 +111,10 @@
                     </span>
                 </div>
                 <p class="hint">{{ t('Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.') }}</p>
-                <textarea class="input input--area qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false"></textarea>
+                <div class="sql-editor-wrap qb-sql-wrap">
+                    <pre class="sql-highlight" aria-hidden="true"><code></code></pre>
+                    <textarea class="input input--area sql-editor qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false"></textarea>
+                </div>
                 <p class="alert alert--error" id="qb-sql-error" hidden></p>
             </section>
         </div>
@@ -138,4 +141,5 @@
 {% block scripts %}
     <script type="application/json" id="qb-data">{{ builder_data|raw }}</script>
     <script src="{{ assets }}/query-builder.js?v={{ assets_version }}" defer></script>
+    <script src="{{ assets }}/query-sql-editor.js?v={{ assets_version }}" defer></script>
 {% endblock %}
