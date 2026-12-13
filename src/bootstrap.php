@@ -129,6 +129,7 @@ return static function (Request $request, array $config): App {
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
+    $router->get('/sql/schema', [$sqlController, 'schema']);
     $router->post('/databases/favorite', [$databaseController, 'toggleFavorite']);
     $router->get('/server', [$serverController, 'index']);
     $router->get('/databases/new', [$databaseAdminController, 'createForm']);

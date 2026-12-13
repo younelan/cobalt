@@ -1190,6 +1190,21 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('sql-editor.js', $page->body());
     }
 
+    public function testSqlSchemaEndpointFeedsAutocomplete(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/sql/schema?database=' . $this->database,
+        ));
+        self::assertSame(200, $response->status());
+        $payload = json_decode($response->body(), true);
+        self::assertIsArray($payload);
+        $names = array_column($payload['tables'] ?? [], 'name');
+        self::assertContains('customers', $names);
+        $customers = array_values(array_filter($payload['tables'], static fn (array $table): bool => $table['name'] === 'customers'))[0];
+        self::assertContains('email', array_column($customers['columns'], 'name'));
+    }
+
     public function testBulkTableDropAndCopy(): void
     {
         $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');

@@ -109,6 +109,44 @@ final class SqlController extends Controller
         ]);
     }
 
+    public function schema(Request $request): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $database = (string) ($request->query['database'] ?? '');
+
+        if ($database === '' || !in_array($database, $this->catalogs($server), true)) {
+            return Response::json(['tables' => [], 'schema' => null]);
+        }
+
+        if ($server->driver()->key() === 'pgsql') {
+            $server = $server->forCatalog($database);
+        }
+
+        $schema = $server->schema($database, $this->currentSchema($server, $database));
+        $tables = [];
+
+        foreach ($schema->tables as $table) {
+            $columns = [];
+
+            foreach ($table->columns as $column) {
+                $columns[] = [
+                    'name' => $column->name,
+                    'type' => $column->rawType,
+                    'family' => $column->family,
+                ];
+            }
+
+            $tables[] = ['name' => $table->name, 'columns' => $columns];
+        }
+
+        return Response::json(['tables' => $tables, 'schema' => $schema->name]);
+    }
+
     /**
      * @param array<string, mixed> $data
      */

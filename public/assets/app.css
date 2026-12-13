@@ -2762,3 +2762,46 @@ html[data-palette='teal'][data-theme='light'] {
 .sql-results-panel { margin-bottom: 0; }
 .sql-result-grid td { cursor: default; }
 .sql-result-grid td.is-editable { cursor: pointer; }
+
+/* SQL autocomplete */
+.sql-autocomplete {
+    position: absolute;
+    z-index: 60;
+    width: 260px;
+    max-height: 240px;
+    overflow: auto;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    box-shadow: var(--card-shadow);
+}
+.sql-autocomplete__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font: 12px/1.4 var(--mono);
+    text-align: left;
+    cursor: pointer;
+}
+.sql-autocomplete__item:hover, .sql-autocomplete__item.is-active { background: var(--accent-soft); color: var(--text); }
+.sql-autocomplete__kind {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-faint);
+    font: 10px/1 var(--sans);
+}
+.sql-autocomplete__label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sql-autocomplete__detail { flex: none; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: 10px; }

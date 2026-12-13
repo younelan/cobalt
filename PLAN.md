@@ -390,6 +390,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — SQL autocomplete. Added a schema-backed autocomplete menu: FROM/JOIN/UPDATE/INTO
+  suggest tables, SELECT/WHERE/ON/ORDER BY/etc. suggest columns, and `alias.` resolves columns
+  from the aliases in the full statement. Includes Ctrl+Space, keyboard navigation and schema
+  fetching per selected database. 157 unit + 132 integration tests.
 - 2026-12-13 — SQL console upgrade. Added a transparent-textarea syntax highlighter (keywords,
   strings, comments, numbers, operators), put results above the editor, added a persisted last
   query with a Fetch last query button, kept per-database history, added Ctrl/Cmd+Enter and Tab
