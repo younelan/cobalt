@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Light theme and page composition. Dark stays as-is; light mode gets a deep cobalt
+  navigation rail, icy blue content, white/blue cards, stronger borders and a solid cobalt active
+  nav item. Every page now has a gradient header card with a blue edge marker, tinted panel heads,
+  zebra/hover tables, blue table headers and card-wrapped database/table lists. Fixed active-nav
+  highlighting on nested database routes and duplicate catalog/schema labels. Under 1440px
+  screenshots in both themes; tests remain green.
 - 2026-12-13 — Visual refresh. Replaced the near-black monochrome chrome with a cobalt system:
   deep navy surfaces in dark mode and an icy blue light mode, one cobalt accent used for primary
   buttons, focus rings, active navigation, tabs and charts; blue-tinted borders, soft card shadows,

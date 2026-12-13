@@ -46,6 +46,7 @@
     {% if tables is empty %}
         <div class="empty">{{ t('No tables.') }}</div>
     {% else %}
+        <div class="grid-wrap">
         <table class="table">
             <thead>
                 <tr>
@@ -70,5 +71,6 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 {% endblock %}

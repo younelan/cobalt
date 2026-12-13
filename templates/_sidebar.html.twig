@@ -15,7 +15,7 @@
         </svg>
         {{ t('Home') }}
     </a>
-    <a class="nav-link {{ current_path == '/databases' ? 'is-active' : '' }}" href="{{ url('/databases') }}">
+    <a class="nav-link {{ current_path == '/databases' or current_path starts with '/databases/' ? 'is-active' : '' }}" href="{{ url('/databases') }}">
         <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
             <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
             <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>

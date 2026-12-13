@@ -7,7 +7,10 @@
 {% block content %}
     <div class="page-head">
         <div>
-            <p class="muted"><a href="{{ database_url }}">{{ catalog }}</a> <span class="mono">· {{ schema }}</span></p>
+            <p class="muted">
+                <a href="{{ database_url }}">{{ catalog }}</a>
+                {% if schema != catalog %}<span class="mono">· {{ schema }}</span>{% endif %}
+            </p>
             <h1>{{ t('Schema diagram') }}</h1>
             <p class="muted">{{ node_count }} {{ t('tables') }} · {{ edge_count }} {{ t('relationships') }}</p>
         </div>

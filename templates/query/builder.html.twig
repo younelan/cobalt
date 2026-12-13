@@ -7,7 +7,10 @@
 {% block content %}
     <div class="page-head">
         <div>
-            <p class="muted"><a href="{{ database_url }}">{{ catalog }}</a> <span class="mono">· {{ schema_name }}</span></p>
+            <p class="muted">
+                <a href="{{ database_url }}">{{ catalog }}</a>
+                {% if schema_name != catalog %}<span class="mono">· {{ schema_name }}</span>{% endif %}
+            </p>
             <h1>{{ t('Query builder') }}</h1>
             <p class="muted">{{ t('Pick tables, then click or drag fields into the grid and run.') }}</p>
         </div>
