@@ -123,7 +123,10 @@ Tests create throwaway databases and drop them afterwards.
 
 ## PostgreSQL notes
 
-v1 covers the `public` schema; a blank database connects to `postgres` and the list is browsable.
+Databases are listed and switchable; a blank database connects to `postgres`. Every non-system
+**schema** is browsable: pick one on the database page (remembered per database) and browse, edit,
+export, import or create tables there. A `?schema=name` query parameter overrides the selection for a
+single link. Comparison pairs one schema at a time.
 
 cobalt passes `gssencmode=disable` in the libpq DSN. On some macOS/Homebrew builds, libpq's GSS
 (Kerberos) negotiation crashes Apache's forked child — a segfault inside

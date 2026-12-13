@@ -19,7 +19,7 @@ use PDO;
  */
 final class PostgresIntrospector implements Introspector
 {
-    private const SCHEMA = 'public';
+    private const DEFAULT_SCHEMA = 'public';
 
     /** @var array<string, Schema> */
     private array $memo = [];
@@ -51,7 +51,8 @@ final class PostgresIntrospector implements Introspector
                     COALESCE(SUM(pg_total_relation_size(c.oid)), 0) AS bytes
              FROM pg_class c
              JOIN pg_namespace n ON n.oid = c.relnamespace
-             WHERE c.relkind = 'r' AND n.nspname = 'public'",
+             WHERE c.relkind = 'r'
+               AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'",
         )->fetch();
 
         $databases = [];
@@ -80,29 +81,55 @@ final class PostgresIntrospector implements Introspector
         return $databases;
     }
 
-    public function schema(string $catalog): Schema
+    /**
+     * @return list<string>
+     */
+    public function schemas(string $catalog): array
     {
-        if (isset($this->memo[$catalog])) {
-            return $this->memo[$catalog];
+        $current = (string) ($this->pdo->query('SELECT current_database()')->fetchColumn());
+
+        if ($catalog !== $current) {
+            return [];
+        }
+
+        $statement = $this->pdo->query(
+            "SELECT nspname FROM pg_namespace
+             WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'
+             ORDER BY nspname",
+        );
+
+        return array_values(array_map(
+            static fn (array $row): string => (string) $row['nspname'],
+            $statement->fetchAll(),
+        ));
+    }
+
+    public function schema(string $catalog, ?string $schema = null): Schema
+    {
+        $schema ??= self::DEFAULT_SCHEMA;
+        $key = $catalog . "\0" . $schema;
+
+        if (isset($this->memo[$key])) {
+            return $this->memo[$key];
         }
 
         $current = (string) ($this->pdo->query('SELECT current_database()')->fetchColumn());
 
         if ($catalog !== $current) {
-            return $this->memo[$catalog] = new Schema($catalog, self::SCHEMA, []);
+            return $this->memo[$key] = new Schema($catalog, $schema, []);
         }
 
-        $columns = $this->columnsByTable();
-        $indexes = $this->indexesByTable();
-        $foreignKeys = $this->foreignKeysByTable();
+        $columns = $this->columnsByTable($schema);
+        $indexes = $this->indexesByTable($schema);
+        $foreignKeys = $this->foreignKeysByTable($schema);
         $tables = [];
 
-        foreach ($this->tableRows() as $row) {
+        foreach ($this->tableRows($schema) as $row) {
             $name = (string) $row['relname'];
 
             $tables[] = new Table(
                 name: $name,
-                schema: self::SCHEMA,
+                schema: $schema,
                 engine: 'PostgreSQL',
                 rows: (int) $row['row_estimate'],
                 bytes: (int) $row['bytes'],
@@ -113,45 +140,47 @@ final class PostgresIntrospector implements Introspector
             );
         }
 
-        return $this->memo[$catalog] = new Schema($catalog, self::SCHEMA, $tables);
+        return $this->memo[$key] = new Schema($catalog, $schema, $tables);
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    private function tableRows(): array
+    private function tableRows(string $schema): array
     {
-        $sql = <<<'SQL'
+        $statement = $this->pdo->prepare(<<<'SQL'
             SELECT c.relname,
                    COALESCE(c.reltuples, 0)::bigint AS row_estimate,
                    pg_total_relation_size(c.oid) AS bytes,
                    COALESCE(obj_description(c.oid, 'pg_class'), '') AS comment
             FROM pg_class c
             JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE c.relkind = 'r' AND n.nspname = 'public'
+            WHERE c.relkind = 'r' AND n.nspname = ?
             ORDER BY c.relname
-            SQL;
+            SQL);
+        $statement->execute([$schema]);
 
-        return $this->pdo->query($sql)->fetchAll();
+        return $statement->fetchAll();
     }
 
     /**
      * @return array<string, list<Column>>
      */
-    private function columnsByTable(): array
+    private function columnsByTable(string $schema): array
     {
-        $sql = <<<'SQL'
+        $statement = $this->pdo->prepare(<<<'SQL'
             SELECT table_name, column_name, ordinal_position, data_type, udt_name,
                    character_maximum_length, numeric_precision, numeric_scale,
                    is_nullable, column_default, is_identity, is_generated
             FROM information_schema.columns
-            WHERE table_schema = 'public'
+            WHERE table_schema = ?
             ORDER BY table_name, ordinal_position
-            SQL;
+            SQL);
+        $statement->execute([$schema]);
 
         $columns = [];
 
-        foreach ($this->pdo->query($sql)->fetchAll() as $row) {
+        foreach ($statement->fetchAll() as $row) {
             $rawType = $this->rawType($row);
             $default = $row['column_default'];
 
@@ -196,9 +225,9 @@ final class PostgresIntrospector implements Introspector
     /**
      * @return array<string, list<Index>>
      */
-    private function indexesByTable(): array
+    private function indexesByTable(string $schema): array
     {
-        $sql = <<<'SQL'
+        $statement = $this->pdo->prepare(<<<'SQL'
             SELECT t.relname AS table_name, i.relname AS index_name,
                    ix.indisunique AS is_unique, ix.indisprimary AS is_primary,
                    am.amname AS index_type, a.attname AS column_name
@@ -209,14 +238,15 @@ final class PostgresIntrospector implements Introspector
             JOIN pg_am am ON am.oid = i.relam
             CROSS JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, ord)
             LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
-            WHERE n.nspname = 'public'
+            WHERE n.nspname = ?
             ORDER BY t.relname, i.relname, k.ord
-            SQL;
+            SQL);
+        $statement->execute([$schema]);
 
         /** @var array<string, array<string, array{unique: bool, type: string, parts: list<IndexPart>}>> $grouped */
         $grouped = [];
 
-        foreach ($this->pdo->query($sql)->fetchAll() as $row) {
+        foreach ($statement->fetchAll() as $row) {
             $table = (string) $row['table_name'];
             $name = (string) $row['index_name'];
             $isPrimary = (bool) $row['is_primary'];
@@ -248,9 +278,9 @@ final class PostgresIntrospector implements Introspector
     /**
      * @return array<string, list<ForeignKey>>
      */
-    private function foreignKeysByTable(): array
+    private function foreignKeysByTable(string $schema): array
     {
-        $sql = <<<'SQL'
+        $statement = $this->pdo->prepare(<<<'SQL'
             SELECT con.conname, t.relname AS table_name, a.attname AS column_name,
                    rt.relname AS ref_table, n2.nspname AS ref_schema, ra.attname AS ref_column,
                    u.ord, con.confdeltype, con.confupdtype
@@ -263,14 +293,15 @@ final class PostgresIntrospector implements Introspector
             JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = u.attnum
             JOIN LATERAL unnest(con.confkey) WITH ORDINALITY AS ru(attnum, ord) ON ru.ord = u.ord
             JOIN pg_attribute ra ON ra.attrelid = rt.oid AND ra.attnum = ru.attnum
-            WHERE con.contype = 'f' AND n.nspname = 'public'
+            WHERE con.contype = 'f' AND n.nspname = ?
             ORDER BY t.relname, con.conname, u.ord
-            SQL;
+            SQL);
+        $statement->execute([$schema]);
 
         /** @var array<string, array<string, array{columns: list<string>, refSchema: string, refTable: string, refColumns: list<string>, onDelete: string, onUpdate: string}>> $grouped */
         $grouped = [];
 
-        foreach ($this->pdo->query($sql)->fetchAll() as $row) {
+        foreach ($statement->fetchAll() as $row) {
             $table = (string) $row['table_name'];
             $name = (string) $row['conname'];
 

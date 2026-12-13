@@ -607,3 +607,6 @@ pre {
 }
 .locale-menu__list a { padding: 6px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .locale-menu__list a:hover, .locale-menu__list a[aria-current] { background: var(--surface-2, rgba(127,127,127,.12)); }
+
+.schema-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.schema-bar label { color: var(--muted); }

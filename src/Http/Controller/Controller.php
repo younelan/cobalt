@@ -94,8 +94,31 @@ abstract class Controller
     }
 
     /**
+     * The schema selected for a database, falling back to the engine's default. Null when the
+     * engine has no separate namespaces (MySQL).
+     */
+    protected function currentSchema(ServerConnection $server, string $catalog): ?string
+    {
+        $schemas = $server->schemas($catalog);
+
+        if ($schemas === []) {
+            return null;
+        }
+
+        $stored = $_SESSION['cobalt_schema'][$catalog] ?? null;
+
+        if (is_string($stored) && in_array($stored, $schemas, true)) {
+            return $stored;
+        }
+
+        $default = $server->driver()->defaultSchema($catalog);
+
+        return in_array($default, $schemas, true) ? $default : $schemas[0];
+    }
+
+    /**
      * @param array<string, string> $params
-     * @return array{0: ServerConnection, 1: string, 2: Table}|Response
+     * @return array{0: ServerConnection, 1: string, 2: Table, 3: ?string}|Response
      */
     protected function resolveTable(Request $request, array $params): array|Response
     {
@@ -106,13 +129,23 @@ abstract class Controller
         }
 
         [$server, $catalog] = $resolved;
-        $table = $server->schema($catalog)->table((string) ($params['table'] ?? ''));
+        $schemas = $server->schemas($catalog);
+        $requested = $request->query['schema'] ?? null;
+        $schema = is_string($requested) && in_array($requested, $schemas, true)
+            ? $requested
+            : $this->currentSchema($server, $catalog);
+
+        if (is_string($schema)) {
+            $_SESSION['cobalt_schema'][$catalog] = $schema;
+        }
+
+        $table = $server->schema($catalog, $schema)->table((string) ($params['table'] ?? ''));
 
         if ($table === null) {
             throw new HttpException(404, 'Unknown table');
         }
 
-        return [$server, $catalog, $table];
+        return [$server, $catalog, $table, $schema];
     }
 
     protected function tableUrl(Request $request, string $catalog, string $table): string

@@ -57,7 +57,12 @@ final class MySqlIntrospector implements Introspector
         return $databases;
     }
 
-    public function schema(string $catalog): Schema
+    public function schemas(string $catalog): array
+    {
+        return [];
+    }
+
+    public function schema(string $catalog, ?string $schema = null): Schema
     {
         if (isset($this->memo[$catalog])) {
             return $this->memo[$catalog];

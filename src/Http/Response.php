@@ -87,6 +87,12 @@ final class Response
 
     public function send(): void
     {
+        // Persist session changes before the response leaves; otherwise a fast follow-up
+        // request can read the old session (login redirects, DDL pending tokens, schema choice).
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         if (!headers_sent()) {
             http_response_code($this->status);
             foreach ($this->headers as $name => $value) {

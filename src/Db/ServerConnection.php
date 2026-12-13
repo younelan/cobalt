@@ -226,9 +226,17 @@ final class ServerConnection
     /**
      * The introspected schema for one database, cached briefly when a cache is configured.
      */
-    public function schema(string $catalog): Schema
+    /**
+     * @return list<string>
+     */
+    public function schemas(string $catalog): array
     {
-        $build = fn (): Schema => $this->introspector()->schema($catalog);
+        return $this->introspector()->schemas($catalog);
+    }
+
+    public function schema(string $catalog, ?string $schema = null): Schema
+    {
+        $build = fn (): Schema => $this->introspector()->schema($catalog, $schema);
 
         if ($this->cache === null) {
             return $build();

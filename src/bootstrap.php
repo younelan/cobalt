@@ -106,6 +106,7 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
     $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);
     $router->get('/databases/{catalog}', [$browseController, 'database']);
+    $router->post('/databases/{catalog}/schema', [$browseController, 'selectSchema']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
     $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
     $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);

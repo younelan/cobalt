@@ -267,7 +267,7 @@ final class DdlController extends Controller
     {
         $ddl = $server->ddl();
         $types = $server->driver()->types();
-        $schema = $server->driver()->defaultSchema($catalog);
+        $schema = $this->currentSchema($server, $catalog) ?? $server->driver()->defaultSchema($catalog);
         $name = $this->identifier((string) ($input['name'] ?? ''), 'Table name');
         $rows = $input['columns'] ?? [];
         $columns = [];

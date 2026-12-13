@@ -26,7 +26,17 @@ final class BrowseController extends Controller
         }
 
         [$server, $catalog] = $resolved;
-        $schema = $server->schema($catalog);
+        $currentSchema = $this->currentSchema($server, $catalog);
+        $schema = $server->schema($catalog, $currentSchema);
+        $schemaList = [];
+
+        foreach ($server->schemas($catalog) as $name) {
+            $schemaList[] = [
+                'name' => $name,
+                'tables' => count($name === $currentSchema ? $schema->tables : $server->schema($catalog, $name)->tables),
+            ];
+        }
+
         $query = trim((string) ($request->query['q'] ?? ''));
         $tables = [];
 
@@ -50,7 +60,30 @@ final class BrowseController extends Controller
             'tables' => $tables,
             'total' => count($schema->tables),
             'query' => $query,
+            'schema_list' => $schemaList,
+            'current_schema' => $currentSchema,
         ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function selectSchema(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $schema = (string) ($request->post['schema'] ?? '');
+
+        if (in_array($schema, $server->schemas($catalog), true)) {
+            $_SESSION['cobalt_schema'][$catalog] = $schema;
+        }
+
+        return Response::redirect($request->url('/databases/' . rawurlencode($catalog)));
     }
 
     /**

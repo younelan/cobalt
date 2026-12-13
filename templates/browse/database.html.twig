@@ -28,6 +28,19 @@
         </div>
     </div>
 
+    {% if schema_list|length > 1 %}
+        <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/schema') }}" class="schema-bar">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <label for="schema">{{ t('Schema') }}</label>
+            <select class="select" id="schema" name="schema">
+                {% for entry in schema_list %}
+                    <option value="{{ entry.name }}" {{ entry.name == current_schema ? 'selected' : '' }}>{{ entry.name }} ({{ entry.tables }})</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn--sm" type="submit">{{ t('Switch') }}</button>
+        </form>
+    {% endif %}
+
     {% if tables is empty %}
         <div class="empty">{{ t('No tables.') }}</div>
     {% else %}

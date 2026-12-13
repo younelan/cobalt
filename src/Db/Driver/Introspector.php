@@ -13,7 +13,14 @@ interface Introspector
      */
     public function catalogs(): array;
 
-    public function schema(string $catalog): Schema;
+    /**
+     * Schema names to offer for this catalog. Empty when the engine has no separate namespaces.
+     *
+     * @return list<string>
+     */
+    public function schemas(string $catalog): array;
+
+    public function schema(string $catalog, ?string $schema = null): Schema;
 
     /**
      * @return list<array{name: string, tables: int, bytes: int}>

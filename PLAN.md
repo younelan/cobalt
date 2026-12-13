@@ -11,7 +11,8 @@ Last updated: 2026-12-13
 **Now:** complete — M0–M10 implemented and verified.
 **Remaining backlog:** none.
 **Deferred by decision, not unfinished:**
-- PostgreSQL covers the `public` schema only; multi-schema browsing needs model and URL work.
+- PostgreSQL comparison works on one schema (the selected one) at a time; per-schema pairing across
+  two databases is not built yet.
 - Account mode has no self-service signup, password reset or roles (created via CLI).
 - The application key sits beside the data: it protects backups and stolen files, not a
   compromised host.
@@ -194,7 +195,9 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] A blank database connects to `postgres`; every connectable database is listed, and
         selecting one reconnects to it (PostgreSQL needs one connection per database)
   - [x] Database list reports table counts for every PostgreSQL database (one short connection each)
-  - [-] Public schema only — deliberate: multi-schema needs model and URL changes; recorded in D25
+  - [x] Schemas: every non-system schema is listed; the database page has a selector (kept per
+        database in the session, `?schema=` overrides it for a link); browse, row CRUD, export,
+        import and DDL all honour the selected schema, and new tables are created in it
   - [x] Cross-database compare and migration: source and target each get their own connection
   - [x] Apache crash fixed: libpq's GSS (Kerberos) negotiation segfaulted in Apache's forked
         child; the DSN disables GSS, and PostgreSQL now works in the browser (see D28).
@@ -290,8 +293,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   connection passwords with AES-256-GCM under `config/app_key.php`. Direct mode is untouched and
   remains the default; switching modes is a config change, not a data migration.
 - **D25** The driver seam is four small interfaces (`Driver`, `Introspector`, `Ddl`, plus the
-  existing model), not a query abstraction. Postgres v1 covers the `public` schema and the
-  database named at login; cross-database comparison needs a second connection and is deferred.
+  existing model), not a query abstraction. PostgreSQL schemas are first-class for browsing and
+  DDL: `Introspector::schemas()` lists namespaces, the selected one lives in the session per
+  database (with a `?schema=` override), and every table operation carries `Table::$schema`.
+  Comparison still pairs one schema at a time; per-schema compare across databases is future work.
 - **D24** Migration statements are generated for the target database and the user must select the
   tables explicitly; there is no "apply everything" default. Apply reuses the DDL pattern (one-time
   token, server-generated statements) and wraps in a transaction only when the driver reports
@@ -350,6 +355,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL schemas supported. Non-system namespaces are enumerated; the database
+  page offers a schema selector; browse, structure, row CRUD, export, import and DDL resolve tables
+  in the selected schema, and new tables go there. Verified over Apache with a demo database:
+  selecting `app` listed `app.widgets` only, opening it worked, and DDL previewed/created
+  `"app"."gadgets"`. Session changes are now committed before responses are sent, fixing a race
+  where a fast next request could read the old session. Compare remains single-schema.
+  133 unit + 80 integration tests.
 - 2026-12-13 — Final verification sweep: all PHP lints clean; 133 unit tests and 78 integration
   tests green; end-to-end over Apache with a throwaway database — login, home, databases, create
   database, DDL preview/apply (table created), SQL console, CSV export and drop database all

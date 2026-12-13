@@ -165,6 +165,62 @@ final class PostgresTest extends TestCase
         }
     }
 
+    public function testSchemasCanBeBrowsedAndSelected(): void
+    {
+        $this->pdo->exec('CREATE SCHEMA app');
+        $this->pdo->exec('CREATE TABLE app.widgets (id integer PRIMARY KEY, label text)');
+
+        $server = $this->server();
+        self::assertContains('app', $server->schemas($this->database));
+        self::assertNotNull($server->schema($this->database, 'app')->table('widgets'));
+
+        $_SESSION['cobalt_schema'][$this->database] = 'app';
+
+        $page = $this->app()->handle(Request::create('GET', '/databases/' . $this->database));
+        self::assertSame(200, $page->status());
+        self::assertStringContainsString('widgets', $page->body());
+        self::assertStringNotContainsString('customers', $page->body());
+
+        $table = $this->app()->handle(Request::create('GET', '/databases/' . $this->database . '/widgets'));
+        self::assertSame(200, $table->status());
+    }
+
+    public function testDdlCreatesInTheSelectedSchema(): void
+    {
+        $this->pdo->exec('CREATE SCHEMA app');
+        $_SESSION['cobalt_schema'][$this->database] = 'app';
+
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'create_table',
+                'name' => 'gadgets',
+                'back' => '/databases/' . $this->database,
+                'columns' => [
+                    ['name' => 'id', 'type' => 'integer', 'primary' => '1', 'auto_increment' => '1'],
+                ],
+            ],
+        ));
+
+        self::assertSame(200, $preview->status());
+        self::assertStringContainsString('CREATE TABLE "app"."gadgets"', html_entity_decode($preview->body()));
+
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+        $apply = $this->app()->handle(Request::create('POST', '/databases/' . $this->database . '/ddl/apply', [
+            '_token' => 'tok',
+            'token' => $matches[1],
+        ]));
+        self::assertSame(302, $apply->status());
+
+        $statement = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'app' AND table_name = 'gadgets'",
+        );
+        $statement->execute();
+        self::assertSame('1', (string) $statement->fetchColumn());
+    }
+
     public function testPrivilegesAreReadFromTheCatalog(): void
     {
         $privileges = $this->server()->privileges();
