@@ -65,6 +65,28 @@ final class QueryBuilderParserTest extends TestCase
         self::assertStringStartsWith('custom|', $spec['joins'][0]['key']);
     }
 
+    public function testMapsUnqualifiedJoinAsInner(): void
+    {
+        $spec = (new QueryBuilderParser($this->schema()))->parse(
+            'SELECT u.* FROM `db`.`customers` AS `u`'
+            . ' JOIN `db`.`orders` AS `o` ON `u`.`id` = `o`.`customer_id` LIMIT 5',
+        );
+
+        self::assertSame('INNER', $spec['joins'][0]['type']);
+        self::assertNotSame('', $spec['joins'][0]['key']);
+    }
+
+    public function testMapsTableWildcard(): void
+    {
+        $spec = (new QueryBuilderParser($this->schema()))->parse(
+            'SELECT u.* FROM `db`.`customers` AS `u` LIMIT 5',
+        );
+
+        self::assertCount(2, $spec['fields']);
+        self::assertSame('id', $spec['fields'][0]['column']);
+        self::assertSame('email', $spec['fields'][1]['column']);
+    }
+
     public function testRejectsNonSelectAndExpressions(): void
     {
         $parser = new QueryBuilderParser($this->schema());

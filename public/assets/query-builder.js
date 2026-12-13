@@ -750,10 +750,15 @@
             body,
         });
 
+        const raw = await response.text();
+
         try {
-            return await response.json();
+            return JSON.parse(raw);
         } catch (error) {
-            return { ok: false, message: __c('Unexpected response from the server.') };
+            return {
+                ok: false,
+                message: __c('Unexpected response from the server.') + ' HTTP ' + response.status,
+            };
         }
     }
 

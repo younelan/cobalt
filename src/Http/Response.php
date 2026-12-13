@@ -22,11 +22,22 @@ final class Response
 
     public static function json(mixed $data, int $status = 200): self
     {
-        return new self(
-            json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            $status,
-            ['Content-Type' => 'application/json; charset=UTF-8'],
-        );
+        try {
+            $body = json_encode(
+                $data,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR,
+            );
+        } catch (\JsonException $failed) {
+            // Never let an AJAX endpoint fall through to the HTML error page: the client would
+            // only report an unhelpful "Unexpected response from the server".
+            $body = json_encode([
+                'ok' => false,
+                'message' => 'The response could not be encoded: ' . $failed->getMessage(),
+            ], JSON_INVALID_UTF8_SUBSTITUTE) ?: '{"ok":false,"message":"Response encoding failed."}';
+            $status = 500;
+        }
+
+        return new self($body, $status, ['Content-Type' => 'application/json; charset=UTF-8']);
     }
 
     public static function html(string $body, int $status = 200): self

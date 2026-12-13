@@ -69,6 +69,21 @@ final class QueryBuilderParser
                 continue;
             }
 
+            if (preg_match('/^([`"\[]?[A-Za-z0-9_$]+[`"\]]?)\s*\.\s*\*$/', $item, $wildcard) === 1) {
+                $alias = $this->identifier($wildcard[1]);
+                $tableName = $aliasMap[$alias] ?? $alias;
+
+                if ($this->schema->table($tableName) === null) {
+                    throw new RuntimeException('Unknown table: ' . $tableName);
+                }
+
+                foreach ($this->schema->table($tableName)->columns as $column) {
+                    $this->addField($fields, $seen, $tableName, $column->name, '', '1');
+                }
+
+                continue;
+            }
+
             if (preg_match('/^(count|sum|avg|min|max)\s*\(\s*(.+?)\s*\)(?:\s+as\s+[`"\[]?[\w.$]+[`"\]]?)?$/i', $item, $match) === 1) {
                 [$table, $column] = $this->fieldRef($match[2], $tables, $aliasMap);
                 $this->addField($fields, $seen, $table, $column, strtoupper($match[1]), '1');
@@ -354,7 +369,7 @@ final class QueryBuilderParser
                 $pairs[] = [$leftTable, $leftColumn, $rightTable, $rightColumn];
             }
 
-            $type = strtoupper($match[1] ?: 'INNER');
+            $type = strtoupper(($match[1] ?? '') ?: 'INNER');
             $foreignKey = null;
             $fromName = null;
             $toName = null;
