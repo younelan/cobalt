@@ -247,4 +247,10 @@ return [
     'Export CSV' => 'Export CSV',
     'Created with the current credentials.' => 'Created with the current credentials.',
     'The database name may contain letters, digits and underscores only.' => 'The database name may contain letters, digits and underscores only.',
+    'Import CSV' => 'Import CSV',
+    'rows imported.' => 'rows imported.',
+    'CSV file' => 'CSV file',
+    'The first row names the columns. Unknown columns are rejected.' => 'The first row names the columns. Unknown columns are rejected.',
+    'Import' => 'Import',
+    'Back to the table' => 'Back to the table',
 ];

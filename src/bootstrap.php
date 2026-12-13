@@ -14,6 +14,7 @@ use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
 use Cobalt\Http\Controller\DatabaseAdminController;
+use Cobalt\Http\Controller\ImportController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Db\MetadataCache;
@@ -90,6 +91,7 @@ return static function (Request $request, array $config): App {
     $sqlController = new SqlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $connectionsController = new ConnectionsController($auth, $view);
     $databaseAdminController = new DatabaseAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $importController = new ImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -104,6 +106,8 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
     $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
+    $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);
+    $router->post('/databases/{catalog}/{table}/import', [$importController, 'run']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);
     $router->get('/databases/{catalog}/{table}/row/new', [$rowController, 'create']);
     $router->post('/databases/{catalog}/{table}/row', [$rowController, 'store']);

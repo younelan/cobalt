@@ -224,6 +224,52 @@ final class BrowseTest extends TestCase
         self::assertNotContains($database, ServerConnection::open($this->credentials())->catalogs());
     }
 
+    public function testCsvImportInsertsRowsInOneTransaction(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'cobalt-csv');
+        file_put_contents($path, "email,name\nimp1@example.com,Imp One\nimp2@example.com,Imp Two\n");
+
+        $response = $this->app()->handle(new Request(
+            'POST',
+            '/databases/' . $this->database . '/customers/import',
+            '',
+            [],
+            ['_token' => 'tok'],
+            [],
+            false,
+            ['file' => ['tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => filesize($path)]],
+        ));
+
+        unlink($path);
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('2 rows imported', $response->body());
+        self::assertSame('5', (string) $this->pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+    }
+
+    public function testCsvImportRollsBackOnABadRow(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'cobalt-csv');
+        file_put_contents($path, "email,name\na@example.com,Duplicate\nfresh@example.com,Fresh\n");
+
+        $response = $this->app()->handle(new Request(
+            'POST',
+            '/databases/' . $this->database . '/customers/import',
+            '',
+            [],
+            ['_token' => 'tok'],
+            [],
+            false,
+            ['file' => ['tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => filesize($path)]],
+        ));
+
+        unlink($path);
+
+        self::assertSame(422, $response->status());
+        self::assertStringContainsString('rejected', $response->body());
+        self::assertSame('3', (string) $this->pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+    }
+
     public function testUnknownTableIs404(): void
     {
         $response = $this->app()->handle(Request::create(

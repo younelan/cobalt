@@ -1,0 +1,48 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Import CSV') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ t('Import CSV') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Import CSV') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    {% if imported is not null %}
+        <p class="alert alert--success">{{ imported }} {{ t('rows imported.') }}</p>
+        <p><a href="{{ back_url }}">{{ t('Back to the table') }}</a></p>
+    {% else %}
+        {% if error %}
+            <p class="alert alert--error">{{ error }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ import_url }}" enctype="multipart/form-data" class="panel" style="max-width:560px">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="file">{{ t('CSV file') }}</label>
+                <input class="input" id="file" name="file" type="file" accept=".csv,text/csv" required>
+                <span class="hint">{{ t('The first row names the columns. Unknown columns are rejected.') }}</span>
+            </div>
+            <div class="form-actions">
+                <button class="btn" type="submit">{{ t('Import') }}</button>
+                <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

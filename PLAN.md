@@ -8,7 +8,7 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M10 remainder — import, privileges view, port old translations
+**Now:** M10 remainder — privileges view, port old translations
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
@@ -61,7 +61,7 @@ phpMyAdmin's cookie auth does.
 | Postgres support | done (public schema) | M8 |
 | Cobalt accounts, several saved connections | done | M9 |
 | Export CSV | done | M10 |
-| Import | todo | M10 |
+| Import | done | M10 |
 
 ## M0 — Bootstrap
 Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
@@ -200,7 +200,7 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Export a table as CSV (streamed, no buffering)
   - [x] Create / drop database, with confirmation for drop
   - [x] Remove the pre-rewrite app; README rewritten for v1
-  - [ ] Import (CSV / SQL file upload)
+  - [x] Import CSV (header names the columns, single transaction, row-level error reporting)
   - [ ] Privileges view and hiding actions the user cannot perform
   - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
 
@@ -322,6 +322,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M10: CSV import added. Header row maps to columns, unknown headers rejected, all
+  rows in one transaction so a bad row rolls back, 5 MB / 5000 row limits. Verified over Apache:
+  a two-row file imported, then the demo database was dropped. 115 unit tests + 67 integration
+  tests. Remaining in M10: privileges view, old translations.
 - 2026-12-13 — M10 partially done. CSV export (streamed; caught and fixed a PHP 8.4 fputcsv
   deprecation leaking into the file), create/drop database with confirmation, and the pre-rewrite
   app deleted (its entry point, pages, classes and assets). README rewritten for v1 and VERSION

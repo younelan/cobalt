@@ -22,6 +22,7 @@ final class Request
         public readonly array $post = [],
         public readonly array $server = [],
         public readonly bool $prettyUrls = false,
+        public readonly array $files = [],
     ) {
     }
 
@@ -36,7 +37,7 @@ final class Request
         $path = self::stripBase($path, $base);
         $path = self::stripFrontController($path, (string) ($_SERVER['SCRIPT_NAME'] ?? ''), $base);
 
-        return new self($method, $path, $base, $_GET, $_POST, $_SERVER, $prettyUrls);
+        return new self($method, $path, $base, $_GET, $_POST, $_SERVER, $prettyUrls, $_FILES);
     }
 
     /**
