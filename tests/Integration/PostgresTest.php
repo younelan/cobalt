@@ -526,6 +526,24 @@ final class PostgresTest extends TestCase
         self::assertStringContainsString('a@example.com', $sql);
     }
 
+    public function testSqlConsoleRunsAgainstSelectedPostgresDatabase(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'POST',
+            '/sql',
+            [
+                '_token' => 'tok',
+                'database' => $this->database,
+                'sql' => 'SELECT * FROM customers ORDER BY id',
+            ],
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('id="sql-results"', $response->body());
+        self::assertStringContainsString('a@example.com', $response->body());
+        self::assertStringContainsString('is-editable', $response->body());
+    }
+
     public function testSqliteExport(): void
     {
         $response = $this->app()->handle(Request::create(

@@ -713,4 +713,7 @@ return array (
   'SQLite tables' => 'جداول SQLite',
   'Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.' => 'تُنشأ الجداول في قاعدة البيانات المحددة وتُنسخ جميع الصفوف. لا يمكن التراجع عن هذا في MySQL.',
   'SQLite import completed.' => 'اكتمل استيراد SQLite.',
+  'Edit unlocked for simple single-table queries with a primary key.' => 'التحرير متاح للاستعلامات البسيطة على جدول واحد بمفتاح أساسي.',
+  'Ctrl/Cmd + Enter runs the statement.' => 'Ctrl/Cmd + Enter يشغّل العبارة.',
+  'Fetch last query' => 'جلب الاستعلام الأخير',
 );

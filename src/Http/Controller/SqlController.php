@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\DatabaseError;
+use Cobalt\Db\RowKey;
+use Cobalt\Db\Schema\Column;
 use Cobalt\Db\ServerConnection;
 use Cobalt\Db\Sql\SqlResult;
 use Cobalt\Db\Sql\SqlRunner;
@@ -29,15 +31,17 @@ final class SqlController extends Controller
             return $server;
         }
 
-        $database = (string) ($request->query['database'] ?? '');
+        $database = (string) ($request->query['database'] ?? $_SESSION['sql_last_database'] ?? '');
 
         if (!in_array($database, $this->catalogs($server), true)) {
             $database = '';
         }
 
+        $sql = $request->query['sql'] ?? $_SESSION['sql_last'] ?? '';
+
         return $this->render($server, $request, [
             'database' => $database,
-            'sql' => (string) ($request->query['sql'] ?? ''),
+            'sql' => (string) $sql,
         ]);
     }
 
@@ -72,8 +76,15 @@ final class SqlController extends Controller
             ]);
         }
 
+        $_SESSION['sql_last'] = $sql;
+        $_SESSION['sql_last_database'] = $database;
+
         if ($database !== '') {
-            $server->pdo()->exec('USE `' . str_replace('`', '``', $database) . '`');
+            if ($server->driver()->key() === 'pgsql') {
+                $server = $server->forCatalog($database);
+            } else {
+                $server->pdo()->exec('USE ' . $server->driver()->quote($database));
+            }
         }
 
         $result = (new SqlRunner($server->pdo()))->run($sql);
@@ -94,6 +105,7 @@ final class SqlController extends Controller
             'sql' => $sql,
             'result' => $result,
             'error_key' => $errorKey,
+            'editable' => $this->editableResult($server, $database, $sql, $result, $request),
         ]);
     }
 
@@ -123,7 +135,96 @@ final class SqlController extends Controller
             'error_key' => $data['error_key'] ?? null,
             'rows' => $rows,
             'history' => $_SESSION[self::HISTORY_KEY] ?? [],
+            'editable' => $data['editable'] ?? null,
+            'last_sql' => $_SESSION['sql_last'] ?? '',
         ]));
+    }
+
+    /**
+     * SQL results are inline-editable only for a simple single-table SELECT whose primary key
+     * columns are present unchanged in the result.
+     *
+     * @return array{table: string, cell_url: string, columns: array<string, array{family: string, type: string, nullable: bool, generated: bool, has_default: bool, is_pk: bool}>, keys: list<string>}|null
+     */
+    private function editableResult(ServerConnection $server, string $database, string $sql, SqlResult $result, Request $request): ?array
+    {
+        if ($database === '' || !$result->hasRows() || preg_match('/^\s*select\b/i', $sql) !== 1) {
+            return null;
+        }
+
+        if (preg_match('/\b(join|union|group\s+by|having|distinct|for\s+update|into)\b/i', $sql) === 1) {
+            return null;
+        }
+
+        if (preg_match('/\bfrom\s+([`"\[]?)([A-Za-z0-9_$.]+)\1(?:\s+(?:as\s+)?[A-Za-z_][A-Za-z0-9_]*)?/i', $sql, $match) !== 1) {
+            return null;
+        }
+
+        $qualified = $match[2];
+
+        if (str_contains($qualified, ',')) {
+            return null;
+        }
+
+        $parts = explode('.', str_replace(['`', '"', '[', ']'], '', $qualified));
+        $name = array_pop($parts);
+        $schemaName = $parts !== [] ? array_pop($parts) : $this->currentSchema($server, $database);
+        $table = $server->schema($database, $schemaName)->table($name);
+
+        if ($table === null || $table->primaryKeyColumns() === []) {
+            return null;
+        }
+
+        if ($server->privileges() !== null && !$server->privileges()->allows('UPDATE', $database, $table->name)) {
+            return null;
+        }
+
+        $positions = [];
+
+        foreach ($result->columns as $index => $column) {
+            $positions[$column] = $index;
+        }
+
+        $keys = [];
+
+        foreach ($result->rows as $row) {
+            $values = [];
+
+            foreach ($table->primaryKeyColumns() as $column) {
+                if (!isset($positions[$column->name])) {
+                    return null;
+                }
+
+                $values[$column->name] = $row[$positions[$column->name]] ?? null;
+            }
+
+            try {
+                $keys[] = RowKey::encode($values);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        $columns = [];
+        $primary = array_map(static fn (Column $column): string => $column->name, $table->primaryKeyColumns());
+
+        foreach ($table->columns as $column) {
+            $columns[$column->name] = [
+                'family' => $column->family,
+                'type' => $column->rawType,
+                'nullable' => $column->nullable,
+                'generated' => $column->generated,
+                'has_default' => $column->default !== null,
+                'is_pk' => in_array($column->name, $primary, true),
+            ];
+        }
+
+        return [
+            'table' => $table->name,
+            'cell_url' => $request->url('/databases/' . rawurlencode($database) . '/' . rawurlencode($table->name) . '/cell'),
+            'columns' => $columns,
+            'keys' => $keys,
+        ];
     }
 
     private function record(string $sql, SqlResult $result): void

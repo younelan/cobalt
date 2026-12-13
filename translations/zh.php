@@ -713,4 +713,7 @@ return array (
   'SQLite tables' => 'SQLite 表',
   'Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.' => '表将在所选数据库中创建，并复制所有行。在 MySQL 上此操作无法撤销。',
   'SQLite import completed.' => 'SQLite 导入完成。',
+  'Edit unlocked for simple single-table queries with a primary key.' => '带主键的单表简单查询支持编辑。',
+  'Ctrl/Cmd + Enter runs the statement.' => 'Ctrl/Cmd + Enter 运行语句。',
+  'Fetch last query' => '获取上次查询',
 );

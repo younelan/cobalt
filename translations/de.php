@@ -713,4 +713,7 @@ return array (
   'SQLite tables' => 'SQLite-Tabellen',
   'Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.' => 'Die Tabellen werden in der ausgewählten Datenbank erstellt und alle Zeilen werden kopiert. Dies kann in MySQL nicht rückgängig gemacht werden.',
   'SQLite import completed.' => 'SQLite-Import abgeschlossen.',
+  'Edit unlocked for simple single-table queries with a primary key.' => 'Bearbeitung für einfache Ein-Tabellen-Abfragen mit Primärschlüssel verfügbar.',
+  'Ctrl/Cmd + Enter runs the statement.' => 'Strg/Cmd + Eingabe führt die Anweisung aus.',
+  'Fetch last query' => 'Letzte Abfrage abrufen',
 );

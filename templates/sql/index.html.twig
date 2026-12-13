@@ -1,0 +1,163 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('SQL console') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('SQL console') }}</h1>
+            <p class="muted">{{ t('Runs exactly what you type, with your database credentials.') }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ t(error) }}</p>{% endif %}
+
+    {% if destructive %}
+        <section class="panel destructive-panel">
+            <div class="panel__head"><h2>{{ t('Destructive statement') }}</h2></div>
+            <p class="muted">{{ t('This statement can destroy data. Review it before running it.') }}</p>
+            <pre class="sql">{{ destructive }}</pre>
+            <form method="post" action="{{ url('/sql') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="database" value="{{ database }}">
+                <input type="hidden" name="sql" value="{{ destructive }}">
+                <input type="hidden" name="confirm" value="1">
+                <div class="form-actions">
+                    <button class="btn btn--danger" type="submit">{{ t('Run destructive statement') }}</button>
+                    <a class="btn btn--ghost" href="{{ url('/sql') }}">{{ t('Cancel') }}</a>
+                </div>
+            </form>
+        </section>
+    {% endif %}
+
+    {% if result %}
+        <section class="panel sql-results-panel" id="sql-results"
+                 data-cell-url="{{ editable ? editable.cell_url : '' }}"
+                 data-csrf="{{ csrf_token() }}">
+            <div class="panel__head">
+                <h2>{{ t('Result') }}</h2>
+                <span class="muted mono">
+                    {{ result.durationMs }} ms
+                    {% if result.error %}· error{% elseif result.hasRows %}· {{ result.rows|length }} rows{% else %}· {{ result.affected }} affected{% endif %}
+                </span>
+            </div>
+
+            {% if result.error %}
+                <p class="alert alert--error">{{ t(error_key ?? 'The database rejected the statement.') }}</p>
+                <details class="error-details"><summary>{{ t('Technical details') }}</summary><pre class="sql">{{ result.error }}</pre></details>
+            {% elseif result.hasRows %}
+                {% if editable %}
+                    <p class="hint">{{ t('Click a cell to edit') }}. {{ t('Edit unlocked for simple single-table queries with a primary key.') }}</p>
+                {% endif %}
+                <div class="grid-wrap" style="max-height:460px">
+                    <table class="table table--grid sql-result-grid">
+                        <thead>
+                            <tr>
+                                {% for column in result.columns %}<th>{{ column }}</th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                {% set row_index = loop.index0 %}
+                                <tr data-row-key="{{ editable ? editable.keys[row_index]|default('') : '' }}">
+                                    {% for cell in row %}
+                                        {% set column_name = result.columns[loop.index0] %}
+                                        {% set meta = editable ? (editable.columns[column_name] ?? null) : null %}
+                                        {% set key = editable ? editable.keys[row_index]|default('') : '' %}
+                                        {% set raw = result.rows[row_index][loop.index0] ?? null %}
+                                        {% set can_edit = editable and key != '' and meta and not meta.is_pk and not meta.generated and meta.family != 'binary' %}
+                                        <td class="grid-cell {{ cell.class }}{% if can_edit %} is-editable{% endif %}"
+                                            {% if can_edit %}
+                                                data-column="{{ column_name }}"
+                                                data-key="{{ key }}"
+                                                data-value="{{ raw is null ? '' : raw }}"
+                                                data-null="{{ raw is null ? '1' : '0' }}"
+                                                data-type="{{ meta.type }}"
+                                                data-family="{{ meta.family }}"
+                                                data-nullable="{{ meta.nullable ? '1' : '0' }}"
+                                                data-generated="{{ meta.generated ? '1' : '0' }}"
+                                                data-has-default="{{ meta.has_default ? '1' : '0' }}"
+                                            {% endif %}
+                                            {% if cell.title != '' %}title="{{ cell.title }}"{% endif %}>
+                                            <span class="cell-text">{{ cell.text }}</span>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="{{ result.columns|length }}"><div class="empty">{{ t('No rows.') }}</div></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if result.truncated %}<p class="hint" style="margin-top:8px">{{ t('Showing the first 500 rows.') }}</p>{% endif %}
+            {% else %}
+                <p class="muted">{{ result.affected }} {{ t('rows affected') }}.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <form method="post" action="{{ url('/sql') }}" class="panel" id="sql-form" style="margin-top:16px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+
+        <div class="field" style="max-width:300px">
+            <label for="database">{{ t('Database') }}</label>
+            <select class="select" id="database" name="database">
+                <option value="">{{ t('No database selected') }}</option>
+                {% for catalog in catalogs %}
+                    <option value="{{ catalog }}" {{ catalog == database ? 'selected' : '' }}>{{ catalog }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="sql">{{ t('Statement') }}</label>
+            <div class="sql-editor-wrap">
+                <pre class="sql-highlight" aria-hidden="true"><code></code></pre>
+                <textarea class="input input--area sql-editor" id="sql" name="sql" rows="8"
+                          spellcheck="false" placeholder="SELECT * FROM users LIMIT 20;">{{ sql }}</textarea>
+            </div>
+            <span class="hint">{{ t('Ctrl/Cmd + Enter runs the statement.') }}</span>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Run') }}</button>
+            {% if last_sql is not empty %}
+                <button class="btn btn--ghost" type="button" id="sql-last" data-last="{{ last_sql }}">{{ t('Fetch last query') }}</button>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if history is not empty %}
+        <section class="panel" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('History') }}</h2></div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ t('Time') }}</th>
+                        <th>{{ t('Statement') }}</th>
+                        <th class="num">{{ t('Duration') }}</th>
+                        <th>{{ t('Result') }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in history %}
+                        <tr>
+                            <td class="mono muted">{{ entry.time }}</td>
+                            <td class="mono"><span class="sql-preview">{{ entry.sql }}</span></td>
+                            <td class="num mono">{{ entry.duration }} ms</td>
+                            <td class="{{ entry.failed ? 'cell--null' : 'muted' }}">{{ entry.summary }}</td>
+                            <td class="actions-cell"><a href="{{ url('/sql') }}?sql={{ entry.sql|url_encode }}{% if database %}&database={{ database|url_encode }}{% endif %}">{{ t('Use') }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/sql-editor.js?v={{ assets_version }}" defer></script>
+{% endblock %}

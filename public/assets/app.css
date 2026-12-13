@@ -2719,3 +2719,46 @@ html[data-palette='teal'][data-theme='light'] {
 }
 .export-menu__list a { display: block; padding: 7px 9px; border-radius: 6px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 .export-menu__list a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
+
+/* SQL console: syntax-highlighted editor overlay */
+.sql-editor-wrap { position: relative; }
+.sql-highlight {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    margin: 0;
+    padding: 16px 18px;
+    overflow: auto;
+    pointer-events: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #071022;
+    border: 1px solid #1b3156;
+    border-radius: 12px;
+    color: #dbe7ff;
+    font: 13px/1.7 var(--mono);
+    tab-size: 4;
+}
+.sql-editor-wrap.is-highlighted .sql-highlight { display: block; }
+.sql-editor-wrap.is-highlighted .sql-editor {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    caret-color: #dbe7ff;
+}
+.sql-editor-wrap.is-highlighted .sql-editor::placeholder {
+    color: #6883aa;
+    -webkit-text-fill-color: #6883aa;
+}
+.sql-editor-wrap.is-highlighted .sql-editor::selection { background: rgba(122, 162, 255, .32); }
+.sql-highlight .tok-kw { color: #7aa2ff; font-weight: 600; }
+.sql-highlight .tok-str { color: #a6e3a1; }
+.sql-highlight .tok-com { color: #6883aa; font-style: italic; }
+.sql-highlight .tok-num { color: #f9c74f; }
+.sql-highlight .tok-op { color: #cba6f7; }
+.sql-results-panel { margin-bottom: 0; }
+.sql-result-grid td { cursor: default; }
+.sql-result-grid td.is-editable { cursor: pointer; }

@@ -713,4 +713,7 @@ return array (
   'SQLite tables' => 'SQLite तालिकाएँ',
   'Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.' => 'तालिकाएँ चयनित डेटाबेस में बनाई जाती हैं और सभी पंक्तियाँ कॉपी की जाती हैं। MySQL में इसे वापस नहीं लाया जा सकता।',
   'SQLite import completed.' => 'SQLite आयात पूर्ण हुआ।',
+  'Edit unlocked for simple single-table queries with a primary key.' => 'प्राथमिक कुंजी वाली सरल एकल-तालिका क्वेरी के लिए संपादन उपलब्ध है।',
+  'Ctrl/Cmd + Enter runs the statement.' => 'Ctrl/Cmd + Enter कथन चलाता है।',
+  'Fetch last query' => 'पिछली क्वेरी लाएँ',
 );

@@ -390,6 +390,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — SQL console upgrade. Added a transparent-textarea syntax highlighter (keywords,
+  strings, comments, numbers, operators), put results above the editor, added a persisted last
+  query with a Fetch last query button, kept per-database history, added Ctrl/Cmd+Enter and Tab
+  handling, and enabled phpMyAdmin-style inline cell editing for simple single-table SELECTs with
+  a primary key. PostgreSQL database selection now reconnects instead of issuing USE. 157 unit +
+  131 integration tests.
 - 2026-12-13 — Export formats and SQLite import. Database/table Export menus now offer SQL, a
   zipped CSV archive and a SQLite database; SQLite exports carry table types, indexes and primary
   keys. SQLite files can be previewed and imported into the selected MySQL/PostgreSQL database,

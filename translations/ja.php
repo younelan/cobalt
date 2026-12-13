@@ -713,4 +713,7 @@ return array (
   'SQLite tables' => 'SQLiteテーブル',
   'Tables are created in the selected database and all rows are copied. This cannot be undone on MySQL.' => 'テーブルは選択したデータベースに作成され、すべての行がコピーされます。MySQLでは元に戻せません。',
   'SQLite import completed.' => 'SQLiteインポートが完了しました。',
+  'Edit unlocked for simple single-table queries with a primary key.' => '主キーを持つ単一テーブルの簡単なクエリでは編集できます。',
+  'Ctrl/Cmd + Enter runs the statement.' => 'Ctrl/Cmd + Enter でステートメントを実行します。',
+  'Fetch last query' => '最後のクエリを取得',
 );

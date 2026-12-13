@@ -1157,6 +1157,39 @@ final class BrowseTest extends TestCase
         @unlink($sqlitePath);
     }
 
+    public function testSqlConsoleRemembersLastQueryAndExposesInlineEditing(): void
+    {
+        $sql = 'SELECT * FROM customers ORDER BY id';
+        $run = $this->app()->handle(Request::create(
+            'POST',
+            '/sql',
+            ['_token' => 'tok', 'database' => $this->database, 'sql' => $sql],
+        ));
+        self::assertSame(200, $run->status());
+        self::assertStringContainsString('id="sql-results"', $run->body());
+        self::assertStringContainsString('is-editable', $run->body());
+        self::assertStringContainsString('Fetch last query', $run->body());
+        self::assertSame(1, preg_match('/data-key="([^"]+)"/', $run->body(), $keyMatch));
+
+        $cell = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/customers/cell',
+            [
+                '_token' => 'tok',
+                'column' => 'name',
+                'key' => $keyMatch[1],
+                'value' => 'Alice Updated',
+            ],
+        ));
+        $cellData = json_decode($cell->body(), true);
+        self::assertTrue($cellData['ok'] ?? false);
+        self::assertSame('Alice Updated', (string) $this->pdo->query('SELECT name FROM customers WHERE id = 1')->fetchColumn());
+
+        $page = $this->app()->handle(Request::create('GET', '/sql'));
+        self::assertStringContainsString('SELECT * FROM customers ORDER BY id', $page->body());
+        self::assertStringContainsString('sql-editor.js', $page->body());
+    }
+
     public function testBulkTableDropAndCopy(): void
     {
         $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');
