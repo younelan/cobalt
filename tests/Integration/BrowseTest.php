@@ -751,6 +751,41 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Aggregate', $page->body());
         self::assertStringContainsString('Joins', $page->body());
         self::assertStringContainsString('Saved queries', $page->body());
+        self::assertStringContainsString('data-qb-view="design"', $page->body());
+        self::assertStringContainsString('data-qb-view="sql"', $page->body());
+        self::assertStringContainsString('data-qb-view="datasheet"', $page->body());
+
+        $build = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/build',
+            [
+                '_token' => 'tok',
+                'tables' => ['customers'],
+                'fields' => [['table' => 'customers', 'column' => 'email', 'show' => '1']],
+                'limit' => 50,
+            ],
+        ));
+        self::assertSame(200, $build->status());
+        $built = json_decode($build->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('SELECT', $built['sql']);
+        self::assertSame(['customers.email'], $built['columns']);
+
+        $sqlRun = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run-sql',
+            ['_token' => 'tok', 'sql' => 'SELECT email FROM customers ORDER BY id'],
+        ));
+        self::assertSame(200, $sqlRun->status());
+        $sqlPayload = json_decode($sqlRun->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($sqlPayload['ok']);
+        self::assertCount(3, $sqlPayload['rows']);
+
+        $blockedSql = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run-sql',
+            ['_token' => 'tok', 'sql' => 'DROP TABLE customers'],
+        ));
+        self::assertSame(422, $blockedSql->status());
 
         $run = $this->app()->handle(Request::create(
             'POST',

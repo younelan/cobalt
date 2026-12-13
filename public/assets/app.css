@@ -2951,3 +2951,52 @@ html[data-theme='light'] .sidebar .btn--ghost:hover {
     html:not([data-theme]) .tabs { background: var(--surface-2); }
     html:not([data-theme]) .tab.is-active { background: var(--surface); }
 }
+
+/* Light sidebar: a quieter surface than the content, not the dark rail. */
+html[data-theme='light'] .sidebar {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg) 88%, var(--text)) 0%,
+        color-mix(in srgb, var(--bg) 94%, var(--text)) 100%
+    );
+    border-right-color: color-mix(in srgb, var(--border) 74%, var(--text));
+    box-shadow: inset -1px 0 0 color-mix(in srgb, var(--border) 55%, transparent);
+}
+html[data-theme='light'] .section-title { color: color-mix(in srgb, var(--accent) 78%, var(--text)); }
+html[data-theme='light'] .sidebar .server-card {
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    border-color: var(--border);
+}
+
+/* Query builder: Design / SQL / Datasheet */
+.qb { display: flex; flex-direction: column; gap: 16px; }
+.qb-view-tabs { align-self: flex-start; margin-bottom: 0; }
+.qb-design-view { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; width: 100%; }
+.qb-design-view[hidden], .qb-view[hidden] { display: none !important; }
+.qb-sql-input {
+    width: 100%;
+    min-height: 280px;
+    padding: 14px 16px;
+    resize: vertical;
+    font: 13px/1.65 var(--mono);
+    background: var(--code-bg);
+    color: var(--text);
+    border-color: var(--code-border);
+}
+.qb-row-count { margin: 10px 2px 0; }
+@media (max-width: 900px) {
+    .qb-design-view { grid-template-columns: 1fr; }
+}
+
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) .sidebar {
+        background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--bg) 88%, var(--text)) 0%,
+            color-mix(in srgb, var(--bg) 94%, var(--text)) 100%
+        );
+        border-right-color: color-mix(in srgb, var(--border) 74%, var(--text));
+    }
+}
+.qb { align-items: stretch; }
+.qb-view { width: 100%; }

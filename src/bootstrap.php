@@ -140,7 +140,9 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/tables/bulk/apply', [$tableBulkController, 'apply']);
     $router->get('/databases/{catalog}/objects/new/{type}', [$objectEditorController, 'form']);
     $router->get('/databases/{catalog}/objects/{type}/{name}/edit', [$objectEditorController, 'form']);
+    $router->post('/databases/{catalog}/query/build', [$queryBuilderController, 'build']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
+    $router->post('/databases/{catalog}/query/run-sql', [$queryBuilderController, 'runSql']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/copy', [$databaseAdminController, 'copyForm']);
     $router->post('/databases/{catalog}/copy', [$databaseAdminController, 'copy']);

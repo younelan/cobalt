@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Cobalt\Http\Controller;
 
+use Cobalt\Db\Import\SqlScriptParser;
 use Cobalt\Db\Query\QueryBuilder;
+use Cobalt\Db\Sql\SqlRunner;
 use Cobalt\Db\Schema\Schema;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
@@ -59,9 +61,72 @@ final class QueryBuilderController extends Controller
             'schema_name' => $schema->name,
             'builder_data' => $data,
             'run_url' => $request->url($base . '/query/run'),
+            'build_url' => $request->url($base . '/query/build'),
+            'run_sql_url' => $request->url($base . '/query/run-sql'),
             'database_url' => $request->url($base),
             'sql_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
         ]));
+    }
+
+    public function build(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+
+        try {
+            $result = (new QueryBuilder($server->driver(), $this->querySchema($server, $catalog)))->build($request->post);
+
+            return Response::json(['ok' => true, 'sql' => $result['sql'], 'columns' => $result['columns']]);
+        } catch (Throwable $failed) {
+            return Response::json(['ok' => false, 'message' => $failed->getMessage()], 422);
+        }
+    }
+
+    public function runSql(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $sql = trim((string) ($request->post['sql'] ?? ''));
+        $statements = (new SqlScriptParser())->parse($sql);
+
+        if (count($statements) !== 1 || preg_match('/^\s*(select|with)\b/i', $statements[0]) !== 1) {
+            return Response::json(['ok' => false, 'message' => 'The SQL view only runs a single SELECT or WITH statement.'], 422);
+        }
+
+        if ($server->driver()->key() === 'mysql') {
+            $server->pdo()->exec('USE ' . $server->driver()->quote($catalog));
+        }
+
+        $result = (new SqlRunner($server->pdo()))->run($statements[0]);
+
+        if ($result->error !== null) {
+            return Response::json(['ok' => false, 'message' => $result->error], 422);
+        }
+
+        $rows = [];
+
+        foreach ($result->rows as $row) {
+            $rows[] = array_combine($result->columns, $row) ?: [];
+        }
+
+        return Response::json([
+            'ok' => true,
+            'sql' => $statements[0],
+            'columns' => $result->columns,
+            'rows' => $rows,
+            'count' => count($rows),
+            'truncated' => $result->truncated,
+        ]);
     }
 
     public function run(Request $request, array $params = []): Response

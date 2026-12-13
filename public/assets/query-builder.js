@@ -17,14 +17,21 @@
     const edges = document.getElementById('qb-edges');
     const rows = document.getElementById('qb-rows');
     const empty = document.getElementById('qb-empty');
-    const result = document.getElementById('qb-result');
-    const sqlBox = document.getElementById('qb-sql');
+    const designView = document.getElementById('qb-design-view');
+    const sqlView = document.getElementById('qb-sql-view');
+    const datasheetView = document.getElementById('qb-datasheet-view');
+    const sqlText = document.getElementById('qb-sql-text');
+    const sqlError = document.getElementById('qb-sql-error');
     const errorBox = document.getElementById('qb-error');
     const results = document.getElementById('qb-results');
+    const rowCount = document.getElementById('qb-row-count');
+    const viewTabs = Array.from(document.querySelectorAll('[data-qb-view]'));
     const cardWidth = 210;
     const joinTypes = {};
     const savedKey = 'cobalt_query_builder_saved';
     let lastPayload = null;
+    let currentView = 'design';
+    let sqlDirty = false;
 
     const tableMap = {};
     tables.forEach((table) => { tableMap[table.name] = table; });
@@ -320,7 +327,7 @@
         renderRows();
     }
 
-    async function run() {
+    function buildPayload() {
         const body = new URLSearchParams();
         body.set('_token', root.dataset.csrf);
         selected.forEach((name) => body.append('tables[]', name));
@@ -344,26 +351,71 @@
         body.set('distinct', document.getElementById('qb-distinct').checked ? '1' : '');
         body.set('match', document.getElementById('qb-match').value);
         body.set('limit', document.getElementById('qb-limit').value || '500');
+        return body;
+    }
 
-        const response = await fetch(root.dataset.runUrl, {
+    async function postJson(url, body) {
+        const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-Requested-With': 'fetch' },
             body,
         });
-        const payload = await response.json();
+
+        try {
+            return await response.json();
+        } catch (error) {
+            return { ok: false, message: __c('Unexpected response from the server.') };
+        }
+    }
+
+    function showView(view) {
+        currentView = view;
+        designView.hidden = view !== 'design';
+        sqlView.hidden = view !== 'sql';
+        datasheetView.hidden = view !== 'datasheet';
+
+        viewTabs.forEach((tab) => {
+            const active = tab.dataset.qbView === view;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        if (view === 'sql' && !sqlDirty) {
+            buildSql();
+        }
+    }
+
+    async function buildSql() {
+        const payload = await postJson(root.dataset.buildUrl, buildPayload());
+        sqlError.hidden = true;
+
+        if (!payload.ok) {
+            sqlError.textContent = payload.message || __c('Query failed.');
+            sqlError.hidden = false;
+            return;
+        }
+
+        sqlText.value = payload.sql || '';
+        sqlDirty = false;
+    }
+
+    function showError(message) {
+        errorBox.textContent = message || __c('Query failed.');
+        errorBox.hidden = false;
+    }
+
+    function renderResult(payload) {
         lastPayload = payload;
-        result.hidden = false;
         errorBox.hidden = true;
-        sqlBox.textContent = payload.sql || '';
         const exportButton = document.getElementById('qb-export');
         if (exportButton) {
             exportButton.hidden = !payload.ok;
         }
 
         if (!payload.ok) {
-            errorBox.textContent = payload.message || __c('Query failed.');
-            errorBox.hidden = false;
+            showError(payload.message);
             results.innerHTML = '';
+            rowCount.hidden = true;
             return;
         }
 
@@ -383,7 +435,7 @@
         if (payload.rows.length === 0) {
             const tr = document.createElement('tr');
             const td = document.createElement('td');
-            td.colSpan = payload.columns.length;
+            td.colSpan = Math.max(1, payload.columns.length);
             td.className = 'empty';
             td.textContent = __c('No rows.');
             tr.append(td);
@@ -404,6 +456,38 @@
         table.append(tbody);
         results.innerHTML = '';
         results.append(table);
+        rowCount.textContent = payload.rows.length + ' ' + __c('rows') + (payload.truncated ? ' · ' + __c('Showing the first 500 rows.') : '');
+        rowCount.hidden = false;
+    }
+
+    async function runDesign() {
+        const payload = await postJson(root.dataset.runUrl, buildPayload());
+
+        if (payload.sql) {
+            sqlText.value = payload.sql;
+            sqlDirty = false;
+        }
+
+        showView('datasheet');
+        renderResult(payload);
+    }
+
+    async function runSql() {
+        const body = new URLSearchParams();
+        body.set('_token', root.dataset.csrf);
+        body.set('sql', sqlText.value);
+        const payload = await postJson(root.dataset.runSqlUrl, body);
+        sqlError.hidden = true;
+
+        if (!payload.ok) {
+            sqlError.textContent = payload.message || __c('Query failed.');
+            sqlError.hidden = false;
+            showView('sql');
+            return;
+        }
+
+        showView('datasheet');
+        renderResult(payload);
     }
 
     function savedQueries() {
@@ -483,7 +567,7 @@
 
     document.getElementById('qb-copy')?.addEventListener('click', async () => {
         try {
-            await navigator.clipboard.writeText(sqlBox.textContent || '');
+            await navigator.clipboard.writeText(sqlText.value || '');
         } catch (ignored) {}
     });
 
@@ -531,7 +615,13 @@
         } catch (ignored) {}
     });
 
-    document.getElementById('qb-run')?.addEventListener('click', run);
+    document.getElementById('qb-run')?.addEventListener('click', runDesign);
+    document.getElementById('qb-run-datasheet')?.addEventListener('click', runDesign);
+    document.getElementById('qb-run-sql')?.addEventListener('click', runSql);
+    document.getElementById('qb-refresh-sql')?.addEventListener('click', buildSql);
+    sqlText?.addEventListener('input', () => { sqlDirty = true; });
+    viewTabs.forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.qbView)));
+    showView('design');
     renderSaved();
     renderAll();
 })();
