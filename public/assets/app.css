@@ -2563,3 +2563,20 @@ html[data-palette='teal'][data-theme='light'] {
 /* Components that need the live accent rather than the old fixed cobalt */
 .login__features li::before { background: var(--accent); }
 .login__eyebrow { color: color-mix(in srgb, var(--accent) 55%, white); }
+
+/* Keep header menus above the login body/card */
+.login__top {
+    position: relative;
+    z-index: 60;
+    overflow: visible;
+}
+
+/* topbar menus should always sit above page content and the login card */
+.topbar { position: relative; z-index: 40; }
+
+/* Keep the login hero dark enough for white text in every palette/mode */
+.login__aside {
+    background:
+        radial-gradient(520px 300px at 85% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
+        linear-gradient(155deg, #07101f 0%, color-mix(in srgb, var(--accent-strong) 45%, #07101f) 68%, var(--accent-strong) 150%);
+}
