@@ -350,6 +350,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Session loss fixed. Adding the remembered-engine cookie used `header()` with its
+  default replace behaviour, which discarded the session cookie PHP had just regenerated on login;
+  the redirect looked successful but the next request had no credentials, so the login form came
+  back. `Set-Cookie` headers are now appended instead of replaced. Verified with both engines:
+  login 302, session cookie present, home/databases/grid/structure all 200. A transient parse error
+  in `translations/en.php` (my append after a `var_export` file) briefly produced 500s and was
+  repaired in the same pass.
 - 2026-12-13 — Login fixes. A PostgreSQL host without an explicit port defaulted to MySQL's
   3306 (the driver was read after the port), so "localhost" produced "Cannot reach the server";
   the default now follows the engine (5432/3306). Failures re-render with engine, host, user and

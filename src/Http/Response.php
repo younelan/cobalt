@@ -90,7 +90,9 @@ final class Response
         if (!headers_sent()) {
             http_response_code($this->status);
             foreach ($this->headers as $name => $value) {
-                header($name . ': ' . $value);
+                // Multiple Set-Cookie headers must not replace each other (the session cookie
+                // is emitted by PHP itself, outside this map).
+                header($name . ': ' . $value, strcasecmp($name, 'Set-Cookie') !== 0);
             }
         }
 
