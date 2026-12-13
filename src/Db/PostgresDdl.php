@@ -73,6 +73,15 @@ final class PostgresDdl implements Ddl
         );
     }
 
+    public function addColumns(string $table, array $columns, ?string $schema = null): DdlStatement
+    {
+        $parts = array_map(fn (Column $column): string => 'ADD COLUMN ' . $this->columnDefinition($column), $columns);
+
+        return new DdlStatement(
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ' . implode(', ', $parts),
+        );
+    }
+
     public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement
     {
         $reference = $this->tableRef($table, $schema);

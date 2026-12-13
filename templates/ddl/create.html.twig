@@ -22,7 +22,11 @@
         </div>
     </div>
 
-    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form">
+    <datalist id="column-types">
+        {% for type in types %}<option value="{{ type }}"></option>{% endfor %}
+    </datalist>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form" data-column-editor>
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
         <input type="hidden" name="op" value="create_table">
         <input type="hidden" name="back" value="{{ back_url }}">
@@ -32,7 +36,7 @@
             <input class="input" id="table-name" name="name" placeholder="orders" required>
         </div>
 
-        <table class="table ddl-columns">
+        <div class="table-wrap"><table class="table ddl-columns">
             <thead>
                 <tr>
                     <th>{{ t('Column name') }}</th>
@@ -41,33 +45,55 @@
                     <th>{{ t('Default') }}</th>
                     <th>{{ t('Auto increment') }}</th>
                     <th>{{ t('Primary key') }}</th>
+                    {% if can_comment %}<th>{{ t('Comment') }}</th>{% endif %}
+                    <th></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-column-rows data-next-index="{{ next_index }}">
                 {% for row in rows %}
                     <tr>
                         <td><input class="input input--sm" name="columns[{{ loop.index0 }}][name]" placeholder="id"></td>
                         <td>
-                            <select class="select" name="columns[{{ loop.index0 }}][type]">
-                                {% for type in types %}
-                                    <option value="{{ type }}" {{ type == 'int' ? 'selected' : '' }}>{{ type }}</option>
-                                {% endfor %}
-                            </select>
+                            <input class="input input--sm" name="columns[{{ loop.index0 }}][type]" list="column-types" value="int" required>
                         </td>
                         <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][nullable]" value="1"></td>
                         <td><input class="input input--sm" name="columns[{{ loop.index0 }}][default]" placeholder="—"></td>
                         <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][auto_increment]" value="1"></td>
                         <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][primary]" value="1"></td>
+                        {% if can_comment %}<td><input class="input input--sm" name="columns[{{ loop.index0 }}][comment]" placeholder="—"></td>{% endif %}
+                        <td><button class="icon-btn icon-btn--danger" type="button" data-remove-column title="{{ t('Remove column') }}">✕</button></td>
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </table></div>
 
-        <p class="hint">{{ t('Empty rows are ignored. Fill at least one.') }}</p>
+        <div class="ddl-column-add">
+            <button class="btn btn--ghost btn--sm" type="button" data-add-column>+ {{ t('Add another column') }}</button>
+            <span class="hint">{{ t('Empty rows are ignored. Fill at least one.') }}</span>
+        </div>
+
+        <template data-column-template>
+            <tr>
+                <td><input class="input input--sm" name="columns[__INDEX__][name]" placeholder="id"></td>
+                <td>
+                    <input class="input input--sm" name="columns[__INDEX__][type]" list="column-types" value="int" required>
+                </td>
+                <td><input class="checkbox" type="checkbox" name="columns[__INDEX__][nullable]" value="1"></td>
+                <td><input class="input input--sm" name="columns[__INDEX__][default]" placeholder="—"></td>
+                <td><input class="checkbox" type="checkbox" name="columns[__INDEX__][auto_increment]" value="1"></td>
+                <td><input class="checkbox" type="checkbox" name="columns[__INDEX__][primary]" value="1"></td>
+                {% if can_comment %}<td><input class="input input--sm" name="columns[__INDEX__][comment]" placeholder="—"></td>{% endif %}
+                <td><button class="icon-btn icon-btn--danger" type="button" data-remove-column title="{{ t('Remove column') }}">✕</button></td>
+            </tr>
+        </template>
 
         <div class="form-actions">
             <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
             <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
         </div>
     </form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/ddl-columns.js?v={{ assets_version }}" defer></script>
 {% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Add columns') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ t('Add columns') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Add columns') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    <datalist id="column-types">
+        {% for type in types %}<option value="{{ type }}"></option>{% endfor %}
+    </datalist>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form" data-column-editor>
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="add_columns">
+        <input type="hidden" name="table" value="{{ table.name }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        {% if can_position %}
+            <div class="field" style="max-width:340px; margin-bottom:12px">
+                <label for="batch-position">{{ t('Insert at position') }}</label>
+                <select class="select" id="batch-position" name="position">
+                    <option value="">{{ t('At the end') }}</option>
+                    <option value="first">{{ t('First') }}</option>
+                    {% for existing in table.columns %}
+                        <option value="after:{{ existing.name }}">{{ t('After') }} {{ existing.name }}</option>
+                    {% endfor %}
+                </select>
+                <span class="hint">{{ t('Applies to the batch, in the order shown.') }}</span>
+            </div>
+        {% endif %}
+
+        <div class="table-wrap"><table class="table ddl-columns">
+            <thead>
+                <tr>
+                    <th>{{ t('Column name') }}</th>
+                    <th>{{ t('Type') }}</th>
+                    <th>{{ t('Nullable') }}</th>
+                    <th>{{ t('Default') }}</th>
+                    <th>{{ t('Auto increment') }}</th>
+                    {% if can_comment %}<th>{{ t('Comment') }}</th>{% endif %}
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody data-column-rows data-next-index="{{ next_index }}">
+                {% for row in rows %}
+                    <tr>
+                        <td><input class="input input--sm" name="columns[{{ loop.index0 }}][name]" placeholder="new_column"></td>
+                        <td>
+                            <input class="input input--sm" name="columns[{{ loop.index0 }}][type]" list="column-types" value="int" required>
+                        </td>
+                        <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][nullable]" value="1"></td>
+                        <td><input class="input input--sm" name="columns[{{ loop.index0 }}][default]" placeholder="—"></td>
+                        <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][auto_increment]" value="1"></td>
+                        {% if can_comment %}<td><input class="input input--sm" name="columns[{{ loop.index0 }}][comment]" placeholder="—"></td>{% endif %}
+                        <td><button class="icon-btn icon-btn--danger" type="button" data-remove-column title="{{ t('Remove column') }}">✕</button></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+
+        <div class="ddl-column-add">
+            <button class="btn btn--ghost btn--sm" type="button" data-add-column>+ {{ t('Add another column') }}</button>
+            <span class="hint">{{ t('Empty rows are ignored. Fill at least one.') }}</span>
+        </div>
+
+        <template data-column-template>
+            <tr>
+                <td><input class="input input--sm" name="columns[__INDEX__][name]" placeholder="new_column"></td>
+                <td>
+                    <input class="input input--sm" name="columns[__INDEX__][type]" list="column-types" value="int" required>
+                </td>
+                <td><input class="checkbox" type="checkbox" name="columns[__INDEX__][nullable]" value="1"></td>
+                <td><input class="input input--sm" name="columns[__INDEX__][default]" placeholder="—"></td>
+                <td><input class="checkbox" type="checkbox" name="columns[__INDEX__][auto_increment]" value="1"></td>
+                {% if can_comment %}<td><input class="input input--sm" name="columns[__INDEX__][comment]" placeholder="—"></td>{% endif %}
+                <td><button class="icon-btn icon-btn--danger" type="button" data-remove-column title="{{ t('Remove column') }}">✕</button></td>
+            </tr>
+        </template>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/ddl-columns.js?v={{ assets_version }}" defer></script>
+{% endblock %}

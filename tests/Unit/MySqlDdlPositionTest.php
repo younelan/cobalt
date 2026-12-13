@@ -19,6 +19,20 @@ final class MySqlDdlPositionTest extends TestCase
         self::assertStringEndsWith(' AFTER `id`', $ddl->addColumn('tasks', $column, 'app', 'id')->sql);
     }
 
+    public function testSeveralColumnsCanBeAddedInOneAlter(): void
+    {
+        $columns = [
+            new Column('b', 2, 'int', 'number', true, null, false, false),
+            new Column('c', 3, 'varchar(20)', 'text', true, null, false, false),
+        ];
+
+        $sql = (new MySqlDdl())->addColumns('tasks', $columns, 'app')->sql;
+
+        self::assertStringContainsString('ADD COLUMN `b` int', $sql);
+        self::assertStringContainsString('ADD COLUMN `c` varchar(20)', $sql);
+        self::assertSame(1, substr_count($sql, 'ALTER TABLE'));
+    }
+
     public function testMultipleColumnsDropInOneAlter(): void
     {
         $sql = (new MySqlDdl())->dropColumns('tasks', ['a', 'b'], 'app')->sql;

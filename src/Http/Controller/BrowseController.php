@@ -300,7 +300,7 @@ final class BrowseController extends Controller
             'can_alter' => $server->privileges()?->allows('ALTER', $catalog, $table->name) ?? true,
             'current_url' => $base . '/structure',
             'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),
-            'add_column_url' => $base . '/ddl/column/add',
+            'add_column_url' => $base . '/ddl/columns/add',
             'add_index_url' => $base . '/ddl/index/add',
             'add_fk_url' => $base . '/ddl/foreign-key/add',
             'rename_url' => $base . '/rename',

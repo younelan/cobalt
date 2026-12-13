@@ -20,6 +20,11 @@ interface Ddl
 
     public function addColumn(string $table, Column $column, ?string $schema = null, ?string $after = null, bool $first = false): DdlStatement;
 
+    /**
+     * @param list<Column> $columns
+     */
+    public function addColumns(string $table, array $columns, ?string $schema = null): DdlStatement;
+
     public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement;
 
     public function dropColumn(string $table, string $column, ?string $schema = null): DdlStatement;

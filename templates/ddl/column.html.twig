@@ -42,14 +42,11 @@
 
             <div class="field">
                 <label for="column-type">{{ t('Type') }}</label>
-                <select class="select" id="column-type" name="type">
-                    {% for type in types %}
-                        <option value="{{ type }}" {{ editing and column.rawType == type ? 'selected' : '' }}>{{ type }}</option>
-                    {% endfor %}
-                    {% if editing and column.rawType not in types %}
-                        <option value="{{ column.rawType }}" selected>{{ column.rawType }}</option>
-                    {% endif %}
-                </select>
+                <input class="input" id="column-type" name="type" list="column-types" required
+                       value="{{ editing ? column.rawType : '' }}" placeholder="varchar(190)">
+                <datalist id="column-types">
+                    {% for type in types %}<option value="{{ type }}"></option>{% endfor %}
+                </datalist>
                 {% if editing and column.collation %}
                     <span class="hint">{{ t('Collation') }}: <span class="mono">{{ column.collation }}</span></span>
                 {% endif %}

@@ -47,6 +47,8 @@ final class DdlController extends Controller
             'catalog' => $catalog,
             'types' => $server->driver()->types(),
             'rows' => array_fill(0, 5, null),
+            'next_index' => 5,
+            'can_comment' => $server->driver()->key() === 'mysql',
             'back_url' => $request->url('/databases/' . rawurlencode($catalog)),
         ]));
     }
@@ -76,6 +78,33 @@ final class DdlController extends Controller
             'table' => $table,
             'column' => $column,
             'types' => $server->driver()->types(),
+            'can_comment' => $server->driver()->key() === 'mysql',
+            'can_position' => $server->driver()->key() === 'mysql',
+            'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
+        ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function columnsForm(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+        $rows = array_fill(0, 4, null);
+
+        return Response::html($this->view->render('ddl/columns.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'table' => $table,
+            'types' => $server->driver()->types(),
+            'rows' => $rows,
+            'next_index' => count($rows),
             'can_comment' => $server->driver()->key() === 'mysql',
             'can_position' => $server->driver()->key() === 'mysql',
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
@@ -252,6 +281,7 @@ final class DdlController extends Controller
         return match ($op) {
             'create_table' => $this->createTable($server, $catalog, $input, $structure),
             'add_column' => $this->columnChange($server, $catalog, $input, $ddl, false, $structure),
+            'add_columns' => $this->addColumnsBatch($server, $catalog, $input, $ddl, $structure),
             'modify_column' => $this->columnChange($server, $catalog, $input, $ddl, true, $structure),
             'drop_column' => $this->dropColumn($server, $catalog, $input, $ddl, $structure),
             'drop_columns' => $this->dropColumns($server, $catalog, $input, $ddl, $structure),
@@ -352,6 +382,83 @@ final class DdlController extends Controller
         }
 
         return [[$statement], $summary, $structure($table->name)];
+    }
+
+    /**
+     * Add several columns in one preview/apply.
+     *
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function addColumnsBatch(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $types = $server->driver()->types();
+        $rows = (array) ($input['columns'] ?? []);
+        $columns = [];
+        $names = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $name = trim((string) ($row['name'] ?? ''));
+            $type = trim((string) ($row['type'] ?? ''));
+
+            if ($name === '' && $type === '') {
+                continue;
+            }
+
+            if ($name === '' || $type === '') {
+                throw new DdlException('Every new column needs a name and a type.');
+            }
+
+            $column = $this->columnFromInput($row, count($table->columns) + count($columns) + 1, null, $types);
+
+            if ($table->column($column->name) !== null || in_array($column->name, $names, true)) {
+                throw new DdlException('Duplicate column: ' . $column->name);
+            }
+
+            $names[] = $column->name;
+            $columns[] = $column;
+        }
+
+        if ($columns === []) {
+            throw new DdlException('Add at least one column.');
+        }
+
+        $position = (string) ($input['position'] ?? '');
+        $statements = [];
+
+        if ($position !== '' && $server->driver()->key() === 'mysql') {
+            $after = null;
+            $first = false;
+
+            if ($position === 'first') {
+                $first = true;
+            } elseif (str_starts_with($position, 'after:')) {
+                $after = substr($position, 6);
+
+                if ($table->column($after) === null) {
+                    throw new DdlException('Unknown column for AFTER.');
+                }
+            }
+
+            foreach ($columns as $column) {
+                $statements[] = $ddl->addColumn($table->name, $column, $table->schema, $after, $first);
+                $first = false;
+                $after = $column->name;
+            }
+        } else {
+            $statements[] = $ddl->addColumns($table->name, $columns, $table->schema);
+        }
+
+        return [
+            $statements,
+            sprintf('Add %d column(s) to %s.', count($columns), $table->name),
+            $structure($table->name),
+        ];
     }
 
     /**
@@ -539,8 +646,12 @@ final class DdlController extends Controller
 
         $name = $forcedName ?? $this->identifier((string) ($input['name'] ?? ''), 'Column name');
         $type = trim((string) ($input['type'] ?? ''));
+        $safeCustomType = preg_match(
+            '/^[A-Za-z][A-Za-z0-9_ ]{0,40}(\\(\\d{1,4}(,\\s?\\d{1,4})?\\))?( unsigned)?$/i',
+            $type,
+        ) === 1;
 
-        if (!in_array($type, $types, true)) {
+        if (!in_array($type, $types, true) && !$safeCustomType) {
             throw new DdlException('Unsupported column type.');
         }
 

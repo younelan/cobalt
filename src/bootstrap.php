@@ -139,6 +139,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'destroy']);
     $router->get('/databases/{catalog}/table/new', [$ddlController, 'createForm']);
     $router->get('/databases/{catalog}/{table}/ddl/column/add', [$ddlController, 'columnForm']);
+    $router->get('/databases/{catalog}/{table}/ddl/columns/add', [$ddlController, 'columnsForm']);
     $router->get('/databases/{catalog}/{table}/ddl/column/{column}/edit', [$ddlController, 'columnForm']);
     $router->get('/databases/{catalog}/{table}/ddl/index/add', [$ddlController, 'indexForm']);
     $router->get('/databases/{catalog}/{table}/ddl/foreign-key/add', [$ddlController, 'foreignKeyForm']);

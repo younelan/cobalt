@@ -445,4 +445,10 @@ return array (
   'After' => 'After',
   'Drop selected' => 'Drop selected',
   'Index selected' => 'Index selected',
+  'Add columns' => 'Add columns',
+  'Add another column' => 'Add another column',
+  'Remove column' => 'Remove column',
+  'Insert at position' => 'Insert at position',
+  'First' => 'First',
+  'Applies to the batch, in the order shown.' => 'Applies to the batch, in the order shown.',
 );

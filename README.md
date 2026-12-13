@@ -13,9 +13,10 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Structure workspace**: table summary (rows, size, indexes, foreign keys, engine metadata),
   column tables with key badges, comments and per-column actions, plus rename, empty/truncate,
   optimize/analyze/vacuum and drop. Columns can be selected in bulk to drop together or build an
-  index, new columns can be added FIRST or AFTER a chosen column (MySQL), and schema changes
-  (create table, columns with comments, indexes, foreign keys) always show the SQL first and apply
-  from a single-use token.
+  index, and **several columns can be added at once** with an add/remove-row editor (custom types
+  such as `varchar(20)` or `decimal(10,2)` are accepted with suggestions, comments included, and a
+  batch can be inserted FIRST or AFTER a column on MySQL). The create-table form uses the same
+  dynamic rows. Schema changes always show the SQL first and apply from a single-use token.
 - **Compare** two databases with the original tool's workflow: results load as you pick databases,
   the summary counts tables/identical/missing for both sides, every table row can be compared with
   any table on the other side, and a Summary/Detailed switch shows concrete differences

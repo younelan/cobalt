@@ -386,6 +386,86 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('column-select', $response->body());
     }
 
+    public function testAddSeveralColumnsAtOnce(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch5 (id INT AUTO_INCREMENT PRIMARY KEY, a VARCHAR(20))');
+
+        $batch = [
+            ['name' => 'b', 'type' => 'int', 'nullable' => '1'],
+            ['name' => 'c', 'type' => 'varchar(20)', 'nullable' => '1', 'comment' => 'see c'],
+            ['name' => 'd', 'type' => 'int', 'nullable' => '1'],
+            ['name' => 'e', 'type' => 'int', 'nullable' => '1'],
+            ['name' => 'f', 'type' => 'int', 'nullable' => '1'],
+        ];
+
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'add_columns',
+                'table' => 'scratch5',
+                'columns' => $batch,
+                'position' => '',
+                'back' => '/databases/' . $this->database . '/scratch5/structure',
+            ],
+        ));
+        self::assertSame(200, $preview->status());
+        self::assertSame(5, substr_count(html_entity_decode($preview->body()), 'ADD COLUMN'));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+        $applied = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+        self::assertSame(302, $applied->status());
+
+        $columns = $this->pdo->query(
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch5' ORDER BY ordinal_position",
+        )->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['id', 'a', 'b', 'c', 'd', 'e', 'f'], $columns);
+        self::assertSame(
+            'see c',
+            $this->pdo->query(
+                "SELECT column_comment FROM information_schema.columns
+                 WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch5' AND column_name = 'c'",
+            )->fetchColumn(),
+        );
+
+        $positioned = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'add_columns',
+                'table' => 'scratch5',
+                'columns' => [
+                    ['name' => 'first_a', 'type' => 'int', 'nullable' => '1'],
+                    ['name' => 'first_b', 'type' => 'int', 'nullable' => '1'],
+                ],
+                'position' => 'after:id',
+                'back' => '/databases/' . $this->database . '/scratch5/structure',
+            ],
+        ));
+        self::assertSame(200, $positioned->status());
+        self::assertStringContainsString('AFTER `id`', html_entity_decode($positioned->body()));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $positioned->body(), $posMatches));
+
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $posMatches[1]],
+        ));
+
+        $ordered = $this->pdo->query(
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch5' ORDER BY ordinal_position",
+        )->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['id', 'first_a', 'first_b', 'a', 'b', 'c', 'd', 'e', 'f'], $ordered);
+    }
+
     public function testBulkColumnDropAndColumnPosition(): void
     {
         $this->pdo->exec('CREATE TABLE scratch4 (id INT AUTO_INCREMENT PRIMARY KEY, a VARCHAR(20), b VARCHAR(20), c VARCHAR(20))');
