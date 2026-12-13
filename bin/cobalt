@@ -56,7 +56,7 @@ function cobalt_usage(): void
         cobalt — database tool CLI
 
           schema:dump --database=<name> [--host=127.0.0.1] [--port=3306]
-                      [--user=root] [--password=]
+                      [--user=root] [--password=] [--driver=mysql|pgsql]
               Print the introspected model of one database as JSON.
 
           key:generate [--path=config/app_key.php]
@@ -117,11 +117,14 @@ if ($parsed['command'] !== 'schema:dump' || !isset($options['database'])) {
     exit(2);
 }
 
+$driver = in_array(($options['driver'] ?? 'mysql'), ['mysql', 'pgsql'], true) ? $options['driver'] : 'mysql';
 $credentials = new Credentials(
     $options['host'] ?? '127.0.0.1',
-    (int) ($options['port'] ?? 3306),
+    (int) ($options['port'] ?? ($driver === 'pgsql' ? 5432 : 3306)),
     $options['user'] ?? 'root',
     $options['password'] ?? '',
+    $driver,
+    isset($options['database']) && $options['database'] !== '' ? $options['database'] : null,
 );
 
 try {

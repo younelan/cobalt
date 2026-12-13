@@ -329,6 +329,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — CLI `schema:dump` gains `--driver=pgsql` (default port 5432, database required);
+  the login hint now says the PostgreSQL database field is optional. Verified dumping the local
+  `postgres` database.
 - 2026-12-13 — PostgreSQL database field is optional: blank connects to `postgres`, the database
   list comes from `pg_database`, and browsing another database reconnects automatically
   (`forCatalog`). Verified from CLI: 5 catalogs listed, target database browsed. Apache still

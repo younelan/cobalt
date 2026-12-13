@@ -69,7 +69,7 @@
                     <label for="database">{{ t('Database') }}</label>
                     <input class="input" id="database" name="database" value="{{ database|default('') }}"
                            placeholder="postgres" autocomplete="off" autocapitalize="off" spellcheck="false">
-                    <span class="hint">{{ t('PostgreSQL only. MySQL picks the database later.') }}</span>
+                    <span class="hint">{{ t('Optional for PostgreSQL: blank connects to "postgres". MySQL picks the database later.') }}</span>
                 </div>
 
                 <div class="field">
