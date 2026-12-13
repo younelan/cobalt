@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'インデックスは常にコピーされます。',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'インデックスは常にコピーされます。外部キーとトリガーは任意です。',
   'Indexes are always copied; foreign keys are optional.' => 'インデックスは常にコピーされます。外部キーは任意です。',
+  'Copy database' => 'データベースをコピー',
+  'New database name' => '新しいデータベース名',
+  'Letters, digits and underscores only.' => '英数字とアンダースコアのみ使用できます。',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'コピー元データベースは変更されません。インデックスはコピーされ、外部キーとトリガーは可能な範囲でコピーされます。',
+  'Database copied.' => 'データベースをコピーしました。',
 );

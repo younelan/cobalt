@@ -36,6 +36,14 @@
                     <input type="hidden" name="back" value="{{ current_url }}">
                     <button class="db-star__button {{ favorites[node.name] is defined ? 'is-favorite' : '' }}" type="submit" title="{{ favorites[node.name] is defined ? t('Remove favorite') : t('Add favorite') }}">{{ favorites[node.name] is defined ? '★' : '☆' }}</button>
                 </form>
+                <details class="db-actions">
+                    <summary title="{{ t('Actions') }}" aria-label="{{ t('Actions') }}">⋯</summary>
+                    <div class="db-actions__menu">
+                        <a href="{{ url('/databases/' ~ node.name|url_encode ~ '/copy') }}">{{ t('Copy database') }}</a>
+                        <a href="{{ url('/databases/' ~ node.name|url_encode ~ '/export.sql') }}">{{ t('Export SQL') }}</a>
+                        <a class="danger-link" href="{{ url('/databases/' ~ node.name|url_encode ~ '/drop') }}">{{ t('Delete') }}</a>
+                    </div>
+                </details>
                 </div>
             </li>
         {% endif %}

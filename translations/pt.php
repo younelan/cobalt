@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'Os índices são sempre copiados.',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'Os índices são sempre copiados; as chaves estrangeiras e os gatilhos são opcionais.',
   'Indexes are always copied; foreign keys are optional.' => 'Os índices são sempre copiados; as chaves estrangeiras são opcionais.',
+  'Copy database' => 'Copiar base de dados',
+  'New database name' => 'Nome da nova base de dados',
+  'Letters, digits and underscores only.' => 'Apenas letras, dígitos e underscores.',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'A base de origem não é alterada. Os índices são copiados; as chaves estrangeiras e os gatilhos quando possível.',
+  'Database copied.' => 'Base de dados copiada.',
 );

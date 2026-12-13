@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => '索引始终会被复制。',
   'Indexes are always copied; foreign keys and triggers are optional.' => '索引始终会被复制；外键和触发器是可选项。',
   'Indexes are always copied; foreign keys are optional.' => '索引始终会被复制；外键是可选项。',
+  'Copy database' => '复制数据库',
+  'New database name' => '新数据库名称',
+  'Letters, digits and underscores only.' => '仅限字母、数字和下划线。',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => '源数据库不会更改。索引会被复制；外键和触发器在可能时会复制。',
+  'Database copied.' => '数据库已复制。',
 );

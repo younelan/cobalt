@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'Indizes werden immer kopiert.',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'Indizes werden immer kopiert; Fremdschlüssel und Trigger sind optional.',
   'Indexes are always copied; foreign keys are optional.' => 'Indizes werden immer kopiert; Fremdschlüssel sind optional.',
+  'Copy database' => 'Datenbank kopieren',
+  'New database name' => 'Name der neuen Datenbank',
+  'Letters, digits and underscores only.' => 'Nur Buchstaben, Ziffern und Unterstriche.',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'Die Quelldatenbank bleibt unverändert. Indizes werden kopiert; Fremdschlüssel und Trigger, soweit möglich.',
+  'Database copied.' => 'Datenbank kopiert.',
 );

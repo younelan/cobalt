@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'تُنسخ الفهارس دائمًا.',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'تُنسخ الفهارس دائمًا؛ المفاتيح الأجنبية والمشغلات اختيارية.',
   'Indexes are always copied; foreign keys are optional.' => 'تُنسخ الفهارس دائمًا؛ المفاتيح الأجنبية اختيارية.',
+  'Copy database' => 'نسخ قاعدة البيانات',
+  'New database name' => 'اسم قاعدة البيانات الجديدة',
+  'Letters, digits and underscores only.' => 'أحرف وأرقام وشرطات سفلية فقط.',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'لا تتغير قاعدة البيانات المصدر. تُنسخ الفهارس؛ والمفاتيح الأجنبية والمشغلات حيثما أمكن.',
+  'Database copied.' => 'تم نسخ قاعدة البيانات.',
 );

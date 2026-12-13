@@ -2680,3 +2680,23 @@ html[data-palette='teal'][data-theme='light'] {
 .bulk-table-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
 .bulk-table-list span { padding: 4px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
 .bulk-confirm-check { margin: 16px 0; }
+
+.db-actions { position: relative; flex: none; }
+.db-actions summary { list-style: none; cursor: pointer; width: 25px; height: 25px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--text-faint); }
+.db-actions summary::-webkit-details-marker { display: none; }
+.db-actions summary:hover, .db-actions[open] summary { background: var(--accent-soft); color: var(--accent); }
+.db-actions__menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 30;
+    min-width: 150px;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    box-shadow: var(--card-shadow);
+}
+.db-actions__menu a { display: block; padding: 7px 9px; border-radius: 6px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.db-actions__menu a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
+.db-actions__menu a.danger-link { color: var(--danger); }

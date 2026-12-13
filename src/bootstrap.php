@@ -139,6 +139,8 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/objects/{type}/{name}/edit', [$objectEditorController, 'form']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
+    $router->get('/databases/{catalog}/copy', [$databaseAdminController, 'copyForm']);
+    $router->post('/databases/{catalog}/copy', [$databaseAdminController, 'copy']);
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
     $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);
     $router->get('/databases/{catalog}/export.sql', [$backupController, 'database']);

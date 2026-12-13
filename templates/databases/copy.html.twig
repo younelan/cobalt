@@ -1,0 +1,42 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Copy database') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Copy database') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Copy database') }}</h1>
+            <p class="muted">{{ table_count }} {{ t('tables') }} · <span class="mono">{{ catalog }}</span></p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+
+    <form method="post" action="{{ copy_url }}" class="panel" style="max-width:620px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <div class="field">
+            <label for="copy-name">{{ t('New database name') }}</label>
+            <input class="input" id="copy-name" name="name" value="{{ name }}" pattern="[A-Za-z0-9_]{1,63}" required>
+            <span class="hint">{{ t('Letters, digits and underscores only.') }}</span>
+        </div>
+        <label class="checkline">
+            <input class="checkbox" type="checkbox" name="include_data" value="1" checked>
+            {{ t('Include data') }}
+        </label>
+        <p class="alert">{{ t('The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.') }}</p>
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Copy database') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

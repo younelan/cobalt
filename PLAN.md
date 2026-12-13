@@ -390,6 +390,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Database actions and copy. Each database row has a ⋯ menu for Copy database,
+  Export SQL and Delete (with the existing confirmation). Copy creates a new database and uses the
+  bulk copy engine to carry tables, indexes, data, resolvable FKs and triggers; failures drop the
+  partial target. MySQL and PostgreSQL paths are supported. 157 unit + 126 integration tests.
 - 2026-12-13 — SQL restore. Database-level `.sql` uploads are parsed into statements, previewed
   with destructive-statement counts, confirmed, and applied sequentially with per-statement error
   reporting. The parser handles quoted strings/comments, MySQL DELIMITER and PostgreSQL dollar

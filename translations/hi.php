@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'इंडेक्स हमेशा कॉपी होते हैं।',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'इंडेक्स हमेशा कॉपी होते हैं; फ़ॉरेन की और ट्रिगर वैकल्पिक हैं।',
   'Indexes are always copied; foreign keys are optional.' => 'इंडेक्स हमेशा कॉपी होते हैं; फ़ॉरेन की वैकल्पिक हैं।',
+  'Copy database' => 'डेटाबेस कॉपी करें',
+  'New database name' => 'नया डेटाबेस नाम',
+  'Letters, digits and underscores only.' => 'केवल अक्षर, अंक और अंडरस्कोर।',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'स्रोत डेटाबेस नहीं बदलता। इंडेक्स कॉपी होते हैं; फ़ॉरेन की और ट्रिगर जहाँ संभव हो कॉपी होते हैं।',
+  'Database copied.' => 'डेटाबेस कॉपी हो गया।',
 );

@@ -694,4 +694,9 @@ return array (
   'Indexes are always copied.' => 'Indexes are always copied.',
   'Indexes are always copied; foreign keys and triggers are optional.' => 'Indexes are always copied; foreign keys and triggers are optional.',
   'Indexes are always copied; foreign keys are optional.' => 'Indexes are always copied; foreign keys are optional.',
+  'Copy database' => 'Copy database',
+  'New database name' => 'New database name',
+  'Letters, digits and underscores only.' => 'Letters, digits and underscores only.',
+  'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.' => 'The source database is not changed. Indexes are copied; foreign keys and triggers are copied where possible.',
+  'Database copied.' => 'Database copied.',
 );

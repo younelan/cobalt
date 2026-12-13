@@ -1046,6 +1046,41 @@ final class BrowseTest extends TestCase
         }
     }
 
+    public function testDatabaseTreeActionsAndCopyDatabase(): void
+    {
+        $tree = $this->app()->handle(Request::create('GET', '/databases'));
+        self::assertSame(200, $tree->status());
+        self::assertStringContainsString('db-actions', $tree->body());
+        self::assertStringContainsString('/copy', $tree->body());
+        self::assertStringContainsString('/export.sql', $tree->body());
+        self::assertStringContainsString('/drop', $tree->body());
+
+        $target = 'cobalt_db_copy_' . bin2hex(random_bytes(4));
+        $copy = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/copy',
+            ['_token' => 'tok', 'name' => $target, 'include_data' => '1'],
+        ));
+        self::assertSame(302, $copy->status());
+
+        try {
+            $targetPdo = new PDO(
+                sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $this->host(), $this->port(), $target),
+                $this->user(),
+                $this->password(),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+            self::assertSame('3', (string) $targetPdo->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+            self::assertSame('3', (string) $targetPdo->query('SELECT COUNT(*) FROM orders')->fetchColumn());
+            self::assertSame('1', (string) $targetPdo->query(
+                "SELECT COUNT(*) FROM information_schema.table_constraints
+                 WHERE constraint_schema = '" . $target . "' AND table_name = 'orders' AND constraint_type = 'FOREIGN KEY'",
+            )->fetchColumn());
+        } finally {
+            $this->pdo->exec('DROP DATABASE IF EXISTS `' . $target . '`');
+        }
+    }
+
     public function testBulkTableDropAndCopy(): void
     {
         $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');
