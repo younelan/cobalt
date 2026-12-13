@@ -32,9 +32,9 @@ final class CsrfTest extends TestCase
 
         try {
             $middleware(Request::create('POST', '/'), static fn (): Response => Response::html('ok'));
-            self::fail('Expected a 419');
+            self::fail('Expected a 403');
         } catch (HttpException $e) {
-            self::assertSame(419, $e->status);
+            self::assertSame(403, $e->status);
         }
     }
 
@@ -66,9 +66,9 @@ final class CsrfTest extends TestCase
 
         try {
             $middleware(Request::create('POST', '/', ['_token' => str_repeat('a', 64)]), static fn (): Response => Response::html('ok'));
-            self::fail('Expected a 419');
+            self::fail('Expected a 403');
         } catch (HttpException $e) {
-            self::assertSame(419, $e->status);
+            self::assertSame(403, $e->status);
         }
     }
 }

@@ -16,55 +16,55 @@ final class AppTest extends TestCase
         $_COOKIE = [];
     }
 
-    public function testHomeRendersThroughTwig(): void
+    public function testUnauthenticatedRequestRedirectsToLogin(): void
     {
-        $response = $this->app('GET', '/')->handle(Request::create('GET', '/'));
+        $response = $this->app()->handle(Request::create('GET', '/'));
+
+        self::assertSame(302, $response->status());
+        self::assertSame('/index.php/login', $response->headers()['Location']);
+    }
+
+    public function testLoginPageRendersThroughTwig(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/login'));
 
         self::assertSame(200, $response->status());
         self::assertStringContainsString('<!doctype html>', $response->body());
-        self::assertStringContainsString('CSRF round-trip', $response->body());
+        self::assertStringContainsString('name="host"', $response->body());
+        self::assertStringContainsString('name="_token"', $response->body());
         self::assertStringContainsString('assets/app.css', $response->body());
     }
 
-    public function testUnknownRouteRenders404Page(): void
+    public function testSubdirectoryMountRedirectsUnderPrefix(): void
     {
-        $response = $this->app('GET', '/nope')->handle(Request::create('GET', '/nope'));
+        $response = $this->app('/cobalt')->handle(Request::create('GET', '/cobalt/', [], '/cobalt'));
+
+        self::assertSame(302, $response->status());
+        self::assertSame('/cobalt/index.php/login', $response->headers()['Location']);
+    }
+
+    public function testUnknownRouteForAuthenticatedUserRenders404(): void
+    {
+        $this->authenticate();
+
+        $response = $this->app()->handle(Request::create('GET', '/nope'));
 
         self::assertSame(404, $response->status());
         self::assertStringContainsString('404', $response->body());
         self::assertStringContainsString('Page not found', $response->body());
     }
 
-    public function testPostWithoutTokenRenders419(): void
+    public function testPostWithoutTokenIsRejected(): void
     {
-        $response = $this->app('POST', '/')->handle(Request::create('POST', '/'));
+        $response = $this->app()->handle(Request::create('POST', '/login'));
 
-        self::assertSame(419, $response->status());
+        self::assertSame(403, $response->status());
         self::assertStringContainsString('CSRF', $response->body());
-    }
-
-    public function testPostWithTokenIsAccepted(): void
-    {
-        $_SESSION = ['_csrf' => 'test-token'];
-        $response = $this->app('POST', '/')->handle(Request::create('POST', '/', ['_token' => 'test-token']));
-
-        self::assertSame(200, $response->status());
-        self::assertStringContainsString('Token accepted', $response->body());
-    }
-
-    public function testAppMountedUnderSubdirectory(): void
-    {
-        $request = Request::create('GET', '/cobalt/', [], '/cobalt');
-        $response = $this->app('GET', '/cobalt/', '/cobalt')->handle($request);
-
-        self::assertSame(200, $response->status());
-        self::assertStringContainsString('data-base="/cobalt"', $response->body());
-        self::assertStringContainsString('href="/cobalt/index.php"', $response->body());
     }
 
     public function testNoThemeAttributeWithoutACookie(): void
     {
-        $response = $this->app('GET', '/')->handle(Request::create('GET', '/'));
+        $response = $this->app()->handle(Request::create('GET', '/login'));
 
         self::assertStringNotContainsString('data-theme', $response->body());
         self::assertStringContainsString('?theme=light', $response->body());
@@ -74,13 +74,13 @@ final class AppTest extends TestCase
     {
         $_COOKIE['cobalt_theme'] = 'light';
 
-        $response = $this->app('GET', '/')->handle(Request::create('GET', '/'));
+        $response = $this->app()->handle(Request::create('GET', '/login'));
 
         self::assertStringContainsString('data-theme="light"', $response->body());
         self::assertStringContainsString('?theme=dark', $response->body());
     }
 
-    private function app(string $method, string $uri, ?string $basePath = ''): App
+    private function app(string $basePath = ''): App
     {
         /** @var array<string, mixed> $config */
         $config = require dirname(__DIR__, 2) . '/config/config.php';
@@ -89,6 +89,16 @@ final class AppTest extends TestCase
         /** @var callable(Request, array<string, mixed>): App $factory */
         $factory = require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
-        return $factory(Request::create($method, $uri, [], $basePath), $config);
+        return $factory(Request::create('GET', '/', [], $basePath), $config);
+    }
+
+    private function authenticate(): void
+    {
+        $_SESSION['cobalt_credentials'] = [
+            'host' => 'localhost',
+            'port' => 3306,
+            'username' => 'root',
+            'password' => '',
+        ];
     }
 }

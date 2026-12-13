@@ -162,6 +162,39 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 .standalone { max-width: 46rem; margin: 0 auto; padding: 56px 20px; }
 
+/* ---- Login ------------------------------------------------------------ */
+
+.login { min-height: 100vh; display: flex; flex-direction: column; }
+
+.login__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.login__body { flex: 1; display: flex; overflow: auto; padding: 24px; }
+.login__card { width: min(400px, 100%); margin: auto; }
+.login__card h1 { margin-bottom: 4px; }
+.login__card p { font-size: 13px; }
+
+.server-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12.5px;
+}
+.server-host { color: var(--text); word-break: break-all; }
+
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.btn--block { width: 100%; }
+
 /* ---- Type ------------------------------------------------------------ */
 
 h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }

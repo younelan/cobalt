@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M1 — login + database list
-**Next:** M2 — metadata model + MySQL introspection
+**Now:** M2 — metadata model + MySQL introspection
+**Next:** M3 — browse (database → tables → rows)
 **Review gate:** each milestone stops for your review. The next one starts only on your go.
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
 wrong — stop and reconsider rather than push on.
@@ -45,8 +45,9 @@ phpMyAdmin's cookie auth does.
 
 | Feature | Status | Milestone |
 |---|---|---|
-| Log in with DB credentials | todo | M1 |
-| List databases and tables | todo | M1 |
+| Log in with DB credentials | done | M1 |
+| List databases (name, table count, size) | done | M1 |
+| List tables inside a database | todo | M3 |
 | View table structure (columns, indexes, FKs) | todo | M3 |
 | Browse rows (page, sort, filter) | todo | M3 |
 | Insert / edit / delete row | todo | M4 |
@@ -88,14 +89,16 @@ styled instead of being restyled later. Grid polish stays with M3.
 - Verify: 31 tests green; both deployment shapes serve the stylesheet; shell markup renders
 
 ## M1 — Login + database list
-- [ ] `config/config.php`: `auth_mode: direct`, no secrets
-- [ ] Login form: host / user / password → PDO connect → credentials in session
-- [ ] `session_regenerate_id` on login; logout clears the session
-- [ ] CSRF enforced on every non-GET route
-- [ ] Connection errors surfaced readably: auth failed, host unreachable, no privileges
-- [ ] Database list for the connected server
-- Verify: log in against the fixture MySQL, see databases, reload stays connected, logout returns
-  to login, wrong password shows a clear error
+- [x] `config/config.php`: `auth_mode: direct`, no secrets
+- [x] Login form: host / user / password → PDO connect → credentials in session
+- [x] `session_regenerate_id` on login; logout clears the session
+- [x] CSRF enforced on every non-GET route
+- [x] Connection errors mapped by driver code: 1045/1698 access denied, 2002/2003 unreachable,
+      1130 host not allowed; unknown codes fall back to a generic message
+- [x] Database list with table count and on-disk size from `information_schema`
+- [x] A dead session (server gone, password rotated) drops the credentials and explains on login
+- Verify: log in against the local MySQL, see 45 databases, reload stays connected, logout returns
+  to login, wrong password shows "Access denied"
 
 ## M2 — Metadata model + MySQL introspection
 The model every screen is generated from. ~2–3 sessions.
@@ -165,6 +168,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - `composer test` — unit + golden SQL assertions. No database required.
 - `composer test:db` — integration against a throwaway `cobalt_test_*` database, dropped afterwards.
   Never touches an existing database.
+- The integration target defaults to `127.0.0.1:3306` as `root` with no password, overridable with
+  `COBALT_TEST_HOST/PORT/USER/PASSWORD`. Those variables are for tests only; the application reads
+  no environment configuration (D8). Tests skip when no server answers.
 - SQL/DDL is test-first: the expected statement is written down before the emitter.
 - Introspection is integration-tested: apply `tests/fixtures/schema.sql`, introspect, compare to
   the expected model.
@@ -194,6 +200,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   rendered with `data-theme`, and without a cookie it follows `prefers-color-scheme`. No JavaScript,
   no flash of the wrong theme. Plain CSS palettes rather than `light-dark()` so older browsers still
   get a working page.
+- **D15** CSRF failures answer 403, not the Laravel-style 419: Apache turns an unknown status code
+  into a 500, and 403 Forbidden is accurate anyway.
+- **D16** Directory protection is a `Require all denied` .htaccess inside each non-public directory,
+  never a `RedirectMatch` in the root. A substring rule for `/data` silently ate `/databases`.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -220,3 +230,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — light/dark toggle: cookie-backed redirect, OS preference as the default, toggle in
   the topbar. 31 tests green. Verified over HTTP: `?theme=light` → 302 + `Set-Cookie`
   (`Path=/cobalt`, one year), page then renders `data-theme="light"`, and the link flips to dark.
+- 2026-12-13 — M1 done. Real login against MySQL 9.7.1 on 127.0.0.1: 302 to `/databases`, 45
+  databases listed with table counts and sizes, logout returns to login, wrong password renders
+  "Access denied". 54 unit tests + 5 integration tests green (`composer test`, `composer test:db`).
+  Two bugs found only by testing through Apache: the old `RedirectMatch 404 /data` matched
+  `/databases` and 404'd the route before PHP ran, and status 419 became a 500. Both fixed —
+  per-directory deny files and 403 respectively.

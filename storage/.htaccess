@@ -1,0 +1,2 @@
+# Not served over HTTP. The document root should be public/.
+Require all denied

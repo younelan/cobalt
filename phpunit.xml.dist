@@ -3,8 +3,12 @@
          colors="true"
          cacheDirectory="storage/cache/phpunit">
     <testsuites>
-        <testsuite name="cobalt">
+        <testsuite name="unit">
             <directory>tests</directory>
+            <exclude>tests/Integration</exclude>
+        </testsuite>
+        <testsuite name="db">
+            <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
 </phpunit>

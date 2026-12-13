@@ -36,7 +36,9 @@ final class CsrfMiddleware
             $sent = $request->post[self::FIELD] ?? $request->server[self::HEADER] ?? '';
 
             if (!is_string($sent) || !hash_equals($this->token(), $sent)) {
-                throw new HttpException(419, 'CSRF token mismatch');
+                // 403 rather than the Laravel-style 419: Apache turns unknown status
+                // codes into a 500, and 403 is the accurate standard code anyway.
+                throw new HttpException(403, 'CSRF token mismatch');
             }
         }
 

@@ -28,7 +28,8 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit --testsuite unit",
+        "test:db": "phpunit --testsuite db"
     },
     "config": {
         "sort-packages": true

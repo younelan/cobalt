@@ -5,7 +5,11 @@ declare(strict_types=1);
 defined('COBALT') || exit;
 
 use Cobalt\App;
+use Cobalt\Http\Auth;
+use Cobalt\Http\Controller\AuthController;
+use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\HttpException;
+use Cobalt\Http\Middleware\AuthMiddleware;
 use Cobalt\Http\Middleware\CsrfMiddleware;
 use Cobalt\Http\Middleware\SessionMiddleware;
 use Cobalt\Http\Middleware\ThemeMiddleware;
@@ -60,13 +64,16 @@ return static function (Request $request, array $config): App {
 
     $view = new View($twig);
 
+    $auth = new Auth();
+    $authController = new AuthController($auth, $view);
+    $databaseController = new DatabaseController($auth, $view);
+
     $router = new Router();
-    $router->get('/', static function (Request $r) use ($view): Response {
-        return Response::html($view->render('home.html.twig', ['submitted' => false]));
-    });
-    $router->post('/', static function (Request $r) use ($view): Response {
-        return Response::html($view->render('home.html.twig', ['submitted' => true]));
-    });
+    $router->get('/', static fn (Request $r): Response => Response::redirect($r->url('/databases')));
+    $router->get('/login', [$authController, 'show']);
+    $router->post('/login', [$authController, 'login']);
+    $router->post('/logout', [$authController, 'logout']);
+    $router->get('/databases', [$databaseController, 'index']);
 
     $errorHandler = static function (\Throwable $e) use ($view, $config): Response {
         $status = $e instanceof HttpException ? $e->status : 500;
@@ -90,7 +97,7 @@ return static function (Request $request, array $config): App {
 
     return new App(
         $router,
-        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $theme, $csrf],
+        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $theme, $csrf, new AuthMiddleware($auth)],
         $errorHandler,
     );
 };

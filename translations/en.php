@@ -5,24 +5,35 @@ declare(strict_types=1);
 defined('COBALT') || exit;
 
 return [
-    'Home' => 'Home',
+    // Shell
+    'Toggle theme' => 'Toggle theme',
     'Page not found' => 'Page not found',
     'Server error' => 'Server error',
-    'Back to home' => 'Back to home',
-    'M0 is in place' => 'M0 is in place',
-    'Routing, rendering and CSRF are wired. Next: connect to a database (M1).' => 'Routing, rendering and CSRF are wired. Next: connect to a database (M1).',
-    'Check CSRF' => 'Check CSRF',
-    'Token accepted' => 'Token accepted',
-    'Connection' => 'Connection',
-    'Not connected' => 'Not connected',
-    'Bootstrap milestone. Nothing is connected yet.' => 'Bootstrap milestone. Nothing is connected yet.',
-    'Runtime' => 'Runtime',
-    'Base path' => 'Base path',
-    'URL scheme' => 'URL scheme',
-    'Assets' => 'Assets',
-    'CSRF round-trip' => 'CSRF round-trip',
-    'Submitting proves the session and token middleware are wired.' => 'Submitting proves the session and token middleware are wired.',
-    'Submit with token' => 'Submit with token',
     'Details' => 'Details',
-    'Toggle theme' => 'Toggle theme',
+    'Back to home' => 'Back to home',
+
+    // Login
+    'Sign in' => 'Sign in',
+    'Connect to a server' => 'Connect to a server',
+    'Use the database credentials. They are kept in this session and never stored.' => 'Use the database credentials. They are kept in this session and never stored.',
+    'Host' => 'Host',
+    'Username' => 'Username',
+    'Password' => 'Password',
+    'Connect' => 'Connect',
+    'Host and username are required.' => 'Host and username are required.',
+    'Access denied. Check the user name and password.' => 'Access denied. Check the user name and password.',
+    'Cannot reach the server. Check the host and port.' => 'Cannot reach the server. Check the host and port.',
+    'This host is not allowed to connect.' => 'This host is not allowed to connect.',
+    'Connection failed.' => 'Connection failed.',
+
+    // Databases
+    'Databases' => 'Databases',
+    'database' => 'database',
+    'databases' => 'databases',
+    'Server' => 'Server',
+    'Disconnect' => 'Disconnect',
+    'Name' => 'Name',
+    'Tables' => 'Tables',
+    'Size' => 'Size',
+    'No databases visible to this user.' => 'No databases visible to this user.',
 ];

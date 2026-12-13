@@ -1,9 +1,10 @@
-RedirectMatch 404 /data
-RedirectMatch 404 /config
-RedirectMatch 404 /classes
-RedirectMatch 404 /templates
-RedirectMatch 404 /vendor
+# Preferred deployment: the document root is public/ (see README).
+#
+# These rules only matter when the repository root itself is the document root,
+# e.g. http://localhost/cobalt/. Substring matches are deliberate but must not
+# swallow application routes, so directory protection lives in a .htaccess
+# inside each directory ("Require all denied") instead of RedirectMatch rules
+# here. A pattern such as /data would otherwise match /databases.
 RedirectMatch 404 /\.git
-RedirectMatch 404 /composer.*
+RedirectMatch 404 /composer\.
 RedirectMatch 404 /\.gitmodules
-
