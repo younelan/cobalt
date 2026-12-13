@@ -582,3 +582,16 @@ pre {
 .actions-cell { white-space: nowrap; text-align: right; }
 .actions-cell > * { margin-left: 10px; }
 .link-form { display: inline; }
+
+/* ---- SQL console ------------------------------------------------------ */
+
+.sql-editor { font-family: var(--mono); min-height: 170px; }
+.sql-preview {
+    display: inline-block;
+    max-width: 520px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    color: var(--text-muted);
+}

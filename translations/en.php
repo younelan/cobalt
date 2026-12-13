@@ -197,4 +197,20 @@ return [
     'Column name must be 1-64 letters, digits or underscores.' => 'Column name must be 1-64 letters, digits or underscores.',
     'Index name must be 1-64 letters, digits or underscores.' => 'Index name must be 1-64 letters, digits or underscores.',
     'Constraint name must be 1-64 letters, digits or underscores.' => 'Constraint name must be 1-64 letters, digits or underscores.',
+
+    // SQL console
+    'SQL console' => 'SQL console',
+    'Runs exactly what you type, with your database credentials.' => 'Runs exactly what you type, with your database credentials.',
+    'Database' => 'Database',
+    'No database selected' => 'No database selected',
+    'Statement' => 'Statement',
+    'Run' => 'Run',
+    'Result' => 'Result',
+    'rows affected' => 'rows affected',
+    'Showing the first 500 rows.' => 'Showing the first 500 rows.',
+    'History' => 'History',
+    'Time' => 'Time',
+    'Duration' => 'Duration',
+    'Use' => 'Use',
+    'Enter a statement.' => 'Enter a statement.',
 ];

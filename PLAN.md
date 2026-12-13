@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M6 — SQL console
-**Next:** M7 — migration apply
+**Now:** M7 — migration apply (last v1 milestone)
+**Next:** After v1 (M8 Postgres, M9 accounts, M10 extras)
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -53,7 +53,7 @@ phpMyAdmin's cookie auth does.
 | Browse rows (page, sort, filter) | done | M3 |
 | Insert / edit / delete row | done | M4 |
 | Create / alter / drop table, column, index | done | M5 |
-| Run arbitrary SQL | todo | M6 |
+| Run arbitrary SQL | done | M6 |
 | Compare two schemas (ported) | done | M2.5 |
 | Generate migration SQL from a diff | done | M2.5 |
 | Apply a migration to a target with preview | todo | M7 |
@@ -148,8 +148,11 @@ The model every screen is generated from. ~2–3 sessions.
   and re-introspected the result each time — plus the HTTP preview → apply round trip
 
 ## M6 — SQL console
-- [ ] Run arbitrary SQL, render results, timing, affected rows
-- [ ] Query history in session
+- [x] Run arbitrary SQL, render results, timing, affected rows (500-row display cap)
+- [x] Query history in session, with a "Use" link that pre-fills without re-running
+- [x] Optional database selector (`USE db`) so unqualified statements work
+- Verify: ran a real SELECT against `information_schema`, saw 2 rows in 0.7 ms, an error statement
+  reported SQLSTATE, and history kept both
 
 ## M2.5 — Compare (ported ahead of browse)
 - [x] Parity checklist: picker (replaces the welcome page), `__` grouping as optgroups,
@@ -226,6 +229,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D23** The console runs one statement at a time, exactly as typed, against the selected database
+  or none. Results are capped at 500 displayed rows; history keeps the last 10 statements in the
+  session and pre-fills rather than re-runs them.
 - **D22** DDL never round-trips SQL through the browser. Preview stores generated statements in the
   session under a single-use token (10 minute TTL); apply re-checks catalog and token, then executes
   them. Statements qualify `` `db`.`table` ``. Because MySQL commits DDL immediately, the preview says
@@ -277,6 +283,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M6 done. SQL console: statement textarea with optional database, result grid with
+  timing and affected/row counts, 500-row cap, and session history with pre-fill. Verified against
+  `information_schema` (2 rows, 0.7 ms) and an invalid statement (SQLSTATE shown). 105 unit tests +
+  52 integration tests.
 - 2026-12-13 — M5 done. DDL forms for create table, add/change/drop column, add/drop index and
   add/drop foreign key, all behind a preview screen with a one-time apply token. Verified through the
   app: preview showed the qualified CREATE TABLE, apply created it, structure page listed the new
