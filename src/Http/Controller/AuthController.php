@@ -35,9 +35,12 @@ final class AuthController
 
     public function show(Request $request): Response
     {
+        $stored = $_COOKIE['cobalt_login_driver'] ?? null;
+
         return Response::html($this->view->render('login.html.twig', [
             'error' => $this->errorFromQuery($request),
             'account_mode' => $this->auth->accountMode(),
+            'driver' => is_string($stored) && in_array($stored, ['mysql', 'pgsql'], true) ? $stored : 'mysql',
         ]));
     }
 
@@ -61,18 +64,23 @@ final class AuthController
         $credentials = Credentials::fromInput($request->post);
 
         if ($credentials === null) {
-            return $this->failed('Host and username are required.', $request->post);
+            return $this->failed('Host and username are required.', $request->post, null, $request);
         }
 
         try {
             ServerConnection::open($credentials);
         } catch (ConnectionFailed $failed) {
-            return $this->failed($failed->messageKey(), $request->post);
+            return $this->failed($failed->messageKey(), $request->post, $credentials, $request);
         }
 
         $this->auth->login($credentials);
 
-        return Response::redirect($request->url('/'));
+        return Response::redirect($request->url('/'))->withCookie(
+            'cobalt_login_driver',
+            $credentials->driver,
+            time() + 60 * 60 * 24 * 365,
+            $request->basePath === '' ? '/' : $request->basePath,
+        );
     }
 
     public function logout(Request $request): Response
@@ -92,13 +100,28 @@ final class AuthController
     /**
      * @param array<string, mixed> $input
      */
-    private function failed(string $messageKey, array $input): Response
+    private function failed(string $messageKey, array $input, ?Credentials $credentials, Request $request): Response
     {
+        $driver = (string) ($input['driver'] ?? 'mysql');
+        $driver = in_array($driver, ['mysql', 'pgsql'], true) ? $driver : 'mysql';
+        $label = $credentials?->driver === 'pgsql' ? 'PostgreSQL' : 'MySQL';
+        $attempt = $credentials !== null
+            ? sprintf('%s at %s:%d', $label, $credentials->host, $credentials->port)
+            : null;
+
         return Response::html($this->view->render('login.html.twig', [
             'error' => $messageKey,
             'host' => (string) ($input['host'] ?? ''),
             'username' => (string) ($input['username'] ?? ''),
+            'database' => (string) ($input['database'] ?? ''),
+            'driver' => $driver,
+            'attempt' => $attempt,
             'account_mode' => false,
-        ]), 422);
+        ]), 422)->withCookie(
+            'cobalt_login_driver',
+            $driver,
+            time() + 60 * 60 * 24 * 365,
+            $request->basePath === '' ? '/' : $request->basePath,
+        );
     }
 }

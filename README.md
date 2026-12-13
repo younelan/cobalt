@@ -16,7 +16,7 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **SQL console** with timings and session history.
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved
-  connections and encrypted passwords.
+  connections and encrypted passwords. The login form remembers the engine you used last.
 - **Nine interface languages** — English, French, Spanish, German, Portuguese, Arabic, Japanese,
   Hindi and Chinese — switched from the header and remembered in a cookie. Missing strings fall
   back to English.

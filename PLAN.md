@@ -272,6 +272,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D30** The login form remembers only the engine, in a one-year `cobalt_login_driver` cookie —
+  never the host, user or password. Failed attempts echo the engine, host, user, database and the
+  exact host:port tried, because "cannot reach" is otherwise hard to act on.
 - **D29** Messages are keyed by their English source string; missing keys fall back to English, so a
   partial dictionary degrades gracefully. The locale lives in a `cobalt_locale` cookie and is
   switched with a plain link (`?lang=xx`) plus a redirect — no JavaScript, like the theme toggle.
@@ -347,6 +350,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Login fixes. A PostgreSQL host without an explicit port defaulted to MySQL's
+  3306 (the driver was read after the port), so "localhost" produced "Cannot reach the server";
+  the default now follows the engine (5432/3306). Failures re-render with engine, host, user and
+  database intact and state the exact host:port tried; the engine is remembered in a
+  `cobalt_login_driver` cookie for the next visit (nothing else is stored). Verified over Apache:
+  `localhost` → 302, failed attempt → 422 with "Attempted: PostgreSQL at 127.0.0.1:59999".
+  133 unit + 78 integration tests.
 - 2026-12-13 — Translations restored. Recovered the eight non-English dictionaries from the
   pre-rewrite `init.php` (en, fr, es, de, pt, ar, ja, hi, zh; 83 keys each, 59 for ja/hi/zh),
   generated `translations/*.php`, and added a cookie-based locale switcher (`?lang=fr`) in the

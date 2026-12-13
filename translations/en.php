@@ -297,4 +297,8 @@ return array (
   'The first row names the columns. Unknown columns are rejected.' => 'The first row names the columns. Unknown columns are rejected.',
   'Import' => 'Import',
   'Back to the table' => 'Back to the table',
+  'Attempted' => 'Attempted',
+  'Host may include a port, e.g. 127.0.0.1:5432.' => 'Host may include a port, e.g. 127.0.0.1:5432.',
+  'PostgreSQL: blank database connects to postgres. MySQL can browse all databases.' => 'PostgreSQL: blank database connects to postgres. MySQL can browse all databases.',
+  'Host and optional port, e.g. localhost:3306 for MySQL or localhost:5432 for PostgreSQL.' => 'Host and optional port, e.g. localhost:3306 for MySQL or localhost:5432 for PostgreSQL.',
 );

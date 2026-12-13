@@ -37,15 +37,14 @@ final class Credentials
             return null;
         }
 
-        $port = self::DEFAULT_PORT;
+        $driver = (string) ($input['driver'] ?? 'mysql');
+        $driver = in_array($driver, ['mysql', 'pgsql'], true) ? $driver : 'mysql';
+        $port = $driver === 'pgsql' ? 5432 : self::DEFAULT_PORT;
 
         if (preg_match('/^(.+):(\d{1,5})$/', $host, $matches) === 1) {
             $host = $matches[1];
             $port = (int) $matches[2];
         }
-
-        $driver = (string) ($input['driver'] ?? 'mysql');
-        $driver = in_array($driver, ['mysql', 'pgsql'], true) ? $driver : 'mysql';
         $database = trim((string) ($input['database'] ?? ''));
 
         return new self(
