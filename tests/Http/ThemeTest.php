@@ -16,12 +16,12 @@ final class ThemeTest extends TestCase
         $_COOKIE = [];
     }
 
-    public function testNoCookieLeavesThemeUnset(): void
+    public function testNoCookieDefaultsToDark(): void
     {
         $middleware = new ThemeMiddleware();
         $middleware(Request::create('GET', '/'), static fn (): Response => Response::html('ok'));
 
-        self::assertNull($middleware->current());
+        self::assertSame('dark', $middleware->current());
     }
 
     public function testStoredCookieIsUsed(): void
@@ -68,6 +68,6 @@ final class ThemeTest extends TestCase
         $response = $middleware($request, static fn (): Response => Response::html('rendered'));
 
         self::assertSame(200, $response->status());
-        self::assertNull($middleware->current());
+        self::assertSame('dark', $middleware->current());
     }
 }

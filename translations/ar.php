@@ -1027,4 +1027,12 @@ return array (
   'Choose at least one kind of difference.' => 'اختر نوع اختلاف واحدًا على الأقل.',
   'The selected tables have no differences of the chosen types.' => 'لا تحتوي الجداول المحددة على اختلافات من الأنواع المختارة.',
   '({count})' => '({count})',
+  'Built for careful work' => 'مصمم للعمل الدقيق',
+  'Show password' => 'إظهار كلمة المرور',
+  'Hide password' => 'إخفاء كلمة المرور',
+  'Manage your databases from one workspace.' => 'أدر قواعد بياناتك من مساحة عمل واحدة.',
+  'Supported engines' => 'المحركات المدعومة',
+  'Compare databases and apply reviewed changes' => 'قارن قواعد البيانات وطبّق التغييرات المراجعة',
+  'SQL console and data transfer' => 'وحدة SQL ونقل البيانات',
+  'Users, roles and permissions' => 'المستخدمون والأدوار والصلاحيات',
 );

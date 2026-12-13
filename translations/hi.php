@@ -1027,4 +1027,12 @@ return array (
   'Choose at least one kind of difference.' => 'कम से कम एक प्रकार का अंतर चुनें।',
   'The selected tables have no differences of the chosen types.' => 'चयनित तालिकाओं में चुने गए प्रकार के कोई अंतर नहीं हैं।',
   '({count})' => '({count})',
+  'Built for careful work' => 'सावधानी से काम करने के लिए बनाया गया',
+  'Show password' => 'पासवर्ड दिखाएँ',
+  'Hide password' => 'पासवर्ड छिपाएँ',
+  'Manage your databases from one workspace.' => 'अपने डेटाबेस को एक ही कार्यक्षेत्र से प्रबंधित करें।',
+  'Supported engines' => 'समर्थित इंजन',
+  'Compare databases and apply reviewed changes' => 'डेटाबेस की तुलना करें और समीक्षित बदलाव लागू करें',
+  'SQL console and data transfer' => 'SQL कंसोल और डेटा स्थानांतरण',
+  'Users, roles and permissions' => 'उपयोगकर्ता, भूमिकाएँ और अनुमतियाँ',
 );

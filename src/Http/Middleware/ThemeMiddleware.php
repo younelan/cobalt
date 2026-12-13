@@ -8,8 +8,8 @@ use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 
 /**
- * Remembers an explicit light/dark choice in a cookie. Until one is made, the page follows
- * the operating system preference through CSS (data-theme is simply absent).
+ * Remembers an explicit light/dark choice in a cookie. Dark is the default until the user
+ * chooses otherwise.
  */
 final class ThemeMiddleware
 {
@@ -27,7 +27,7 @@ final class ThemeMiddleware
         'teal' => 'Teal',
     ];
 
-    private ?string $theme = null;
+    private ?string $theme = 'dark';
 
     private string $palette = 'blue';
 
@@ -52,7 +52,7 @@ final class ThemeMiddleware
     public function __invoke(Request $request, callable $next): Response
     {
         $stored = $_COOKIE[self::COOKIE] ?? null;
-        $this->theme = is_string($stored) && in_array($stored, self::ALLOWED, true) ? $stored : null;
+        $this->theme = is_string($stored) && in_array($stored, self::ALLOWED, true) ? $stored : 'dark';
 
         $storedPalette = $_COOKIE[self::PALETTE_COOKIE] ?? null;
         $this->palette = is_string($storedPalette) && isset(self::PALETTES[$storedPalette]) ? $storedPalette : 'blue';

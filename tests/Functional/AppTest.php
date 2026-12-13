@@ -62,11 +62,11 @@ final class AppTest extends TestCase
         self::assertStringContainsString('CSRF', $response->body());
     }
 
-    public function testNoThemeAttributeWithoutACookie(): void
+    public function testDarkThemeIsTheDefault(): void
     {
         $response = $this->app()->handle(Request::create('GET', '/login'));
 
-        self::assertStringNotContainsString('data-theme', $response->body());
+        self::assertStringContainsString('data-theme="dark"', $response->body());
         self::assertStringContainsString('?theme=light', $response->body());
     }
 

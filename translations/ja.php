@@ -1027,4 +1027,12 @@ return array (
   'Choose at least one kind of difference.' => '少なくとも1種類の差分を選択してください。',
   'The selected tables have no differences of the chosen types.' => '選択したテーブルに、選択した種類の差分はありません。',
   '({count})' => '({count})',
+  'Built for careful work' => '慎重な作業のために作られています',
+  'Show password' => 'パスワードを表示',
+  'Hide password' => 'パスワードを隠す',
+  'Manage your databases from one workspace.' => 'データベースをひとつのワークスペースで管理。',
+  'Supported engines' => '対応エンジン',
+  'Compare databases and apply reviewed changes' => 'データベースを比較し、確認済みの変更を適用',
+  'SQL console and data transfer' => 'SQLコンソールとデータ転送',
+  'Users, roles and permissions' => 'ユーザー、ロール、権限',
 );

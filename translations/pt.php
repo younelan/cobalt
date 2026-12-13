@@ -1027,4 +1027,12 @@ return array (
   'Choose at least one kind of difference.' => 'Escolha pelo menos um tipo de diferença.',
   'The selected tables have no differences of the chosen types.' => 'As tabelas selecionadas não têm diferenças dos tipos escolhidos.',
   '({count})' => '({count})',
+  'Built for careful work' => 'Feito para trabalhar com cuidado',
+  'Show password' => 'Mostrar senha',
+  'Hide password' => 'Ocultar senha',
+  'Manage your databases from one workspace.' => 'Gerencie seus bancos de dados em um único espaço de trabalho.',
+  'Supported engines' => 'Mecanismos compatíveis',
+  'Compare databases and apply reviewed changes' => 'Compare bancos de dados e aplique alterações revisadas',
+  'SQL console and data transfer' => 'Console SQL e transferência de dados',
+  'Users, roles and permissions' => 'Usuários, funções e permissões',
 );

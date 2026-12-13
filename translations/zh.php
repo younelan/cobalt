@@ -1027,4 +1027,12 @@ return array (
   'Choose at least one kind of difference.' => '请至少选择一种差异类型。',
   'The selected tables have no differences of the chosen types.' => '所选表没有所选类型的差异。',
   '({count})' => '({count})',
+  'Built for careful work' => '为谨慎操作而设计',
+  'Show password' => '显示密码',
+  'Hide password' => '隐藏密码',
+  'Manage your databases from one workspace.' => '在一个工作区中管理你的数据库。',
+  'Supported engines' => '支持的引擎',
+  'Compare databases and apply reviewed changes' => '比较数据库并应用已审核的更改',
+  'SQL console and data transfer' => 'SQL 控制台与数据传输',
+  'Users, roles and permissions' => '用户、角色与权限',
 );
