@@ -95,6 +95,12 @@
     }
 
     function addDuplicate(baseName) {
+        ensureBase(baseName);
+
+        if (selectedAliasesFor(baseName).length === 0) {
+            selected.add(baseName);
+        }
+
         const alias = makeAlias(baseName);
         selected.add(alias);
         renderAll();
@@ -140,7 +146,18 @@
             count.className = 'muted';
             count.textContent = (table.columns || []).length + ' ' + __c('columns');
             label.append(checkbox, name, count);
-            li.append(label);
+            const duplicate = document.createElement('button');
+            duplicate.type = 'button';
+            duplicate.className = 'qb-table-duplicate';
+            duplicate.title = __c('Duplicate table');
+            duplicate.setAttribute('aria-label', __c('Duplicate table'));
+            duplicate.textContent = '＋';
+            duplicate.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                addDuplicate(table.name);
+            });
+            li.append(label, duplicate);
             list.append(li);
         });
     }
@@ -210,7 +227,7 @@
                 row.addEventListener('click', () => addField({ table: name, column: column.name, sort: '', show: true, criteria: '' }));
                 row.draggable = true;
                 row.addEventListener('dragstart', (event) => {
-                    event.dataTransfer.effectAllowed = 'copy';
+                    event.dataTransfer.effectAllowed = 'all';
                     event.dataTransfer.setData('application/x-cobalt-field', JSON.stringify({ table: name, column: column.name }));
                 });
                 row.addEventListener('dragover', (event) => {

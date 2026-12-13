@@ -3090,3 +3090,26 @@ html[data-theme='light'] .sidebar {
 .qb-join-card p { margin: 0 0 12px; }
 .qb-join-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .qb-join-types .btn { flex: 1 1 90px; }
+.qb-table-list li { display: flex; align-items: center; gap: 4px; }
+.qb-table-list li .checkline { flex: 1; min-width: 0; width: auto; }
+.qb-table-duplicate {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+}
+.qb-table-duplicate:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+.qb-table-list li .checkline .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qb-table-list li { min-width: 0; max-width: 100%; }
+.qb-table-list li .checkline { width: 0; flex: 1 1 auto; min-width: 0; }
+.qb-table-list li .checkline .mono { min-width: 0; }

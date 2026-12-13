@@ -767,3 +767,8 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   header, panel header and table-header surfaces with palette-tinted `surface` tokens derived from
   the active palette. Kept the sidebar light rather than inverted; added the same treatment for
   OS-light fallback and fixed page-header action buttons wrapping off the right edge.
+- 2026-12-13 — Query builder drag fix. Native HTML5 drag was cancelling because the source used
+  `effectAllowed='copy'` while the join targets requested `dropEffect='link'`; changed the source
+  to allow all effects. The duplicate-table button was also being clipped out of the table list;
+  it is now visible beside each table and adds the base table plus a copy, in addition to the
+  existing card `+` control.
