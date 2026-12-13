@@ -59,6 +59,26 @@ final class ServerConnection
         return $this->driver->ddl();
     }
 
+    private ?Privileges $privileges = null;
+
+    public function privileges(): ?Privileges
+    {
+        if ($this->driver->key() !== 'mysql') {
+            return null;
+        }
+
+        if ($this->privileges === null) {
+            try {
+                $rows = $this->pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_NUM);
+                $this->privileges = Privileges::fromMySqlGrants(array_map(static fn (array $row): string => (string) $row[0], $rows));
+            } catch (PDOException) {
+                return null;
+            }
+        }
+
+        return $this->privileges;
+    }
+
     public function capabilities(): Capabilities
     {
         return $this->driver->capabilities();

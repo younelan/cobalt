@@ -8,7 +8,7 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M10 remainder — privileges view, port old translations
+**Now:** M10 remainder — port old translations; PostgreSQL privileges
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
@@ -201,7 +201,9 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Create / drop database, with confirmation for drop
   - [x] Remove the pre-rewrite app; README rewritten for v1
   - [x] Import CSV (header names the columns, single transaction, row-level error reporting)
-  - [ ] Privileges view and hiding actions the user cannot perform
+  - [x] Privileges: MySQL `SHOW GRANTS` parsed per database/table; the grid hides Insert and
+        row Edit/Delete when the user lacks them (PostgreSQL privileges and structure-page DDL
+        buttons are still pending)
   - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
 
 ## v1 definition
@@ -258,6 +260,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D27** Privileges come from the database, not from cobalt: MySQL grants are parsed from
+  `SHOW GRANTS` and only *hide* UI affordances. Enforcement stays where it belongs — the server
+  still rejects anything the user may not do, so a hidden button is convenience, not security.
 - **D26** Account mode stores data in SQLite under `config/` (outside the docroot) and encrypts
   connection passwords with AES-256-GCM under `config/app_key.php`. Direct mode is untouched and
   remains the default; switching modes is a config change, not a data migration.
@@ -322,6 +327,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M10: privilege awareness for MySQL. `SHOW GRANTS` is parsed into global/database/
+  table rules; the grid hides Insert and Edit/Delete when the user lacks them. Verified with a
+  temporary read-only user: login worked, the grid rendered, and no write affordances appeared.
+  119 unit tests + 67 integration tests. Still pending: PostgreSQL privileges, same gating on the
+  structure page's DDL buttons, old translations.
 - 2026-12-13 — M10: CSV import added. Header row maps to columns, unknown headers rejected, all
   rows in one transaction so a bad row rolls back, 5 MB / 5000 row limits. Verified over Apache:
   a two-row file imported, then the demo database was dropped. 115 unit tests + 67 integration

@@ -29,7 +29,9 @@
             </div>
             <a class="btn btn--ghost btn--sm" href="{{ export_url }}">{{ t('Export CSV') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/import') }}">{{ t('Import CSV') }}</a>
-            <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/new') }}">{{ t('Insert row') }}</a>
+            {% if can_insert %}
+                <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/new') }}">{{ t('Insert row') }}</a>
+            {% endif %}
         </div>
     </div>
 
@@ -81,8 +83,12 @@
                         {% endfor %}
                         {% if has_primary_key and row.key is defined %}
                             <td class="row-actions">
-                                <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key) }}">{{ t('Edit') }}</a>
-                                <a class="danger-link" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key ~ '/delete') }}">{{ t('Delete') }}</a>
+                                {% if can_update %}
+                                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key) }}">{{ t('Edit') }}</a>
+                                {% endif %}
+                                {% if can_delete %}
+                                    <a class="danger-link" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key ~ '/delete') }}">{{ t('Delete') }}</a>
+                                {% endif %}
                             </td>
                         {% endif %}
                     </tr>
