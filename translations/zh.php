@@ -741,4 +741,7 @@ return array (
   'Choose a table to add it. Choose it again to add another copy.' => '选择要添加的表。再次选择该表可添加一份副本。',
   'No tables selected yet.' => '尚未选择任何表。',
   'Remove table' => '移除表',
+  'Move table left' => '将表左移',
+  'Move table right' => '将表右移',
+  'Remove join' => '移除连接',
 );

@@ -741,4 +741,7 @@ return array (
   'Choose a table to add it. Choose it again to add another copy.' => 'اختر جدولًا لإضافته. اختره مرة أخرى لإضافة نسخة أخرى.',
   'No tables selected yet.' => 'لا توجد جداول محددة بعد.',
   'Remove table' => 'إزالة الجدول',
+  'Move table left' => 'نقل الجدول إلى اليسار',
+  'Move table right' => 'نقل الجدول إلى اليمين',
+  'Remove join' => 'إزالة الوصلة',
 );

@@ -13,6 +13,7 @@
     const selected = new Set();
     const fields = [];
     const customJoins = [];
+    const removedAutoJoins = [];
     const list = document.getElementById('qb-table-list');
     const picker = document.getElementById('qb-table-select');
     const cards = document.getElementById('qb-cards');
@@ -81,6 +82,21 @@
         return Array.from(selected).filter((alias) => tableMap[alias]?.tableName === baseName);
     }
 
+    function moveTable(alias, delta) {
+        const order = Array.from(selected);
+        const index = order.indexOf(alias);
+        const target = index + delta;
+
+        if (index < 0 || target < 0 || target >= order.length) {
+            return;
+        }
+
+        [order[index], order[target]] = [order[target], order[index]];
+        selected.clear();
+        order.forEach((name) => selected.add(name));
+        renderAll();
+    }
+
     function removeAlias(alias) {
         selected.delete(alias);
         fields.splice(0, fields.length, ...fields.filter((field) => field.table !== alias));
@@ -89,6 +105,12 @@
             if (customJoins[index].from === alias || customJoins[index].to === alias) {
                 delete joinTypes[customJoins[index].key];
                 customJoins.splice(index, 1);
+            }
+        }
+
+        for (let index = removedAutoJoins.length - 1; index >= 0; index--) {
+            if (removedAutoJoins[index].to === alias) {
+                removedAutoJoins.splice(index, 1);
             }
         }
 
@@ -194,6 +216,7 @@
         empty.hidden = selected.size > 0;
         const positions = {};
         let index = 0;
+        let maxCardHeight = 0;
 
         selected.forEach((name) => {
             const table = tableMap[name];
@@ -219,6 +242,32 @@
                 addDuplicate(table.tableName);
             });
 
+            const left = document.createElement('button');
+            left.type = 'button';
+            left.className = 'qb-card__move';
+            left.title = __c('Move table left');
+            left.setAttribute('aria-label', __c('Move table left'));
+            left.textContent = '‹';
+            left.disabled = index === 0;
+            left.addEventListener('click', (event) => {
+                event.stopPropagation();
+                moveTable(name, -1);
+            });
+
+            const right = document.createElement('button');
+            right.type = 'button';
+            right.className = 'qb-card__move';
+            right.title = __c('Move table right');
+            right.setAttribute('aria-label', __c('Move table right'));
+            right.textContent = '›';
+            right.disabled = index === selected.size - 1;
+            right.addEventListener('click', (event) => {
+                event.stopPropagation();
+                moveTable(name, 1);
+            });
+
+            const controls = [left, right];
+
             if (name !== table.tableName) {
                 const remove = document.createElement('button');
                 remove.type = 'button';
@@ -231,10 +280,10 @@
                     removeAlias(name);
                     renderAll();
                 });
-                head.append(title, remove, duplicate);
-            } else {
-                head.append(title, duplicate);
+                controls.push(remove);
             }
+
+            head.append(title, ...controls, duplicate);
             card.append(head);
 
             (table?.columns || []).forEach((column) => {
@@ -309,11 +358,12 @@
             });
 
             cards.append(card);
+            maxCardHeight = Math.max(maxCardHeight, card.offsetHeight);
             index++;
         });
 
         const canvas = document.getElementById('qb-canvas');
-        canvas.style.height = (selected.size > 0 ? Math.max(220, cards.offsetHeight + 40) : 120) + 'px';
+        canvas.style.height = (selected.size > 0 ? Math.max(220, maxCardHeight + 60) : 120) + 'px';
         drawJoins(positions);
     }
 
@@ -457,6 +507,11 @@
                 }
 
                 const key = name + '|' + fk.name + '|' + target;
+
+                if (removedAutoJoins.some((removed) => removed.key === key)) {
+                    return;
+                }
+
                 joins.push({
                     key: key,
                     from: name,
@@ -582,9 +637,31 @@
                 joinTypes[join.key] = type.value;
                 designRevision++;
             });
-            row.append(label, type);
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'qb-join-remove';
+            remove.title = __c('Remove join');
+            remove.setAttribute('aria-label', __c('Remove join'));
+            remove.textContent = '×';
+            remove.addEventListener('click', () => removeJoin(join));
+            row.append(label, type, remove);
             container.append(row);
         });
+    }
+
+    function removeJoin(join) {
+        if (join.key.startsWith('custom|')) {
+            const index = customJoins.findIndex((custom) => custom.key === join.key);
+            if (index >= 0) {
+                customJoins.splice(index, 1);
+            }
+        } else if (join.key) {
+            const target = tableMap[join.to] ? join.to : '';
+            removedAutoJoins.push({key: join.key, to: target});
+        }
+
+        delete joinTypes[join.key];
+        renderAll();
     }
 
     function renderAll() {
@@ -615,6 +692,9 @@
             body.set('joins[' + index + '][type]', join.type);
             join.columns.forEach((column) => body.append('joins[' + index + '][columns][]', column));
             join.toColumns.forEach((column) => body.append('joins[' + index + '][toColumns][]', column));
+        });
+        [...new Set(removedAutoJoins.map((join) => join.to).filter(Boolean))].forEach((alias) => {
+            body.append('no_auto_joins[]', alias);
         });
         body.set('distinct', document.getElementById('qb-distinct').checked ? '1' : '');
         body.set('match', document.getElementById('qb-match').value);
@@ -789,6 +869,7 @@
         const spec = payload.spec || {};
         selected.clear();
         customJoins.length = 0;
+        removedAutoJoins.length = 0;
         (spec.tables || []).forEach((table) => {
             ensureBase(table);
             selected.add(table);
@@ -850,6 +931,7 @@
             selected: Array.from(selected),
             aliases,
             customJoins: customJoins.map((join) => ({ ...join })),
+            removedAutoJoins: removedAutoJoins.map((join) => ({ ...join })),
             fields: fields.map((field) => ({ ...field })),
             joins: { ...joinTypes },
             match: document.getElementById('qb-match').value,
@@ -895,6 +977,8 @@
         query.fields.forEach((field) => fields.push({ aggregate: '', ...field }));
         customJoins.length = 0;
         (query.customJoins || []).forEach((join) => customJoins.push({ ...join }));
+        removedAutoJoins.length = 0;
+        (query.removedAutoJoins || []).forEach((join) => removedAutoJoins.push({ ...join }));
         Object.keys(joinTypes).forEach((key) => { delete joinTypes[key]; });
         Object.assign(joinTypes, query.joins || {});
         document.getElementById('qb-match').value = query.match || 'all';

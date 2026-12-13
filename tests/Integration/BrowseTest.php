@@ -911,6 +911,24 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('AS `c1`', $selfPayload['sql']);
         self::assertStringContainsString('AS `c2`', $selfPayload['sql']);
 
+        $noAuto = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['orders', 'customers'],
+                'fields' => [
+                    ['table' => 'orders', 'column' => 'order_no', 'show' => '1'],
+                    ['table' => 'customers', 'column' => 'email', 'show' => '1'],
+                ],
+                'no_auto_joins' => ['customers'],
+            ],
+        ));
+        self::assertSame(200, $noAuto->status());
+        $noAutoPayload = json_decode($noAuto->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('CROSS JOIN', $noAutoPayload['sql']);
+        self::assertStringNotContainsString('INNER JOIN', $noAutoPayload['sql']);
+
         $bad = $this->app()->handle(Request::create(
             'POST',
             '/databases/' . $this->database . '/query/run',

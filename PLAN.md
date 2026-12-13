@@ -404,9 +404,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   alias-dot completion. Autocomplete refreshes its schema through `/sql/schema` so newly created
   tables work. Dragging a field onto another field/table opens an INNER/LEFT/RIGHT join dialog with
   target-field selection. Tables are added from a dropdown; selecting the same table again adds an
-  aliased copy, with a selected-table list and remove controls. The SQL tab tracks design revisions,
-  so adding fields or changing the design regenerates SQL even after a prior SQL edit. Ctrl+Space,
-  keyboard navigation and Ctrl/Cmd+Enter are supported. 162 unit + 132 integration tests.
+  aliased copy, with a selected-table list, remove controls and left/right reordering. Joins can be
+  removed (auto-FK joins become CROSS JOINs), and the design canvas grows to the tallest table card.
+  The SQL tab tracks design revisions, so adding fields or changing the design regenerates SQL even
+  after a prior SQL edit. Ctrl+Space, keyboard navigation and Ctrl/Cmd+Enter are supported.
+  162 unit + 132 integration tests.
 - 2026-12-13 — Query builder round-trip and self-joins. The SQL view can now apply a constrained
   single-table or FK-joined SELECT back into Design: fields, aggregates, criteria, sort, limit and
   distinct. Expressions, subqueries, unions, non-FK joins and OFFSET are rejected as SQL-only.

@@ -741,4 +741,7 @@ return array (
   'Choose a table to add it. Choose it again to add another copy.' => 'Elija una tabla para agregarla. Elíjala de nuevo para agregar otra copia.',
   'No tables selected yet.' => 'Aún no hay tablas seleccionadas.',
   'Remove table' => 'Quitar tabla',
+  'Move table left' => 'Mover tabla a la izquierda',
+  'Move table right' => 'Mover tabla a la derecha',
+  'Remove join' => 'Quitar unión',
 );

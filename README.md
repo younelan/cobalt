@@ -32,8 +32,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   SELECTs and can apply the supported SELECT subset back into Design; unsupported SQL stays
   SQL-only. Tables can be duplicated for self-joins. Dragging a field onto another field or table
   opens a join dialog where INNER/LEFT/RIGHT is chosen. Tables are added from a dropdown; choosing
-  the same table again creates an aliased copy. The SQL view has the same keyword highlighting and
-  FROM/JOIN/alias-aware autocomplete as the SQL console.
+  the same table again creates an aliased copy, copies can be removed/reordered, joins can be
+  removed, and the canvas grows to fit tall tables. The SQL view has the same keyword highlighting
+  and FROM/JOIN/alias-aware autocomplete as the SQL console.
 - **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
   columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
   for simple single-table SELECTs, last-query recall, timings and session history. Destructive

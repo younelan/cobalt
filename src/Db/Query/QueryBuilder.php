@@ -142,6 +142,7 @@ final class QueryBuilder
             . "\nFROM " . $this->tableRef($from) . ' AS ' . $this->driver->quote($from);
         $joined = [$from => true];
         $customJoins = $this->customJoins((array) ($spec['joins'] ?? []), $tables);
+        $noAuto = array_map('strval', (array) ($spec['no_auto_joins'] ?? []));
 
         foreach ($names as $name) {
             $join = $this->joinFor($name, $joined);
@@ -149,6 +150,8 @@ final class QueryBuilder
 
             if ($custom !== null) {
                 $sql .= "\n" . $custom['type'] . ' JOIN ' . $this->tableRef($name) . ' AS ' . $this->driver->quote($name) . ' ON ' . $custom['on'];
+            } elseif (in_array($name, $noAuto, true)) {
+                $sql .= "\nCROSS JOIN " . $this->tableRef($name) . ' AS ' . $this->driver->quote($name);
             } elseif ($join !== null) {
                 $sql .= "\nINNER JOIN " . $this->tableRef($name) . ' AS ' . $this->driver->quote($name) . ' ON ' . $join;
             } else {

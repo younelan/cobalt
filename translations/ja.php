@@ -741,4 +741,7 @@ return array (
   'Choose a table to add it. Choose it again to add another copy.' => 'テーブルを選択すると追加されます。もう一度選択すると、コピーが追加されます。',
   'No tables selected yet.' => 'テーブルはまだ選択されていません。',
   'Remove table' => 'テーブルを削除',
+  'Move table left' => 'テーブルを左へ移動',
+  'Move table right' => 'テーブルを右へ移動',
+  'Remove join' => '結合を削除',
 );

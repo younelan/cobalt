@@ -3148,3 +3148,36 @@ html[data-theme='light'] .sidebar {
 }
 .qb-selected-table__remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }
 @media (max-width: 900px) { .qb-table-picker { padding-top: 10px; } }
+.qb-card__move {
+    flex: none;
+    width: 18px;
+    height: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+}
+.qb-card__move:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.qb-card__move:disabled { opacity: .3; cursor: default; }
+.qb-join-remove {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+}
+.qb-join-remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }

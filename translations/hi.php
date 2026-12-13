@@ -741,4 +741,7 @@ return array (
   'Choose a table to add it. Choose it again to add another copy.' => 'जोड़ने के लिए तालिका चुनें। दूसरी प्रतिलिपि जोड़ने के लिए उसे दोबारा चुनें।',
   'No tables selected yet.' => 'अभी कोई तालिका चयनित नहीं है।',
   'Remove table' => 'तालिका हटाएँ',
+  'Move table left' => 'तालिका को बाईं ओर ले जाएँ',
+  'Move table right' => 'तालिका को दाईं ओर ले जाएँ',
+  'Remove join' => 'जॉइन हटाएँ',
 );
