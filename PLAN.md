@@ -779,3 +779,6 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   editor textarea without refreshing the highlighted overlay, so the SQL appeared blank. Setting
   generated SQL now dispatches an editor update event; both build and run paths refresh the
   highlight layer.
+- 2026-12-13 — Query builder join lines now terminate at the actual field rows. Each edge is drawn
+  from the source field's left/right edge to the target field, so vertical field offsets and tall
+  cards produce a visibly sloped field-to-field connection.

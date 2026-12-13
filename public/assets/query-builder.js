@@ -222,6 +222,7 @@
             const table = tableMap[name];
             const card = document.createElement('div');
             card.className = 'qb-card';
+            card.dataset.table = name;
             card.style.left = (index * (cardWidth + 50)) + 'px';
             card.style.top = '20px';
             positions[name] = { x: index * (cardWidth + 50), y: 20 };
@@ -290,6 +291,8 @@
                 const row = document.createElement('button');
                 row.type = 'button';
                 row.className = 'qb-column' + (column.pk ? ' is-pk' : '');
+                row.dataset.table = name;
+                row.dataset.column = column.name;
                 const label = document.createElement('span');
                 label.className = 'mono';
                 label.textContent = column.name;
@@ -367,27 +370,65 @@
         drawJoins(positions);
     }
 
+    function fieldPoint(alias, column) {
+        const card = Array.from(cards.children).find((element) => element.dataset.table === alias);
+        if (!card) {
+            return null;
+        }
+
+        const row = Array.from(card.querySelectorAll('.qb-column')).find((element) => element.dataset.column === column);
+        if (!row) {
+            return null;
+        }
+
+        const canvas = document.getElementById('qb-canvas');
+        const canvasRect = canvas.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const rowRect = row.getBoundingClientRect();
+
+        return {
+            left: cardRect.left - canvasRect.left,
+            right: cardRect.right - canvasRect.left,
+            y: rowRect.top - canvasRect.top + rowRect.height / 2,
+        };
+    }
+
     function drawJoins(positions) {
         edges.innerHTML = '';
         const joins = computeJoins();
-        edges.setAttribute('width', String(Math.max(600, selected.size * (cardWidth + 50) + 200)));
-        edges.setAttribute('height', '240');
+        const canvas = document.getElementById('qb-canvas');
+        edges.setAttribute('width', String(Math.max(600, canvas.scrollWidth)));
+        edges.setAttribute('height', String(Math.max(240, canvas.scrollHeight)));
 
         joins.forEach((join) => {
             if (!positions[join.from] || !positions[join.to]) {
                 return;
             }
 
-            const from = positions[join.from];
-            const to = positions[join.to];
-            const x1 = from.x + cardWidth;
-            const y1 = from.y + 40;
-            const x2 = to.x;
-            const y2 = to.y + 40;
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + 70) + ' ' + y1 + ', ' + (x2 - 70) + ' ' + y2 + ', ' + x2 + ' ' + y2);
-            path.setAttribute('class', 'qb-edge');
-            edges.append(path);
+            join.columns.forEach((column, index) => {
+                const targetColumn = join.toColumns[index];
+                if (!targetColumn) {
+                    return;
+                }
+
+                const source = fieldPoint(join.from, column);
+                const target = fieldPoint(join.to, targetColumn);
+                if (!source || !target) {
+                    return;
+                }
+
+                const rightward = positions[join.to].x > positions[join.from].x;
+                const x1 = rightward ? source.right : source.left;
+                const x2 = rightward ? target.left : target.right;
+                const y1 = source.y;
+                const y2 = target.y;
+                const bend = Math.max(36, Math.abs(x2 - x1) / 2);
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (rightward ? x1 + bend : x1 - bend) + ' ' + y1 + ', ' + (rightward ? x2 - bend : x2 + bend) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+                path.setAttribute('class', 'qb-edge');
+                edges.append(path);
+            });
         });
     }
 
