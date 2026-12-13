@@ -889,6 +889,59 @@ final class BrowseTest extends TestCase
         )->fetchColumn());
     }
 
+    public function testDestructiveSqlNeedsConfirmationAndErrorsAreFriendly(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch_rows (id INT PRIMARY KEY)');
+        $this->pdo->exec('INSERT INTO scratch_rows VALUES (1)');
+
+        $blocked = $this->app()->handle(Request::create(
+            'POST',
+            '/sql',
+            ['_token' => 'tok', 'sql' => 'DROP TABLE scratch_rows', 'database' => $this->database],
+        ));
+        self::assertSame(200, $blocked->status());
+        self::assertStringContainsString('Destructive statement', $blocked->body());
+        self::assertSame('1', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch_rows'",
+        )->fetchColumn());
+
+        $confirmed = $this->app()->handle(Request::create(
+            'POST',
+            '/sql',
+            ['_token' => 'tok', 'sql' => 'DROP TABLE scratch_rows', 'database' => $this->database, 'confirm' => '1'],
+        ));
+        self::assertSame(200, $confirmed->status());
+        self::assertSame('0', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch_rows'",
+        )->fetchColumn());
+
+        $error = $this->app()->handle(Request::create(
+            'POST',
+            '/sql',
+            ['_token' => 'tok', 'sql' => 'SELECT * FROM definitely_missing', 'database' => $this->database],
+        ));
+        self::assertSame(200, $error->status());
+        self::assertStringContainsString('Unknown table.', $error->body());
+        self::assertStringContainsString('Technical details', $error->body());
+    }
+
+    public function testGridHasColumnControlsAndShellHasMobileNavigation(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/orders',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('grid-columns', $response->body());
+        self::assertStringContainsString('data-col-toggle="order_no"', $response->body());
+        self::assertStringContainsString('data-resize="order_no"', $response->body());
+        self::assertStringContainsString('mobile-nav-toggle', $response->body());
+        self::assertStringContainsString('mobile-nav.js', $response->body());
+    }
+
     public function testServerAndObjectsPagesRender(): void
     {
         $server = $this->app()->handle(Request::create('GET', '/server'));

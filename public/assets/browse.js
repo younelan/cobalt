@@ -133,6 +133,7 @@
         span.className = 'cell-text';
         span.textContent = result.text;
         cell.replaceChildren(span);
+        addCopyButton(cell);
         cell.dataset.value = result.value || '';
         cell.dataset.null = result.is_null ? '1' : '0';
         if (result.title) {
@@ -252,4 +253,212 @@
             }
         });
     }
+
+    // ---- Grid controls: column visibility, resizing, copy and keyboard nav ----
+    const table = grid.querySelector('table.grid');
+    const columnsMenu = document.getElementById('grid-columns');
+    const storageKey = 'cobalt_grid:' + location.pathname;
+    let saved = { hidden: [], widths: {} };
+
+    try {
+        const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        saved = {
+            hidden: Array.isArray(stored.hidden) ? stored.hidden : [],
+            widths: stored.widths && typeof stored.widths === 'object' ? stored.widths : {},
+        };
+    } catch (error) {
+        saved = { hidden: [], widths: {} };
+    }
+
+    const saveGridState = () => {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(saved));
+        } catch (error) {}
+    };
+
+    const columnCheckboxes = () => Array.from(grid.querySelectorAll('[data-col-toggle]'));
+
+    const applyHiddenColumns = () => {
+        const checkboxes = columnCheckboxes();
+        let hidden = checkboxes.filter((checkbox) => !checkbox.checked).map((checkbox) => checkbox.dataset.colToggle);
+
+        if (hidden.length >= checkboxes.length && checkboxes.length > 0) {
+            checkboxes[0].checked = true;
+            hidden = hidden.slice(0, -1);
+        }
+
+        grid.querySelectorAll('[data-column]').forEach((element) => {
+            element.classList.toggle('is-col-hidden', hidden.includes(element.dataset.column));
+        });
+
+        saved.hidden = hidden;
+        saveGridState();
+    };
+
+    saved.hidden.forEach((name) => {
+        const checkbox = grid.querySelector('[data-col-toggle="' + CSS.escape(name) + '"]');
+        if (checkbox) {
+            checkbox.checked = false;
+        }
+    });
+    applyHiddenColumns();
+
+    columnCheckboxes().forEach((checkbox) => {
+        checkbox.addEventListener('change', applyHiddenColumns);
+    });
+
+    grid.querySelector('[data-col-reset]')?.addEventListener('click', () => {
+        saved = { hidden: [], widths: {} };
+        columnCheckboxes().forEach((checkbox) => { checkbox.checked = true; });
+        applyHiddenColumns();
+        table?.classList.remove('is-resized');
+        grid.querySelectorAll('[data-column]').forEach((element) => {
+            element.style.width = '';
+            element.style.minWidth = '';
+        });
+        saveGridState();
+        toast(__c('Saved.'));
+    });
+
+    if (table && Object.keys(saved.widths).length > 0) {
+        table.classList.add('is-resized');
+        Object.entries(saved.widths).forEach(([name, width]) => {
+            const header = grid.querySelector('th[data-column="' + CSS.escape(name) + '"]');
+            if (header) {
+                header.style.width = width + 'px';
+                header.style.minWidth = width + 'px';
+            }
+        });
+    }
+
+    grid.querySelectorAll('.col-resizer').forEach((handle) => {
+        handle.addEventListener('pointerdown', (event) => {
+            if (window.matchMedia('(max-width: 860px)').matches) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            const header = handle.closest('th');
+            const startX = event.clientX;
+            const startWidth = header.getBoundingClientRect().width;
+
+            if (table && !table.classList.contains('is-resized')) {
+                grid.querySelectorAll('thead th').forEach((cell) => {
+                    const width = cell.getBoundingClientRect().width;
+                    cell.style.width = width + 'px';
+                    cell.style.minWidth = width + 'px';
+                });
+                table.classList.add('is-resized');
+            }
+
+            const move = (moveEvent) => {
+                const width = Math.max(80, Math.min(620, startWidth + moveEvent.clientX - startX));
+                header.style.width = width + 'px';
+                header.style.minWidth = width + 'px';
+            };
+
+            const up = () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                saved.widths = {};
+                grid.querySelectorAll('th[data-column]').forEach((cell) => {
+                    saved.widths[cell.dataset.column] = Math.round(cell.getBoundingClientRect().width);
+                });
+                saveGridState();
+            };
+
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up, { once: true });
+        });
+    });
+
+    async function copyCellValue(cell) {
+        const text = cell.dataset.null === '1'
+            ? 'NULL'
+            : (cell.querySelector('.cell-text')?.innerText || cell.innerText || '');
+
+        try {
+            await navigator.clipboard.writeText(text);
+            toast(__c('Copied.'));
+        } catch (error) {
+            const helper = document.createElement('textarea');
+            helper.value = text;
+            document.body.append(helper);
+            helper.select();
+            document.execCommand('copy');
+            helper.remove();
+            toast(__c('Copied.'));
+        }
+    }
+
+    function addCopyButton(cell) {
+        if (cell.querySelector('.cell-copy')) {
+            return;
+        }
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cell-copy';
+        button.textContent = '⧉';
+        button.title = __c('Copy');
+        button.setAttribute('aria-label', __c('Copy'));
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            copyCellValue(cell);
+        });
+        cell.append(button);
+    }
+
+    grid.querySelectorAll('td.grid-cell').forEach((cell) => {
+        addCopyButton(cell);
+        cell.tabIndex = 0;
+        cell.addEventListener('keydown', (event) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(event.target.tagName)) {
+                return;
+            }
+
+            const row = cell.parentElement;
+            const cells = Array.from(row.querySelectorAll('td.grid-cell'));
+            const index = cells.indexOf(cell);
+            let next = null;
+
+            if (event.key === 'ArrowRight') { next = cells[index + 1]; }
+            if (event.key === 'ArrowLeft') { next = cells[index - 1]; }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                const sibling = event.key === 'ArrowDown'
+                    ? row.nextElementSibling
+                    : row.previousElementSibling;
+                const siblingCells = sibling ? Array.from(sibling.querySelectorAll('td.grid-cell')) : [];
+                next = siblingCells[index] || null;
+            }
+
+            if (next) {
+                event.preventDefault();
+                next.focus();
+                return;
+            }
+
+            if (event.key === 'Enter' && cell.classList.contains('is-editable')) {
+                event.preventDefault();
+                startEdit(cell);
+            }
+        });
+    });
+
+    grid.addEventListener('dblclick', (event) => {
+        const cell = event.target.closest('td.grid-cell');
+        if (!cell || cell.classList.contains('is-editing') || cell.classList.contains('is-editable')) {
+            return;
+        }
+        copyCellValue(cell);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (columnsMenu && columnsMenu.open && !event.target.closest('#grid-columns')) {
+            columnsMenu.open = false;
+        }
+    });
+
 })();

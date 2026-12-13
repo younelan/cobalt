@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Cobalt\Http\Controller;
 
+use Cobalt\Db\DatabaseError;
 use Cobalt\Db\ServerConnection;
 use Cobalt\Db\Sql\SqlResult;
 use Cobalt\Db\Sql\SqlRunner;
+use Cobalt\Db\Sql\SqlSafety;
 use Cobalt\Db\Sql\ValueDisplay;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
@@ -62,17 +64,36 @@ final class SqlController extends Controller
             ]);
         }
 
+        if (SqlSafety::isDestructive($sql) && (string) ($request->post['confirm'] ?? '') !== '1') {
+            return $this->render($server, $request, [
+                'database' => $database,
+                'sql' => $sql,
+                'destructive' => $sql,
+            ]);
+        }
+
         if ($database !== '') {
             $server->pdo()->exec('USE `' . str_replace('`', '``', $database) . '`');
         }
 
         $result = (new SqlRunner($server->pdo()))->run($sql);
         $this->record($sql, $result);
+        $errorKey = null;
+
+        if ($result->error !== null) {
+            $errorKey = DatabaseError::key(
+                $server->driver()->key(),
+                $result->errorSqlState,
+                $result->errorDriverCode,
+                $result->error,
+            );
+        }
 
         return $this->render($server, $request, [
             'database' => $database,
             'sql' => $sql,
             'result' => $result,
+            'error_key' => $errorKey,
         ]);
     }
 
@@ -98,6 +119,8 @@ final class SqlController extends Controller
             'sql' => $data['sql'] ?? '',
             'error' => $data['error'] ?? null,
             'result' => $result,
+            'destructive' => $data['destructive'] ?? null,
+            'error_key' => $data['error_key'] ?? null,
             'rows' => $rows,
             'history' => $_SESSION[self::HISTORY_KEY] ?? [],
         ]));

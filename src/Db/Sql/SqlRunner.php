@@ -57,7 +57,11 @@ final class SqlRunner
                 $truncated,
             );
         } catch (PDOException $error) {
-            return new SqlResult([], [], 0, $this->elapsed($started), $error->getMessage());
+            return new SqlResult(
+                [], [], 0, $this->elapsed($started), $error->getMessage(), false,
+                (string) $error->getCode(),
+                isset($error->errorInfo[1]) ? (string) $error->errorInfo[1] : null,
+            );
         }
     }
 

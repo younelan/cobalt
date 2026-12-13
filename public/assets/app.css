@@ -1995,3 +1995,185 @@ html[data-theme='light'] .sql-editor:focus { border-color: var(--accent); box-sh
 .object-row__actions form { display: inline; }
 .object-editor__code { margin-top: 8px; }
 .object-editor .sql-editor { min-height: 340px; }
+
+.destructive-panel { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); margin-bottom: 16px; }
+.destructive-panel .panel__head h2::before { background: var(--danger); box-shadow: none; }
+.destructive-panel .sql { margin: 12px 0; }
+.error-details { margin-top: 10px; }
+.error-details summary { cursor: pointer; color: var(--text-muted); font-size: 12px; }
+.error-details pre { margin-top: 8px; }
+
+/* Grid controls */
+.grid-toolbar { align-items: flex-start; flex-wrap: wrap; }
+.grid-columns { position: relative; flex: none; }
+.grid-columns summary { list-style: none; cursor: pointer; }
+.grid-columns summary::-webkit-details-marker { display: none; }
+.grid-columns__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 25;
+    min-width: 210px;
+    max-height: 300px;
+    overflow: auto;
+    padding: 10px;
+    display: grid;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--card-shadow);
+}
+.grid-columns__menu .checkline { padding: 3px 4px; border-radius: 5px; }
+.grid-columns__menu .checkline:hover { background: var(--accent-soft); }
+.grid-columns__menu [data-col-reset] { margin-top: 6px; width: 100%; }
+.grid thead th { position: relative; }
+.col-resizer {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+    z-index: 4;
+}
+.col-resizer:hover, .grid.is-resized .col-resizer:hover { background: var(--accent-soft); }
+.grid.is-resized { table-layout: fixed; }
+.is-col-hidden { display: none !important; }
+.grid thead th:first-child,
+.grid tbody td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--surface);
+}
+.grid thead th:first-child { z-index: 6; background: var(--surface-2); }
+.grid tbody tr:hover td:first-child { background: var(--accent-soft); }
+.grid-cell:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.grid-cell:focus:not(.is-editing) { background: var(--accent-soft); }
+@media (max-width: 860px) {
+    .col-resizer { display: none; }
+    .grid-columns__menu { min-width: 190px; max-width: 80vw; }
+}
+
+/* Mobile navigation and responsive chrome */
+.mobile-nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 17px;
+    cursor: pointer;
+}
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 56px minmax(0, 1fr); }
+    .topbar { height: 56px; padding: 0 12px; gap: 8px; }
+    .topbar .version { display: none; }
+    .mobile-nav-toggle { display: inline-flex; }
+    .app .sidebar {
+        display: flex;
+        position: fixed;
+        top: 56px;
+        bottom: 0;
+        left: 0;
+        width: min(310px, 86vw);
+        z-index: 50;
+        border-right: 1px solid var(--border);
+        border-bottom: 0;
+        transform: translateX(-105%);
+        transition: transform 180ms ease;
+        box-shadow: 30px 0 60px -30px rgba(0, 0, 0, .65);
+    }
+    .app.nav-open .sidebar { transform: translateX(0); }
+    .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 56px 0 0;
+        z-index: 45;
+        background: rgba(3, 10, 22, .52);
+        backdrop-filter: blur(2px);
+    }
+    .app.nav-open .sidebar-backdrop { display: block; }
+    body.nav-open { overflow: hidden; }
+    .main { padding: 20px 14px 48px; }
+    .page-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 16px;
+        margin-bottom: 18px;
+    }
+    .page-head h1 { font-size: 24px; }
+    .head-actions { flex-wrap: wrap; gap: 8px; width: 100%; }
+    .head-actions .tabs { overflow-x: auto; max-width: 100%; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat { padding: 13px; }
+    .stat__value { font-size: 23px; }
+    .form-grid { grid-template-columns: 1fr; gap: 12px; }
+    .panel { padding: 14px; }
+    .panel__head { margin: -14px -14px 12px; padding: 11px 14px; }
+    .grid-toolbar { padding: 8px; gap: 8px; }
+    .grid-filter { gap: 6px; }
+    .grid-filter .input,
+    .grid-filter .select { min-width: 0; flex: 1 1 120px; }
+    .grid-scroll { max-height: calc(100vh - 360px); }
+    .bulk-bar { flex-wrap: wrap; gap: 6px; }
+    .pager { gap: 7px; }
+    .pager .spacer { display: none; }
+    .table-wrap { -webkit-overflow-scrolling: touch; }
+    .table--grid { min-width: 620px; }
+    .login__body { padding: 20px 16px; }
+}
+@media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr; }
+    .page-head h1 { font-size: 22px; }
+    .grid-scroll { max-height: calc(100vh - 390px); }
+    .pager { font-size: 12px; }
+    .pager .page-size { display: none; }
+    .pager .page-size.is-active { display: inline; }
+    .db-tree__meta:not(.db-tree__size) { display: none; }
+    .db-tree__item .db-tree__meta { min-width: 48px; }
+}
+
+.grid-cell { position: relative; }
+.cell-copy {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 21px;
+    height: 21px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text-faint);
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 100ms ease, color 100ms ease;
+}
+.grid-cell:hover .cell-copy,
+.cell-copy:focus { opacity: 1; }
+.cell-copy:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 860px) {
+    .cell-copy { opacity: 0.8; }
+}
+
+/* Reserve room for the cell copy action and keep the toolbar on one line */
+.grid tbody td.grid-cell { padding-right: 32px; }
+.grid-filter { order: 1; width: auto; flex: 1 1 520px; min-width: 0; }
+.grid-columns { order: 2; margin-left: auto; }
+@media (max-width: 860px) {
+    .grid-columns { margin-left: 0; }
+    .grid-filter { flex-basis: 100%; }
+}

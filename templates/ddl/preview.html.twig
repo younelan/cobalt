@@ -15,7 +15,13 @@
     </div>
 
     {% if error %}
-        <p class="alert alert--error">{{ error }}</p>
+        <p class="alert alert--error">{{ error_key is defined and error_key ? t(error_key) : error }}</p>
+        {% if error_key is defined and error_key %}
+            <details class="error-details">
+                <summary>{{ t('Technical details') }}</summary>
+                <pre class="sql">{{ error }}</pre>
+            </details>
+        {% endif %}
         {% if failed_sql %}
             <div class="panel">
                 <p class="muted">{{ t('The statement that failed:') }}</p>

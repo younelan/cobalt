@@ -390,6 +390,13 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Grid controls, destructive-SQL guard, friendly errors and mobile layout. The browse
+  grid gained persisted column hide/resize, a copy-cell action, sticky first column and arrow-key
+  navigation. SQL console detects destructively broad DROP/TRUNCATE/DELETE/UPDATE/ALTER statements
+  and requires a second confirmation before executing. Database failures are mapped to translated
+  messages with the raw driver text behind a technical-details disclosure (SQL console and DDL
+  apply). Added a mobile navigation drawer, responsive page headers/actions/forms/grids and
+  touch-friendly controls. 153 unit + 117 integration tests.
 - 2026-12-13 — Editable database objects. Views, routines, triggers and events now have a proper
   editor: definitions are loaded from the engine, editable in the SQL-style form, previewed and
   applied through the existing one-time DDL token. Existing objects are dropped/replaced

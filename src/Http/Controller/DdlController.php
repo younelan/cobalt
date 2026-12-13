@@ -244,6 +244,7 @@ final class DdlController extends Controller
         $applied = 0;
         $failedSql = null;
         $error = null;
+        $errorKey = null;
 
         foreach ($pending['statements'] as $statement) {
             try {
@@ -251,6 +252,12 @@ final class DdlController extends Controller
                 $applied++;
             } catch (PDOException $exception) {
                 $error = $exception->getMessage();
+                $errorKey = DatabaseError::key(
+                    $server->driver()->key(),
+                    (string) $exception->getCode(),
+                    isset($exception->errorInfo[1]) ? (string) $exception->errorInfo[1] : null,
+                    $error,
+                );
                 $failedSql = $statement['sql'];
                 break;
             }
@@ -265,6 +272,7 @@ final class DdlController extends Controller
                 'summary' => (string) $pending['summary'],
                 'statements' => [],
                 'error' => $error,
+                'error_key' => $errorKey,
                 'failed_sql' => $failedSql,
                 'applied' => $applied,
                 'back_url' => (string) $pending['back'],

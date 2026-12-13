@@ -3,6 +3,8 @@
 {% block body %}
 <div class="app">
     <header class="topbar">
+        <button class="mobile-nav-toggle" type="button" id="mobile-nav-toggle"
+                aria-label="{{ t('Menu') }}" aria-expanded="false">☰</button>
         {% include '_brand.html.twig' %}
         <span class="version">v{{ app.version }}</span>
         <span class="spacer"></span>
@@ -11,9 +13,10 @@
         {% block topbar %}{% endblock %}
     </header>
 
-    <aside class="sidebar">
+    <aside class="sidebar" id="app-sidebar">
         {% block sidebar %}{% endblock %}
     </aside>
+    <div class="sidebar-backdrop" data-close-nav></div>
 
     <main class="main">
         {% block content %}{% endblock %}

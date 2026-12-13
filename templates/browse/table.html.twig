@@ -20,7 +20,7 @@
             <h1 class="mono">{{ table.name }}</h1>
             <p class="muted">
                 {{ total }} {{ t('rows') }}{% if filtered %} · {{ t('filtered') }}{% endif %}
-                {% if editable %}<span class="edit-hint">{{ t('Click a cell to edit') }}</span>{% endif %}
+                {% if editable %}<span class="edit-hint">{{ t('Click a cell to edit') }} · {{ t('Copy') }}</span>{% endif %}
             </p>
         </div>
         <div class="head-actions">
@@ -51,6 +51,18 @@
          data-csrf="{{ csrf_token() }}">
 
         <div class="grid-toolbar">
+            <details class="grid-columns" id="grid-columns">
+                <summary class="btn btn--ghost btn--sm">{{ t('Columns') }}</summary>
+                <div class="grid-columns__menu">
+                    {% for column in columns %}
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" data-col-toggle="{{ column.name }}" checked>
+                            <span class="mono">{{ column.name }}</span>
+                        </label>
+                    {% endfor %}
+                    <button class="btn btn--ghost btn--sm" type="button" data-col-reset>{{ t('Reset') }}</button>
+                </div>
+            </details>
             <form method="get" action="{{ base_url }}" class="grid-filter">
                 <select class="select select--sm" name="col">
                     <option value="">{{ t('Any column') }}</option>
@@ -91,11 +103,12 @@
                             <th class="col-select"><input class="checkbox" type="checkbox" id="select-all" aria-label="{{ t('Select all') }}"></th>
                         {% endif %}
                         {% for column in columns %}
-                            <th>
+                            <th data-column="{{ column.name }}">
                                 <a class="grid-sort" href="{{ sort_urls[column.name] }}">
                                     {{ column.name }}{% if sort == column.name %} <span class="sort-mark">{{ dir == 'asc' ? '↑' : '↓' }}</span>{% endif %}
                                 </a>
                                 <span class="col-type">{{ column.rawType }}</span>
+                                <span class="col-resizer" data-resize="{{ column.name }}" aria-hidden="true"></span>
                             </th>
                         {% endfor %}
                         <th class="col-actions"></th>

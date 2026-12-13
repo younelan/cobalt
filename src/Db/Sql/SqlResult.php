@@ -17,6 +17,8 @@ final class SqlResult
         public readonly float $durationMs,
         public readonly ?string $error = null,
         public readonly bool $truncated = false,
+        public readonly ?string $errorSqlState = null,
+        public readonly ?string $errorDriverCode = null,
     ) {
     }
 
