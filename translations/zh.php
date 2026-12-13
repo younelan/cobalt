@@ -736,4 +736,9 @@ return array (
   'Inner join' => '内连接',
   'Left join' => '左连接',
   'Right join' => '右连接',
+  'Add a table' => '添加表',
+  'Add a table…' => '添加表…',
+  'Choose a table to add it. Choose it again to add another copy.' => '选择要添加的表。再次选择该表可添加一份副本。',
+  'No tables selected yet.' => '尚未选择任何表。',
+  'Remove table' => '移除表',
 );

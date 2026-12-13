@@ -14,6 +14,7 @@
     const fields = [];
     const customJoins = [];
     const list = document.getElementById('qb-table-list');
+    const picker = document.getElementById('qb-table-select');
     const cards = document.getElementById('qb-cards');
     const edges = document.getElementById('qb-edges');
     const rows = document.getElementById('qb-rows');
@@ -120,46 +121,72 @@
 
     function renderTables() {
         list.innerHTML = '';
-        tables.forEach((table) => {
-            const li = document.createElement('li');
-            const label = document.createElement('label');
-            label.className = 'checkline';
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.className = 'checkbox';
-            checkbox.checked = selectedAliasesFor(table.name).length > 0;
-            checkbox.addEventListener('change', () => {
-                if (checkbox.checked) {
-                    if (selectedAliasesFor(table.name).length === 0) {
-                        ensureBase(table.name);
-                        selected.add(table.name);
-                    }
-                } else {
-                    selectedAliasesFor(table.name).forEach((alias) => removeAlias(alias));
-                }
+
+        if (selected.size === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'hint';
+            empty.textContent = __c('No tables selected yet.');
+            list.append(empty);
+        }
+
+        selected.forEach((alias) => {
+            const table = tableMap[alias];
+
+            if (!table) {
+                return;
+            }
+
+            const row = document.createElement('div');
+            row.className = 'qb-selected-table';
+            const name = document.createElement('span');
+            name.className = 'qb-selected-table__name mono';
+            name.textContent = alias;
+            const base = document.createElement('span');
+            base.className = 'qb-selected-table__base muted';
+            base.textContent = alias === table.tableName ? '' : table.tableName;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'qb-selected-table__remove';
+            remove.title = __c('Remove table');
+            remove.setAttribute('aria-label', __c('Remove table'));
+            remove.textContent = '×';
+            remove.addEventListener('click', () => {
+                removeAlias(alias);
                 renderAll();
             });
-            const name = document.createElement('span');
-            name.className = 'mono';
-            name.textContent = table.name;
-            const count = document.createElement('span');
-            count.className = 'muted';
-            count.textContent = (table.columns || []).length + ' ' + __c('columns');
-            label.append(checkbox, name, count);
-            const duplicate = document.createElement('button');
-            duplicate.type = 'button';
-            duplicate.className = 'qb-table-duplicate';
-            duplicate.title = __c('Duplicate table');
-            duplicate.setAttribute('aria-label', __c('Duplicate table'));
-            duplicate.textContent = '＋';
-            duplicate.addEventListener('click', (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                addDuplicate(table.name);
-            });
-            li.append(label, duplicate);
-            list.append(li);
+            row.append(name, base, remove);
+            list.append(row);
         });
+
+        const current = picker.value;
+        picker.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = __c('Add a table…');
+        picker.append(placeholder);
+
+        tables.forEach((table) => {
+            const option = document.createElement('option');
+            option.value = table.name;
+            const count = selectedAliasesFor(table.name).length;
+            option.textContent = table.name + (count > 0 ? ' (' + count + ')' : '');
+            picker.append(option);
+        });
+
+        picker.value = current && tables.some((table) => table.name === current) ? current : '';
+    }
+
+    function addTable(baseName) {
+        ensureBase(baseName);
+
+        if (selectedAliasesFor(baseName).length === 0) {
+            selected.add(baseName);
+        } else {
+            selected.add(makeAlias(baseName));
+        }
+
+        picker.value = '';
+        renderAll();
     }
 
     function renderCanvas() {
@@ -906,6 +933,12 @@
         link.download = 'query.csv';
         link.click();
         URL.revokeObjectURL(link.href);
+    });
+
+    picker?.addEventListener('change', () => {
+        if (picker.value) {
+            addTable(picker.value);
+        }
     });
 
     document.getElementById('qb-distinct')?.addEventListener('change', () => { designRevision++; });

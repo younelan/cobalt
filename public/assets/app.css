@@ -3113,3 +3113,38 @@ html[data-theme='light'] .sidebar {
 .qb-table-list li { min-width: 0; max-width: 100%; }
 .qb-table-list li .checkline { width: 0; flex: 1 1 auto; min-width: 0; }
 .qb-table-list li .checkline .mono { min-width: 0; }
+
+/* Query builder table picker */
+.qb-table-picker { padding: 12px 14px 0; }
+.qb-table-picker .select { width: 100%; }
+.qb-table-picker .hint { margin: 7px 0 0; }
+.qb-selected-tables { padding: 10px 14px 14px; display: grid; gap: 5px; }
+.qb-selected-table {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 7px 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+.qb-selected-table__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.qb-selected-table__base { flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; }
+.qb-selected-table__remove {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+}
+.qb-selected-table__remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }
+@media (max-width: 900px) { .qb-table-picker { padding-top: 10px; } }

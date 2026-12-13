@@ -736,4 +736,9 @@ return array (
   'Inner join' => 'इनर जॉइन',
   'Left join' => 'लेफ्ट जॉइन',
   'Right join' => 'राइट जॉइन',
+  'Add a table' => 'तालिका जोड़ें',
+  'Add a table…' => 'तालिका जोड़ें…',
+  'Choose a table to add it. Choose it again to add another copy.' => 'जोड़ने के लिए तालिका चुनें। दूसरी प्रतिलिपि जोड़ने के लिए उसे दोबारा चुनें।',
+  'No tables selected yet.' => 'अभी कोई तालिका चयनित नहीं है।',
+  'Remove table' => 'तालिका हटाएँ',
 );

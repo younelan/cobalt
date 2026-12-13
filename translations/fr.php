@@ -736,4 +736,9 @@ return array (
   'Inner join' => 'Jointure interne',
   'Left join' => 'Jointure gauche',
   'Right join' => 'Jointure droite',
+  'Add a table' => 'Ajouter une table',
+  'Add a table…' => 'Ajouter une table…',
+  'Choose a table to add it. Choose it again to add another copy.' => 'Choisissez une table pour l’ajouter. Choisissez-la à nouveau pour ajouter une copie.',
+  'No tables selected yet.' => 'Aucune table sélectionnée pour l’instant.',
+  'Remove table' => 'Retirer la table',
 );

@@ -736,4 +736,9 @@ return array (
   'Inner join' => 'وصلة داخلية',
   'Left join' => 'وصلة يسرى',
   'Right join' => 'وصلة يمنى',
+  'Add a table' => 'إضافة جدول',
+  'Add a table…' => 'إضافة جدول…',
+  'Choose a table to add it. Choose it again to add another copy.' => 'اختر جدولًا لإضافته. اختره مرة أخرى لإضافة نسخة أخرى.',
+  'No tables selected yet.' => 'لا توجد جداول محددة بعد.',
+  'Remove table' => 'إزالة الجدول',
 );

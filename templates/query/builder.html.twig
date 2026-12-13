@@ -36,7 +36,13 @@
         <div class="qb-design-view" id="qb-design-view">
             <aside class="panel qb-tables">
                 <div class="panel__head"><h2>{{ t('Tables') }}</h2></div>
-                <ul class="qb-table-list" id="qb-table-list"></ul>
+                <div class="qb-table-picker">
+                    <select class="select" id="qb-table-select" aria-label="{{ t('Add a table') }}">
+                        <option value="">{{ t('Add a table…') }}</option>
+                    </select>
+                    <p class="hint">{{ t('Choose a table to add it. Choose it again to add another copy.') }}</p>
+                </div>
+                <div class="qb-selected-tables" id="qb-table-list"></div>
             </aside>
 
             <div class="qb-main">

@@ -754,6 +754,7 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('data-qb-view="design"', $page->body());
         self::assertStringContainsString('data-qb-view="sql"', $page->body());
         self::assertStringContainsString('data-qb-view="datasheet"', $page->body());
+        self::assertStringContainsString('id="qb-table-select"', $page->body());
 
         $build = $this->app()->handle(Request::create(
             'POST',

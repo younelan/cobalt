@@ -736,4 +736,9 @@ return array (
   'Inner join' => '内部結合',
   'Left join' => '左結合',
   'Right join' => '右結合',
+  'Add a table' => 'テーブルを追加',
+  'Add a table…' => 'テーブルを追加…',
+  'Choose a table to add it. Choose it again to add another copy.' => 'テーブルを選択すると追加されます。もう一度選択すると、コピーが追加されます。',
+  'No tables selected yet.' => 'テーブルはまだ選択されていません。',
+  'Remove table' => 'テーブルを削除',
 );
