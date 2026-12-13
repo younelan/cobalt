@@ -17,7 +17,7 @@ Last updated: 2026-12-13
 5. ~~Environment: Apache crash on `pdo_pgsql`~~ mitigated: PostgreSQL is refused in the web SAPI by
    default (`postgres_in_web`), so the browser never reaches the crashing connect. Re-enable after
    fixing PHP.
-6. PostgreSQL table counts show 0 for databases other than the connected one.
+6. ~~PostgreSQL table counts~~ done: each database is opened briefly to count its tables.
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
@@ -195,6 +195,7 @@ The model every screen is generated from. ~2–3 sessions.
         HTTP DDL
   - [x] A blank database connects to `postgres`; every connectable database is listed, and
         selecting one reconnects to it (PostgreSQL needs one connection per database)
+  - [x] Database list reports table counts for every PostgreSQL database (one short connection each)
   - [ ] Public schema only for now
   - [x] Cross-database compare and migration: source and target each get their own connection
   - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
@@ -339,6 +340,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL database list now counts tables per database by opening each catalog
+  briefly; inaccessible ones keep zero. Verified with a second database containing a table.
+  124 unit tests + 72 integration tests.
 - 2026-12-13 — PostgreSQL cross-database compare and migration. Compare, detail and SQL preview
   open a connection per catalog; apply runs against the target catalog. Verified by comparing two
   PostgreSQL databases and applying the generated `ADD COLUMN` to the target, then re-introspecting

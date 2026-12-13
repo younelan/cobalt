@@ -136,6 +136,35 @@ final class PostgresTest extends TestCase
         self::assertNull($editor->find(['id' => $id]));
     }
 
+    public function testDatabaseListCountsTablesPerDatabase(): void
+    {
+        $right = 'cobalt_test_pg_c_' . bin2hex(random_bytes(3));
+        $admin = new PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $this->pgDatabase()),
+            $this->pgUser(),
+            $this->pgPassword(),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $admin->exec('CREATE DATABASE "' . $right . '"');
+
+        try {
+            $rightPdo = new PDO(
+                sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $right),
+                $this->pgUser(),
+                $this->pgPassword(),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+            $rightPdo->exec('CREATE TABLE widgets (id integer PRIMARY KEY)');
+
+            $databases = array_column($this->server()->databases(), 'tables', 'name');
+
+            self::assertGreaterThanOrEqual(1, (int) ($databases[$right] ?? 0));
+            self::assertGreaterThanOrEqual(2, (int) ($databases[$this->database] ?? 0));
+        } finally {
+            $admin->exec('DROP DATABASE IF EXISTS "' . $right . '" WITH (FORCE)');
+        }
+    }
+
     public function testPrivilegesAreReadFromTheCatalog(): void
     {
         $privileges = $this->server()->privileges();

@@ -173,7 +173,36 @@ final class ServerConnection
      */
     public function databases(): array
     {
-        return $this->introspector()->databases();
+        if ($this->driver->key() !== 'pgsql') {
+            return $this->introspector()->databases();
+        }
+
+        // PostgreSQL needs a connection per database to count its tables.
+        $databases = [];
+
+        foreach ($this->catalogs() as $catalog) {
+            $tables = 0;
+            $bytes = 0;
+
+            try {
+                $connection = $this->forCatalog($catalog);
+                $pdo = $connection->pdo();
+                $tables = (int) $pdo->query(
+                    "SELECT COUNT(*) FROM pg_class c
+                     JOIN pg_namespace n ON n.oid = c.relnamespace
+                     WHERE c.relkind = 'r' AND n.nspname = 'public'",
+                )->fetchColumn();
+                $statement = $pdo->prepare('SELECT pg_database_size(?)');
+                $statement->execute([$catalog]);
+                $bytes = (int) $statement->fetchColumn();
+            } catch (PDOException) {
+                // A database we cannot open keeps zero counts.
+            }
+
+            $databases[] = ['name' => $catalog, 'tables' => $tables, 'bytes' => $bytes];
+        }
+
+        return $databases;
     }
 
     public function version(): string
