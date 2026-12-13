@@ -67,6 +67,8 @@ Front controller, routing, rendering, deployment shape. Nothing database-specifi
 - [x] Middleware chain: session, CSRF (419 on unsafe requests without a token), error page
 - [x] Twig base layout; all strings through `t()` from the first template (i18n from day one)
 - [x] Docroot is `public/`; `defined('COBALT') || exit;` in non-public PHP; README server snippets
+- [x] Fallback entry point: when the repo root is the docroot (`/cobalt/`), `index.php` forwards
+      to the front controller and the base path is still detected, so links come out as `/cobalt/...`
 - Verify: `composer test` green; `/` and a 404 both render through Twig
 
 ## M1 — Login + database list
@@ -175,3 +177,6 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   cookie. Demo: `php -S 127.0.0.1:8899 -t public`, open `/`, press "Check CSRF".
   Note: on this branch `public/index.php` is the new front controller, so the old UI is no
   longer at `/`; its pages remain reachable directly until M7 parity, then they get deleted.
+- 2026-12-13 — M0 fix after review: `localhost/cobalt/` served the app at
+  `/cobalt/public/index.php` and 404'd on the index route. Repo-root docroot now forwards via
+  `index.php`; requesting the front controller counts as `/`. 22 tests green.

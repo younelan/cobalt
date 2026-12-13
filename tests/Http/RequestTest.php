@@ -44,4 +44,33 @@ final class RequestTest extends TestCase
     {
         self::assertSame('/cobalt2/x', Request::create('GET', '/cobalt2/x', [], '/cobalt')->path);
     }
+
+    public function testFrontControllerPathIsTreatedAsRoot(): void
+    {
+        $previous = $_SERVER;
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['REQUEST_URI'] = '/cobalt/public/index.php';
+        $_SERVER['SCRIPT_NAME'] = '/cobalt/public/index.php';
+
+        try {
+            $request = Request::fromGlobals();
+
+            self::assertSame('/cobalt/public', $request->basePath);
+            self::assertSame('/', $request->path);
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    public function testBasePathDetectedFromScriptName(): void
+    {
+        $previous = $_SERVER;
+        $_SERVER['SCRIPT_NAME'] = '/cobalt/index.php';
+
+        try {
+            self::assertSame('/cobalt', Request::detectBasePath());
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
 }

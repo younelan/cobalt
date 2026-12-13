@@ -32,7 +32,10 @@ final class Request
         $path = is_string($path) && $path !== '' ? rawurldecode($path) : '/';
         $base = $basePath ?? self::detectBasePath();
 
-        return new self($method, self::stripBase($path, $base), $base, $_GET, $_POST, $_SERVER);
+        $path = self::stripBase($path, $base);
+        $path = self::frontControllerToRoot($path, (string) ($_SERVER['SCRIPT_NAME'] ?? ''), $base);
+
+        return new self($method, $path, $base, $_GET, $_POST, $_SERVER);
     }
 
     /**
@@ -113,5 +116,22 @@ final class Request
         }
 
         return $path === '' ? '/' : $path;
+    }
+
+    /**
+     * Requesting the front controller itself (/cobalt/index.php) means the app root,
+     * not a route named "index.php".
+     */
+    private static function frontControllerToRoot(string $path, string $script, string $base): string
+    {
+        if ($script === '') {
+            return $path;
+        }
+
+        $scriptPath = ($base !== '' && str_starts_with($script, $base))
+            ? substr($script, strlen($base))
+            : $script;
+
+        return $path === $scriptPath ? '/' : $path;
     }
 }
