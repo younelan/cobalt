@@ -2815,3 +2815,139 @@ html[data-palette='teal'][data-theme='light'] {
     right: auto;
     left: 0;
 }
+
+/* =====================================================================
+   Light theme: tint chrome from the active palette, not pure white.
+   These rules intentionally sit last so they override the older white
+   light-mode pass while keeping the dark theme untouched.
+   ===================================================================== */
+html[data-theme='light'],
+html[data-theme='light'][data-palette] {
+    --surface: color-mix(in srgb, var(--bg) 48%, #ffffff);
+    --surface-2: color-mix(in srgb, var(--bg) 66%, #ffffff);
+    --surface-3: color-mix(in srgb, var(--bg) 82%, #ffffff);
+    --topbar-bg: color-mix(in srgb, var(--surface) 84%, transparent);
+}
+
+html[data-theme='light'] .topbar {
+    background: var(--topbar-bg);
+}
+html[data-theme='light'] .sidebar {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)) 0%, var(--surface-2) 100%);
+    box-shadow: 12px 0 32px -34px rgba(15, 60, 150, 0.35);
+}
+html[data-theme='light'] .page-head {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+    border-color: var(--border);
+}
+html[data-theme='light'] .panel {
+    background: var(--surface);
+}
+html[data-theme='light'] .panel__head {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+html[data-theme='light'] .table thead th,
+html[data-theme='light'] .table--grid thead th {
+    background: var(--surface-2);
+    color: var(--text-muted);
+}
+html[data-theme='light'] .table tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+html[data-theme='light'] .table tbody tr:hover {
+    background: var(--accent-soft);
+}
+html[data-theme='light'] .grid-wrap {
+    background: var(--surface);
+    border-color: var(--border);
+}
+html[data-theme='light'] .filter-bar {
+    background: var(--surface);
+    border-color: var(--border);
+}
+html[data-theme='light'] .stat {
+    background: linear-gradient(145deg, var(--surface), var(--surface-2));
+    border-color: var(--border);
+}
+html[data-theme='light'] .tabs {
+    background: var(--surface-2);
+}
+html[data-theme='light'] .tab.is-active {
+    background: var(--surface);
+}
+html[data-theme='light'] .input,
+html[data-theme='light'] .select {
+    background: var(--surface-2);
+}
+html[data-theme='light'] .input:focus,
+html[data-theme='light'] .select:focus {
+    background: var(--surface);
+}
+html[data-theme='light'] .btn--ghost {
+    background: transparent;
+}
+html[data-theme='light'] .btn--ghost:hover {
+    background: var(--accent-soft);
+}
+html[data-theme='light'] .server-card {
+    background: linear-gradient(135deg, var(--surface-2), var(--surface));
+    border-color: var(--border);
+}
+html[data-theme='light'] .empty {
+    background: var(--surface);
+    border-color: var(--border-strong);
+}
+html[data-theme='light'] .sidebar .nav-icon {
+    background: var(--surface-2);
+    border-color: var(--border);
+    color: var(--text-muted);
+}
+html[data-theme='light'] .sidebar .nav-link:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+}
+html[data-theme='light'] .sidebar .btn--ghost {
+    background: transparent;
+    border-color: var(--border-strong);
+    color: var(--text-muted);
+}
+html[data-theme='light'] .sidebar .btn--ghost:hover {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.page-head .head-actions {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 860px) {
+    .page-head .head-actions { justify-content: flex-start; }
+}
+
+/* Keep the OS-light fallback consistent with the explicit light palette tint. */
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) {
+        --surface: color-mix(in srgb, var(--bg) 48%, #ffffff);
+        --surface-2: color-mix(in srgb, var(--bg) 66%, #ffffff);
+        --surface-3: color-mix(in srgb, var(--bg) 82%, #ffffff);
+        --topbar-bg: color-mix(in srgb, var(--surface) 84%, transparent);
+    }
+    html:not([data-theme]) .topbar { background: var(--topbar-bg); }
+    html:not([data-theme]) .sidebar {
+        background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--surface)) 0%, var(--surface-2) 100%);
+    }
+    html:not([data-theme]) .page-head { background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%); }
+    html:not([data-theme]) .panel { background: var(--surface); }
+    html:not([data-theme]) .panel__head { background: linear-gradient(180deg, var(--surface-2), var(--surface)); }
+    html:not([data-theme]) .table thead th,
+    html:not([data-theme]) .table--grid thead th { background: var(--surface-2); color: var(--text-muted); }
+    html:not([data-theme]) .grid-wrap,
+    html:not([data-theme]) .filter-bar { background: var(--surface); }
+    html:not([data-theme]) .tabs { background: var(--surface-2); }
+    html:not([data-theme]) .tab.is-active { background: var(--surface); }
+}

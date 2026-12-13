@@ -746,3 +746,7 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   cache and `bin/cobalt schema:dump`. 61 unit tests + 11 integration tests green. CLI dumps 38
   tables of the `mysql` schema and reports the composite primary key of `columns_priv` in key order.
   Brand fixed: glyph + wordmark in the top-left of both the login screen and the app shell.
+- 2026-12-13 — Light-theme chrome retint. Replaced the hardcoded white sidebar, topbar, page
+  header, panel header and table-header surfaces with palette-tinted `surface` tokens derived from
+  the active palette. Kept the sidebar light rather than inverted; added the same treatment for
+  OS-light fallback and fixed page-header action buttons wrapping off the right edge.
