@@ -249,12 +249,13 @@ final class ServerConnection
         }
 
         $key = sprintf(
-            'schema|%s|%s|%d|%s|%s',
+            'schema|%s|%s|%d|%s|%s|%s',
             $this->driver->key(),
             $this->credentials->host,
             $this->credentials->port,
             $catalog,
             $this->version(),
+            $schema ?? '',
         );
 
         $schema = $this->cache->remember($key, $build);

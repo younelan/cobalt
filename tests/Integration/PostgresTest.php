@@ -63,6 +63,7 @@ final class PostgresTest extends TestCase
         $this->pdo->exec("INSERT INTO customers (email, name) VALUES ('a@example.com', 'Alice'), ('b@example.com', NULL)");
 
         $_SESSION = ['cobalt_credentials' => $this->credentials()->toSession(), '_csrf' => 'tok'];
+        unset($_SESSION['cobalt_schema']);
         $_COOKIE = [];
     }
 
@@ -446,6 +447,67 @@ final class PostgresTest extends TestCase
         self::assertStringContainsString('Schema diagram', $response->body());
         self::assertStringContainsString('fk_orders_customer', $response->body());
         self::assertStringContainsString('"edges"', $response->body());
+    }
+
+    public function testCrossDatabaseTableCopy(): void
+    {
+        $target = 'cobalt_copy_pg_' . bin2hex(random_bytes(4));
+        $admin = new PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $this->pgDatabase()),
+            $this->pgUser(),
+            $this->pgPassword(),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $admin->exec('CREATE DATABASE "' . $target . '"');
+
+        try {
+            $confirm = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk',
+                [
+                    '_token' => 'tok',
+                    'action' => 'copy',
+                    'target' => $target,
+                    'include_data' => '1',
+                    'include_foreign_keys' => '1',
+                    'tables' => ['customers', 'orders'],
+                ],
+            ));
+            self::assertSame(200, $confirm->status());
+            self::assertStringContainsString($target, $confirm->body());
+
+            $apply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk/apply',
+                [
+                    '_token' => 'tok',
+                    'action' => 'copy',
+                    'target' => $target,
+                    'include_data' => '1',
+                    'include_foreign_keys' => '1',
+                    'tables' => ['customers', 'orders'],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(302, $apply->status());
+
+            $targetPdo = new PDO(
+                sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $target),
+                $this->pgUser(),
+                $this->pgPassword(),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+            self::assertSame('2', (string) $targetPdo->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+            self::assertSame('1', (string) $targetPdo->query(
+                "SELECT COUNT(*) FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'customers' AND indexname = 'idx_customers_email'",
+            )->fetchColumn());
+            self::assertSame('1', (string) $targetPdo->query(
+                "SELECT COUNT(*) FROM information_schema.table_constraints
+                 WHERE constraint_schema = 'public' AND table_name = 'orders' AND constraint_type = 'FOREIGN KEY'",
+            )->fetchColumn());
+        } finally {
+            $admin->exec('DROP DATABASE IF EXISTS "' . $target . '" WITH (FORCE)');
+        }
     }
 
     public function testSqlBackupDump(): void

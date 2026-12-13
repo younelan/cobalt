@@ -60,7 +60,14 @@ final class TableBulkController extends Controller
             match ($state['action']) {
                 'empty' => $admin->empty($catalog, $state['tables']),
                 'drop' => $admin->drop($catalog, $state['tables']),
-                'copy' => $admin->copy($catalog, $state['target'], $state['tables'], $state['include_data']),
+                'copy' => $admin->copy(
+                    $catalog,
+                    $state['target'],
+                    $state['tables'],
+                    $state['include_data'],
+                    $state['include_foreign_keys'],
+                    $state['include_triggers'],
+                ),
                 'move' => $admin->move($catalog, $state['target'], $state['tables']),
             };
         } catch (Throwable $failed) {
@@ -80,7 +87,7 @@ final class TableBulkController extends Controller
     }
 
     /**
-     * @return array{action: string, tables: list<string>, target: string, include_data: bool, confirmed: bool, error: ?string, targets: list<string>}
+     * @return array{action: string, tables: list<string>, target: string, include_data: bool, include_foreign_keys: bool, include_triggers: bool, confirmed: bool, error: ?string, targets: list<string>}
      */
     private function state(ServerConnection $server, string $catalog, Request $request): array
     {
@@ -91,6 +98,8 @@ final class TableBulkController extends Controller
         ))));
         $target = trim((string) ($request->post['target'] ?? ''));
         $includeData = (string) ($request->post['include_data'] ?? '') === '1';
+        $includeForeignKeys = (string) ($request->post['include_foreign_keys'] ?? '1') === '1';
+        $includeTriggers = (string) ($request->post['include_triggers'] ?? '1') === '1';
         $schemaName = $this->currentSchema($server, $catalog) ?? $catalog;
         $schema = $server->schema($catalog, $schemaName);
         $error = null;
@@ -118,9 +127,7 @@ final class TableBulkController extends Controller
                 $error ??= 'Choose a target database.';
             }
 
-            if ($server->driver()->key() !== 'mysql') {
-                $error ??= 'Cross-database copy and move are not supported on PostgreSQL yet.';
-            }
+
         }
 
         return [
@@ -128,6 +135,8 @@ final class TableBulkController extends Controller
             'tables' => $tables,
             'target' => $target,
             'include_data' => $includeData,
+            'include_foreign_keys' => $includeForeignKeys,
+            'include_triggers' => $includeTriggers,
             'confirmed' => false,
             'error' => $error,
             'targets' => $targets,
@@ -135,7 +144,7 @@ final class TableBulkController extends Controller
     }
 
     /**
-     * @param array{action: string, tables: list<string>, target: string, include_data: bool, confirmed: bool, error: ?string, targets: list<string>} $state
+     * @param array{action: string, tables: list<string>, target: string, include_data: bool, include_foreign_keys: bool, include_triggers: bool, confirmed: bool, error: ?string, targets: list<string>} $state
      */
     private function render(ServerConnection $server, string $catalog, Request $request, array $state, int $status = 200): Response
     {
@@ -145,6 +154,7 @@ final class TableBulkController extends Controller
             'state' => $state,
             'apply_url' => $request->url('/databases/' . rawurlencode($catalog) . '/tables/bulk/apply'),
             'back_url' => $request->url('/databases/' . rawurlencode($catalog)),
+            'is_pgsql' => $server->driver()->key() === 'pgsql',
         ]), $status);
     }
 }

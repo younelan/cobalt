@@ -691,4 +691,7 @@ return array (
   'Preview' => 'Vorschau',
   'This runs every statement above against the selected database. MySQL DDL cannot be rolled back.' => 'Dies führt alle oben aufgeführten Anweisungen für die ausgewählte Datenbank aus. MySQL-DDL kann nicht zurückgerollt werden.',
   'SQL import completed.' => 'SQL-Import abgeschlossen.',
+  'Indexes are always copied.' => 'Indizes werden immer kopiert.',
+  'Indexes are always copied; foreign keys and triggers are optional.' => 'Indizes werden immer kopiert; Fremdschlüssel und Trigger sind optional.',
+  'Indexes are always copied; foreign keys are optional.' => 'Indizes werden immer kopiert; Fremdschlüssel sind optional.',
 );

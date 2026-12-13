@@ -691,4 +691,7 @@ return array (
   'Preview' => 'معاينة',
   'This runs every statement above against the selected database. MySQL DDL cannot be rolled back.' => 'ينفّذ هذا كل عبارة أعلاه على قاعدة البيانات المحددة. لا يمكن التراجع عن DDL في MySQL.',
   'SQL import completed.' => 'اكتمل استيراد SQL.',
+  'Indexes are always copied.' => 'تُنسخ الفهارس دائمًا.',
+  'Indexes are always copied; foreign keys and triggers are optional.' => 'تُنسخ الفهارس دائمًا؛ المفاتيح الأجنبية والمشغلات اختيارية.',
+  'Indexes are always copied; foreign keys are optional.' => 'تُنسخ الفهارس دائمًا؛ المفاتيح الأجنبية اختيارية.',
 );

@@ -403,11 +403,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — Bulk table actions. The database table list now has checkboxes, select-all and a
   bulk bar for Empty, Drop, Copy and Move. Every action goes through a confirmation page listing the
   tables, target database and a warning; destructive actions require an explicit acknowledgement.
-  Copy/move are MySQL-native (CREATE TABLE LIKE + transactional INSERT SELECT, RENAME TABLE) and
-  disabled on PostgreSQL pending a cross-database implementation; empty/drop work on both. Copy
-  carries indexes, comments, resolvable foreign keys and triggers where possible, and drops
-  created tables if any later step fails; MySQL DDL itself cannot be transactional. 157 unit +
-  124 integration tests.
+  MySQL uses CREATE TABLE LIKE + transactional INSERT SELECT and native RENAME TABLE; PostgreSQL
+  uses a second connection and a target transaction, recreating tables/indexes/FKs and streaming
+  rows across databases, so its copy is atomic. Copy always carries indexes; foreign keys are
+  optional and triggers are optional on MySQL (PostgreSQL trigger copying is not implemented).
+  MySQL DDL itself cannot be transactional, so failed MySQL copies clean up created tables.
+  157 unit + 125 integration tests.
 - 2026-12-13 — Welcome dashboard. Replaced the four-block home page with a connection hero,
   quick actions, database/table/size stats, recent/favorite database lists, storage-share bars for
   the largest databases and quick-tool cards. 153 unit + 119 integration tests.

@@ -36,7 +36,10 @@
             <div>
                 <h2>{{ t('Please review this carefully') }}</h2>
                 <p>{{ warning }}</p>
-                {% if state.action == 'copy' %}<p class="muted">{{ t('Tables with the same name in the target database will not be overwritten.') }}</p>{% endif %}
+                {% if state.action == 'copy' %}
+                    <p class="muted">{{ t('Tables with the same name in the target database will not be overwritten.') }}</p>
+                    <p class="muted">{{ is_pgsql ? t('Indexes are always copied; foreign keys are optional.') : t('Indexes are always copied; foreign keys and triggers are optional.') }}</p>
+                {% endif %}
                 {% if state.action == 'move' %}<p class="muted">{{ t('Foreign keys or application queries referencing these tables may need updating.') }}</p>{% endif %}
             </div>
         </div>
@@ -52,6 +55,8 @@
             <input type="hidden" name="action" value="{{ state.action }}">
             <input type="hidden" name="target" value="{{ state.target }}">
             <input type="hidden" name="include_data" value="{{ state.include_data ? '1' : '0' }}">
+            <input type="hidden" name="include_foreign_keys" value="{{ state.include_foreign_keys ? '1' : '0' }}">
+            <input type="hidden" name="include_triggers" value="{{ state.include_triggers ? '1' : '0' }}">
             {% for table in state.tables %}
                 <input type="hidden" name="tables[]" value="{{ table }}">
             {% endfor %}

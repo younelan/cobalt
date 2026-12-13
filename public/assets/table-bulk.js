@@ -12,6 +12,8 @@
     const action = document.getElementById('table-bulk-action');
     const target = document.getElementById('table-bulk-target');
     const includeData = form.querySelector('[name="include_data"]');
+    const includeForeignKeys = form.querySelector('[name="include_foreign_keys"]');
+    const includeTriggers = form.querySelector('[name="include_triggers"]');
     const clear = form.querySelector('[data-bulk-clear]');
 
     const refresh = () => {
@@ -48,6 +50,12 @@
         }
         if (includeData) {
             includeData.disabled = action.value !== 'copy';
+        }
+        if (includeForeignKeys) {
+            includeForeignKeys.disabled = action.value !== 'copy';
+        }
+        if (includeTriggers) {
+            includeTriggers.disabled = action.value !== 'copy';
         }
     });
 

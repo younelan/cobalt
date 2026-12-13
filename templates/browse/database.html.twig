@@ -59,20 +59,22 @@
                     <option value="">{{ t('Choose action') }}</option>
                     <option value="empty">{{ t('Empty') }}</option>
                     <option value="drop">{{ t('Drop') }}</option>
-                    {% if not is_pgsql %}
-                        <option value="copy">{{ t('Copy') }}</option>
-                        <option value="move">{{ t('Move') }}</option>
-                    {% endif %}
+                    <option value="copy">{{ t('Copy') }}</option>
+                    <option value="move">{{ t('Move') }}</option>
                 </select>
                 <select class="select select--sm" name="target" id="table-bulk-target" aria-label="{{ t('Target database') }}">
                     <option value="">{{ t('Target database') }}</option>
                     {% for target in target_databases %}<option value="{{ target }}">{{ target }}</option>{% endfor %}
                 </select>
                 <label class="checkline"><input class="checkbox" type="checkbox" name="include_data" value="1" checked> {{ t('Include data') }}</label>
+                <label class="checkline"><input class="checkbox" type="checkbox" name="include_foreign_keys" value="1" checked> {{ t('Foreign keys') }}</label>
+                {% if not is_pgsql %}
+                    <label class="checkline"><input class="checkbox" type="checkbox" name="include_triggers" value="1" checked> {{ t('Triggers') }}</label>
+                {% endif %}
                 <button class="btn btn--sm" type="submit">{{ t('Continue') }}</button>
                 <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>{{ t('Clear') }}</button>
             </div>
-            <p class="hint table-bulk-hint">{{ t('Selected actions are confirmed with a warning on the next screen.') }}{% if is_pgsql %} {{ t('Copy and move are currently MySQL-only.') }}{% endif %}</p>
+            <p class="hint table-bulk-hint">{{ t('Selected actions are confirmed with a warning on the next screen.') }} {{ t('Indexes are always copied.') }}</p>
         <div class="grid-wrap">
         <table class="table">
             <thead>

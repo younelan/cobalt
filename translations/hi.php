@@ -691,4 +691,7 @@ return array (
   'Preview' => 'पूर्वावलोकन',
   'This runs every statement above against the selected database. MySQL DDL cannot be rolled back.' => 'यह ऊपर दिए गए हर स्टेटमेंट को चयनित डेटाबेस पर चलाता है। MySQL DDL को वापस नहीं लौटाया जा सकता।',
   'SQL import completed.' => 'SQL आयात पूर्ण हुआ।',
+  'Indexes are always copied.' => 'इंडेक्स हमेशा कॉपी होते हैं।',
+  'Indexes are always copied; foreign keys and triggers are optional.' => 'इंडेक्स हमेशा कॉपी होते हैं; फ़ॉरेन की और ट्रिगर वैकल्पिक हैं।',
+  'Indexes are always copied; foreign keys are optional.' => 'इंडेक्स हमेशा कॉपी होते हैं; फ़ॉरेन की वैकल्पिक हैं।',
 );

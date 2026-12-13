@@ -691,4 +691,7 @@ return array (
   'Preview' => '预览',
   'This runs every statement above against the selected database. MySQL DDL cannot be rolled back.' => '这将对所选数据库执行上述所有语句。MySQL DDL 无法回滚。',
   'SQL import completed.' => 'SQL 导入完成。',
+  'Indexes are always copied.' => '索引始终会被复制。',
+  'Indexes are always copied; foreign keys and triggers are optional.' => '索引始终会被复制；外键和触发器是可选项。',
+  'Indexes are always copied; foreign keys are optional.' => '索引始终会被复制；外键是可选项。',
 );

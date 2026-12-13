@@ -691,4 +691,7 @@ return array (
   'Preview' => 'プレビュー',
   'This runs every statement above against the selected database. MySQL DDL cannot be rolled back.' => '選択したデータベースに対して上記のすべてのステートメントを実行します。MySQLのDDLはロールバックできません。',
   'SQL import completed.' => 'SQLインポートが完了しました。',
+  'Indexes are always copied.' => 'インデックスは常にコピーされます。',
+  'Indexes are always copied; foreign keys and triggers are optional.' => 'インデックスは常にコピーされます。外部キーとトリガーは任意です。',
+  'Indexes are always copied; foreign keys are optional.' => 'インデックスは常にコピーされます。外部キーは任意です。',
 );
