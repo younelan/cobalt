@@ -17,13 +17,19 @@
     {% if destructive %}
         <section class="panel destructive-panel">
             <div class="panel__head"><h2>{{ t('Destructive statement') }}</h2></div>
-            <p class="muted">{{ t('This statement can destroy data. Review it before running it.') }}</p>
+            <p class="alert">{{ t(destructive_key ?? 'This statement can destroy data. Review it before running it.') }}</p>
+            {% if destructive_object %}<p class="muted">{{ t('Object:') }} <span class="mono">{{ destructive_object }}</span></p>{% endif %}
+            {% if destructive_count > 1 %}<p class="muted">{{ destructive_count }} {{ t('destructive statements in this script.') }}</p>{% endif %}
             <pre class="sql">{{ destructive }}</pre>
             <form method="post" action="{{ url('/sql') }}">
                 <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
                 <input type="hidden" name="database" value="{{ database }}">
                 <input type="hidden" name="sql" value="{{ destructive }}">
                 <input type="hidden" name="confirm" value="1">
+                <label class="checkline" style="margin:12px 0">
+                    <input class="checkbox" type="checkbox" name="ack" value="1" required>
+                    {{ t('I understand this action cannot be undone.') }}
+                </label>
                 <div class="form-actions">
                     <button class="btn btn--danger" type="submit">{{ t('Run destructive statement') }}</button>
                     <a class="btn btn--ghost" href="{{ url('/sql') }}">{{ t('Cancel') }}</a>

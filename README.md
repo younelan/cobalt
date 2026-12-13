@@ -30,7 +30,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   GROUP BY/HAVING), DISTINCT, criteria, sorting, saved queries, SQL copy and CSV export.
 - **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
   columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
-  for simple single-table SELECTs, last-query recall, timings and session history.
+  for simple single-table SELECTs, last-query recall, timings and session history. Destructive
+  statements — including DROP DATABASE/TABLE, TRUNCATE, unqualified DELETE/UPDATE and multi-
+  statement scripts — are classified and require an explicit acknowledgement before running.
 - **Exports and restore**: SQL dumps, zipped CSV archives and SQLite databases from the database or
   table Export menus; import SQL scripts with statement preview, or SQLite files with table/row
   review. Bulk table actions support empty, drop, copy and move, including PostgreSQL cross-database

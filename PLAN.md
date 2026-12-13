@@ -390,6 +390,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Destructive SQL guard. The console now parses every statement in a script and
+  classifies DROP DATABASE/SCHEMA/TABLE, TRUNCATE, ALTER ... DROP, REPLACE and DELETE/UPDATE
+  without WHERE. The confirmation page names the operation and object, reports multi-statement
+  scripts, and requires an explicit acknowledgement before execution. 159 unit + 132 integration
+  tests.
 - 2026-12-13 — SQL autocomplete. Added a schema-backed autocomplete menu: FROM/JOIN/UPDATE/INTO
   suggest tables, SELECT/WHERE/ON/ORDER BY/etc. suggest columns, and `alias.` resolves columns
   from the aliases in the full statement. Includes Ctrl+Space, keyboard navigation and schema

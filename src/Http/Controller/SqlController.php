@@ -68,11 +68,19 @@ final class SqlController extends Controller
             ]);
         }
 
-        if (SqlSafety::isDestructive($sql) && (string) ($request->post['confirm'] ?? '') !== '1') {
+        $findings = SqlSafety::findings($sql);
+
+        if ($findings !== [] && ((string) ($request->post['confirm'] ?? '') !== '1' || (string) ($request->post['ack'] ?? '') !== '1')) {
+            $first = $findings[0];
+
             return $this->render($server, $request, [
                 'database' => $database,
                 'sql' => $sql,
                 'destructive' => $sql,
+                'destructive_kind' => $first['kind'],
+                'destructive_object' => $first['object'],
+                'destructive_count' => count($findings),
+                'destructive_key' => $this->destructiveKey($first['kind']),
             ]);
         }
 
@@ -170,6 +178,10 @@ final class SqlController extends Controller
             'error' => $data['error'] ?? null,
             'result' => $result,
             'destructive' => $data['destructive'] ?? null,
+            'destructive_kind' => $data['destructive_kind'] ?? null,
+            'destructive_object' => $data['destructive_object'] ?? null,
+            'destructive_count' => $data['destructive_count'] ?? 0,
+            'destructive_key' => $data['destructive_key'] ?? null,
             'error_key' => $data['error_key'] ?? null,
             'rows' => $rows,
             'history' => $_SESSION[self::HISTORY_KEY] ?? [],
@@ -263,6 +275,21 @@ final class SqlController extends Controller
             'columns' => $columns,
             'keys' => $keys,
         ];
+    }
+
+    private function destructiveKey(string $kind): string
+    {
+        return match ($kind) {
+            'drop_database' => 'This statement drops a database.',
+            'drop_schema' => 'This statement drops a schema.',
+            'drop_table' => 'This statement drops a table.',
+            'truncate' => 'This statement truncates a table.',
+            'delete_without_where' => 'This statement deletes rows without a WHERE clause.',
+            'update_without_where' => 'This statement updates rows without a WHERE clause.',
+            'alter_drop' => 'This statement drops a column, index, or constraint.',
+            'replace' => 'This statement can replace existing rows.',
+            default => 'This statement contains a destructive operation.',
+        };
     }
 
     private function record(string $sql, SqlResult $result): void

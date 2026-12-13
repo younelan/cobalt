@@ -901,6 +901,8 @@ final class BrowseTest extends TestCase
         ));
         self::assertSame(200, $blocked->status());
         self::assertStringContainsString('Destructive statement', $blocked->body());
+        self::assertStringContainsString('This statement drops a table.', $blocked->body());
+        self::assertStringContainsString('name="ack"', $blocked->body());
         self::assertSame('1', (string) $this->pdo->query(
             "SELECT COUNT(*) FROM information_schema.tables
              WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch_rows'",
@@ -909,7 +911,7 @@ final class BrowseTest extends TestCase
         $confirmed = $this->app()->handle(Request::create(
             'POST',
             '/sql',
-            ['_token' => 'tok', 'sql' => 'DROP TABLE scratch_rows', 'database' => $this->database, 'confirm' => '1'],
+            ['_token' => 'tok', 'sql' => 'DROP TABLE scratch_rows', 'database' => $this->database, 'confirm' => '1', 'ack' => '1'],
         ));
         self::assertSame(200, $confirmed->status());
         self::assertSame('0', (string) $this->pdo->query(

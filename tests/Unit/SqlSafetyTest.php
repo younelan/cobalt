@@ -32,6 +32,21 @@ final class SqlSafetyTest extends TestCase
         self::assertTrue(SqlSafety::isDestructive('DELETE FROM users /* WHERE id = 1 */'));
     }
 
+    public function testClassifiesDropDatabaseAndMultiStatementScripts(): void
+    {
+        $findings = SqlSafety::findings('SELECT 1; DROP DATABASE `legacy_db`;');
+        self::assertCount(1, $findings);
+        self::assertSame('drop_database', $findings[0]['kind']);
+        self::assertSame('legacy_db', $findings[0]['object']);
+        self::assertTrue(SqlSafety::isDestructive('SELECT 1; DROP TABLE users;'));
+    }
+
+    public function testWithDeleteIsDetected(): void
+    {
+        self::assertTrue(SqlSafety::isDestructive('WITH ids AS (SELECT id FROM users) DELETE FROM users'));
+        self::assertFalse(SqlSafety::isDestructive('WITH ids AS (SELECT id FROM users) DELETE FROM users WHERE id IN (SELECT id FROM ids)'));
+    }
+
     public function testOrdinaryWritesAreNotDestructive(): void
     {
         self::assertFalse(SqlSafety::isDestructive('INSERT INTO users (name) VALUES (\'a\')'));
