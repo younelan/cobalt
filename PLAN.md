@@ -275,6 +275,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D36** The schema diagram is rendered from introspected JSON by a small client-side layout
+  (drag/zoom/pan, saved positions), while relationships are created through the existing DDL
+  preview/apply flow — no separate mutation path. PostgreSQL FK references use the schema name,
+  not the database name. It follows the cobaltdesign prototype's ERD interaction model.
 - **D35** The browse grid uses a small progressive-enhancement script (`browse.js`) for inline
   editing and bulk operations, backed by JSON endpoints that reuse `RowEditor`. Primary-key cells
   are not editable inline so a save cannot strand the row key; the row form remains the no-script
@@ -379,6 +383,14 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Structure editor completed and the ERD shipped. Added editing table options
+  (engine/collation/comment via preview), moving an existing column (MySQL FIRST/AFTER), and a
+  visual index builder (column checkboxes, generated name when blank). Built the Schema diagram
+  from the cobaltdesign prototype's ERD: draggable table cards, dotted canvas, curved
+  foreign-key lines anchored to columns, zoom/pan/fit, localStorage layout, and an
+  “Add relationship” form that posts through the DDL preview. PostgreSQL references are now
+  schema-qualified (diagram and FK form), and DDL resolves the selected schema. Verified live with
+  a users→orders foreign key; 140 unit + 107 integration tests.
 - 2026-12-13 — Multi-column editing. A new "Add columns" screen (and the create-table form) uses a
   dynamic add/remove row editor; every row has name, type, null, default, auto-increment, comment,
   and the whole batch previews/applies as one statement (or a positioned chain on MySQL). Types are

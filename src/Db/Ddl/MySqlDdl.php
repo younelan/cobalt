@@ -98,10 +98,31 @@ final class MySqlDdl implements Ddl
         );
     }
 
-    public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement
+    public function tableOptions(string $table, array $options, ?string $schema = null): DdlStatement
     {
+        $parts = [];
+
+        if (($options['engine'] ?? null) !== null && $options['engine'] !== '') {
+            $parts[] = 'ENGINE=' . $options['engine'];
+        }
+
+        if (($options['collation'] ?? null) !== null && $options['collation'] !== '') {
+            $parts[] = 'COLLATE=' . $options['collation'];
+        }
+
+        if (($options['comment'] ?? null) !== null) {
+            $parts[] = 'COMMENT=' . $this->quoteLiteral($options['comment']);
+        }
+
+        return new DdlStatement('ALTER TABLE ' . $this->tableRef($table, $schema) . ' ' . implode(' ', $parts));
+    }
+
+    public function modifyColumn(string $table, Column $column, ?string $schema = null, ?string $after = null, bool $first = false): DdlStatement
+    {
+        $position = $first ? ' FIRST' : ($after !== null ? ' AFTER ' . $this->quote($after) : '');
+
         return new DdlStatement(
-            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' MODIFY COLUMN ' . $this->columnDefinition($column),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' MODIFY COLUMN ' . $this->columnDefinition($column) . $position,
         );
     }
 

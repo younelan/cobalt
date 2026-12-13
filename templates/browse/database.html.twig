@@ -23,6 +23,7 @@
                 <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
                 <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
             </form>
+            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/diagram') }}">{{ t('Diagram') }}</a>
             <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/table/new') }}">{{ t('Create table') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/drop') }}">{{ t('Drop database') }}</a>
         </div>

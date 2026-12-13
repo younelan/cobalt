@@ -13,6 +13,7 @@ use Cobalt\Http\Controller\ConnectionsController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
+use Cobalt\Http\Controller\DiagramController;
 use Cobalt\Http\Controller\DatabaseAdminController;
 use Cobalt\Http\Controller\GridController;
 use Cobalt\Http\Controller\ImportController;
@@ -102,6 +103,7 @@ return static function (Request $request, array $config): App {
     $userController = new UserController($auth, $view);
     $gridController = new GridController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $tableAdminController = new TableAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $diagramController = new DiagramController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -110,6 +112,7 @@ return static function (Request $request, array $config): App {
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
     $router->get('/databases/new', [$databaseAdminController, 'createForm']);
+    $router->get('/databases/{catalog}/diagram', [$diagramController, 'index']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
     $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);

@@ -435,6 +435,19 @@ final class PostgresTest extends TestCase
         }
     }
 
+    public function testDiagramShowsRelationships(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/diagram',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Schema diagram', $response->body());
+        self::assertStringContainsString('fk_orders_customer', $response->body());
+        self::assertStringContainsString('"edges"', $response->body());
+    }
+
     public function testBrowsePageRenders(): void
     {
         $response = $this->app()->handle(Request::create(

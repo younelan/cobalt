@@ -1,0 +1,97 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Schema diagram') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <p class="muted"><a href="{{ database_url }}">{{ catalog }}</a> <span class="mono">· {{ schema }}</span></p>
+            <h1>{{ t('Schema diagram') }}</h1>
+            <p class="muted">{{ node_count }} {{ t('tables') }} · {{ edge_count }} {{ t('relationships') }}</p>
+        </div>
+        <div class="head-actions">
+            <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
+            <button class="btn btn--sm" type="button" id="erd-add">{{ t('Add relationship') }}</button>
+        </div>
+    </div>
+
+    <details class="panel erd-add" id="relationship-panel">
+        <summary>{{ t('Add relationship') }}</summary>
+        <form method="post" action="{{ preview_url }}" class="erd-add__form">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="op" value="add_foreign_key">
+            <input type="hidden" name="back" value="{{ diagram_url }}">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="fk-table">{{ t('From table') }}</label>
+                    <select class="select" id="fk-table" name="table" required>
+                        {% for table in tables %}<option value="{{ table }}">{{ table }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fk-columns">{{ t('From columns') }}</label>
+                    <input class="input" id="fk-columns" name="columns" list="fk-from-columns" placeholder="customer_id" required>
+                    <datalist id="fk-from-columns"></datalist>
+                </div>
+                <div class="field">
+                    <label for="fk-reference">{{ t('To table') }}</label>
+                    <select class="select" id="fk-reference" name="reference" required>
+                        {% for table in table_refs %}<option value="{{ table }}">{{ table }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fk-referenced-columns">{{ t('To columns') }}</label>
+                    <input class="input" id="fk-referenced-columns" name="referenced_columns" list="fk-to-columns" placeholder="id" required>
+                    <datalist id="fk-to-columns"></datalist>
+                </div>
+                <div class="field">
+                    <label for="fk-name">{{ t('Constraint name') }}</label>
+                    <input class="input" id="fk-name" name="name" placeholder="fk_orders_customer" required>
+                </div>
+                <div class="field">
+                    <label for="fk-on-delete">{{ t('On delete') }}</label>
+                    <select class="select" id="fk-on-delete" name="on_delete">
+                        {% for action in ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] %}<option value="{{ action }}">{{ action }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fk-on-update">{{ t('On update') }}</label>
+                    <select class="select" id="fk-on-update" name="on_update">
+                        {% for action in ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] %}<option value="{{ action }}">{{ action }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn--sm" type="submit">{{ t('Preview SQL') }}</button>
+                <button class="btn btn--ghost btn--sm" type="button" id="erd-cancel">{{ t('Cancel') }}</button>
+            </div>
+        </form>
+    </details>
+
+    <div class="erd" id="erd">
+        <div class="erd-toolbar">
+            <button class="icon-btn" type="button" id="erd-zoom-out" title="{{ t('Zoom out') }}">−</button>
+            <span class="erd-zoom" id="erd-zoom">100%</span>
+            <button class="icon-btn" type="button" id="erd-zoom-in" title="{{ t('Zoom in') }}">＋</button>
+            <button class="icon-btn" type="button" id="erd-fit" title="{{ t('Fit') }}">⤢</button>
+            <button class="icon-btn" type="button" id="erd-reset" title="{{ t('Reset layout') }}">↺</button>
+        </div>
+        <div class="erd-status">{{ node_count }} {{ t('tables') }} <span class="tick">·</span> {{ edge_count }} {{ t('relationships') }}</div>
+        <div class="erd-viewport" id="erd-viewport">
+            <div class="erd-canvas" id="erd-canvas">
+                <svg class="erd-edges" id="erd-edges"></svg>
+                <div class="erd-cards" id="erd-cards"></div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="application/json" id="erd-data">{{ diagram|raw }}</script>
+    <script type="application/json" id="erd-columns">{{ columns_by_table|raw }}</script>
+    <script src="{{ assets }}/diagram.js?v={{ assets_version }}" defer></script>
+{% endblock %}

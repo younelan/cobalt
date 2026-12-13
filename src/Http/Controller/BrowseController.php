@@ -297,6 +297,7 @@ final class BrowseController extends Controller
             'column_keys' => $columnKeys,
             'message' => $message,
             'maintenance_error' => ($request->query['msg'] ?? '') === 'maintenance_failed' ? (string) ($request->query['detail'] ?? '') : null,
+            'is_pgsql' => $server->driver()->key() === 'pgsql',
             'can_alter' => $server->privileges()?->allows('ALTER', $catalog, $table->name) ?? true,
             'current_url' => $base . '/structure',
             'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),

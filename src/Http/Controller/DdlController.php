@@ -128,7 +128,10 @@ final class DdlController extends Controller
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
             'table' => $table,
-            'columns' => (string) ($request->query['columns'] ?? $request->query['column'] ?? ''),
+            'selected_columns' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) ($request->query['columns'] ?? $request->query['column'] ?? '')),
+            ))),
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
         ]));
     }
@@ -147,11 +150,14 @@ final class DdlController extends Controller
         [$server, $catalog, $table] = $resolved;
         $catalogs = $this->catalogs($server);
         $tables = [];
+        $isPg = $server->driver()->key() === 'pgsql';
 
         foreach ($catalogs as $name) {
             try {
-                foreach ($server->schema($name)->tables as $candidate) {
-                    $tables[] = $name . '.' . $candidate->name;
+                $schema = $server->schema($name, $isPg ? 'public' : null);
+
+                foreach ($schema->tables as $candidate) {
+                    $tables[] = ($isPg ? $schema->name : $name) . '.' . $candidate->name;
                 }
             } catch (PDOException) {
                 // A database we cannot read should not break the whole list.
@@ -282,6 +288,7 @@ final class DdlController extends Controller
             'create_table' => $this->createTable($server, $catalog, $input, $structure),
             'add_column' => $this->columnChange($server, $catalog, $input, $ddl, false, $structure),
             'add_columns' => $this->addColumnsBatch($server, $catalog, $input, $ddl, $structure),
+            'table_options' => $this->tableOptions($server, $catalog, $input, $ddl, $structure),
             'modify_column' => $this->columnChange($server, $catalog, $input, $ddl, true, $structure),
             'drop_column' => $this->dropColumn($server, $catalog, $input, $ddl, $structure),
             'drop_columns' => $this->dropColumns($server, $catalog, $input, $ddl, $structure),
@@ -354,7 +361,23 @@ final class DdlController extends Controller
             }
 
             $column = $this->columnFromInput($input, $existing->position, $existing->name, $types);
-            $statement = $ddl->modifyColumn($table->name, $column, $table->schema);
+            $after = null;
+            $first = false;
+            $position = (string) ($input['position'] ?? '');
+
+            if ($server->driver()->key() === 'mysql' && $position !== '') {
+                if ($position === 'first') {
+                    $first = true;
+                } elseif (str_starts_with($position, 'after:')) {
+                    $after = substr($position, 6);
+
+                    if ($after === $column->name || $table->column($after) === null) {
+                        throw new DdlException('Unknown column for AFTER.');
+                    }
+                }
+            }
+
+            $statement = $ddl->modifyColumn($table->name, $column, $table->schema, $after, $first);
             $summary = sprintf('Change column %s.%s.', $table->name, $column->name);
         } else {
             $column = $this->columnFromInput($input, count($table->columns) + 1, null, $types);
@@ -382,6 +405,38 @@ final class DdlController extends Controller
         }
 
         return [[$statement], $summary, $structure($table->name)];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function tableOptions(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $options = ['comment' => (string) ($input['comment'] ?? '')];
+
+        if ($server->driver()->key() === 'mysql') {
+            $engine = trim((string) ($input['engine'] ?? ''));
+            $collation = trim((string) ($input['collation'] ?? ''));
+
+            if ($engine !== '' && preg_match('/^[A-Za-z0-9_]{1,32}$/', $engine) !== 1) {
+                throw new DdlException('Invalid storage engine.');
+            }
+
+            if ($collation !== '' && preg_match('/^[A-Za-z0-9_]{1,64}$/', $collation) !== 1) {
+                throw new DdlException('Invalid collation.');
+            }
+
+            $options['engine'] = $engine !== '' ? $engine : null;
+            $options['collation'] = $collation !== '' ? $collation : null;
+        }
+
+        return [
+            [$ddl->tableOptions($table->name, $options, $table->schema)],
+            'Change table options.',
+            $structure($table->name),
+        ];
     }
 
     /**
@@ -518,8 +573,14 @@ final class DdlController extends Controller
     private function addIndex(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
-        $name = $this->identifier((string) ($input['name'] ?? ''), 'Index name');
-        $columns = array_values(array_filter(array_map('trim', explode(',', (string) ($input['columns'] ?? '')))));
+        $rawColumns = $input['columns'] ?? [];
+        $columns = is_array($rawColumns)
+            ? array_values(array_filter(array_map(static fn (mixed $column): string => trim((string) $column), $rawColumns)))
+            : array_values(array_filter(array_map('trim', explode(',', (string) $rawColumns))));
+        $requestedName = trim((string) ($input['name'] ?? ''));
+        $name = $requestedName !== ''
+            ? $this->identifier($requestedName, 'Index name')
+            : substr(preg_replace('/[^A-Za-z0-9_]+/', '_', 'idx_' . $table->name . '_' . implode('_', $columns)), 0, 63);
 
         if ($columns === []) {
             throw new DdlException('Choose at least one column for the index.');
@@ -672,7 +733,8 @@ final class DdlController extends Controller
 
     private function table(ServerConnection $server, string $catalog, string $name): Table
     {
-        $table = $server->schema($catalog)->table($name);
+        $schema = $this->currentSchema($server, $catalog);
+        $table = $server->schema($catalog, $schema)->table($name);
 
         if ($table === null) {
             throw new DdlException('Unknown table.');

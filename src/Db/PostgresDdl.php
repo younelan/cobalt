@@ -82,7 +82,17 @@ final class PostgresDdl implements Ddl
         );
     }
 
-    public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement
+    public function tableOptions(string $table, array $options, ?string $schema = null): DdlStatement
+    {
+        $comment = $options['comment'] ?? null;
+        $value = $comment === null || $comment === '' ? 'NULL' : $this->quoteLiteral($comment);
+
+        return new DdlStatement(
+            'COMMENT ON TABLE ' . $this->tableRef($table, $schema) . ' IS ' . $value,
+        );
+    }
+
+    public function modifyColumn(string $table, Column $column, ?string $schema = null, ?string $after = null, bool $first = false): DdlStatement
     {
         $reference = $this->tableRef($table, $schema);
         $name = $this->quote($column->name);

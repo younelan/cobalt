@@ -466,6 +466,88 @@ final class BrowseTest extends TestCase
         self::assertSame(['id', 'first_a', 'first_b', 'a', 'b', 'c', 'd', 'e', 'f'], $ordered);
     }
 
+    public function testTableOptionsColumnMoveAndIndexPicker(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch6 (id INT AUTO_INCREMENT PRIMARY KEY, a INT, b INT, c INT)');
+
+        $options = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'table_options',
+                'table' => 'scratch6',
+                'engine' => 'InnoDB',
+                'collation' => '',
+                'comment' => 'scratch table',
+                'back' => '/databases/' . $this->database . '/scratch6/structure',
+            ],
+        ));
+        self::assertSame(200, $options->status());
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $options->body(), $matches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+        self::assertSame('scratch table', $this->pdo->query(
+            "SELECT table_comment FROM information_schema.tables
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch6'",
+        )->fetchColumn());
+
+        $move = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'modify_column',
+                'table' => 'scratch6',
+                'column' => 'b',
+                'type' => 'int',
+                'nullable' => '1',
+                'position' => 'after:c',
+                'back' => '/databases/' . $this->database . '/scratch6/structure',
+            ],
+        ));
+        self::assertSame(200, $move->status());
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $move->body(), $moveMatches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $moveMatches[1]],
+        ));
+        $order = $this->pdo->query(
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch6' ORDER BY ordinal_position",
+        )->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['id', 'a', 'c', 'b'], $order);
+
+        $index = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'add_index',
+                'table' => 'scratch6',
+                'name' => '',
+                'columns' => ['a', 'b'],
+                'back' => '/databases/' . $this->database . '/scratch6/structure',
+            ],
+        ));
+        self::assertSame(200, $index->status());
+        self::assertStringContainsString('idx_scratch6_a_b', html_entity_decode($index->body()));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $index->body(), $indexMatches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $indexMatches[1]],
+        ));
+        self::assertSame('2', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.statistics
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch6' AND index_name = 'idx_scratch6_a_b'",
+        )->fetchColumn());
+    }
+
     public function testBulkColumnDropAndColumnPosition(): void
     {
         $this->pdo->exec('CREATE TABLE scratch4 (id INT AUTO_INCREMENT PRIMARY KEY, a VARCHAR(20), b VARCHAR(20), c VARCHAR(20))');
@@ -558,6 +640,61 @@ final class BrowseTest extends TestCase
         ));
         self::assertSame(302, $dropped->status());
         self::assertSame('0', (string) $this->pdo->query("SHOW TABLES LIKE 'scratch3_renamed'")->rowCount());
+    }
+
+    public function testDiagramShowsTablesAndRelationships(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/diagram',
+        ));
+
+        self::assertSame(200, $response->status());
+        $body = $response->body();
+        self::assertStringContainsString('Schema diagram', $body);
+        self::assertStringContainsString('customers', $body);
+        self::assertStringContainsString('orders', $body);
+        self::assertStringContainsString('erd-data', $body);
+        self::assertStringContainsString('fk_orders_customer', $body);
+    }
+
+    public function testDiagramAddRelationshipGoesThroughPreview(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch_parent (id INT PRIMARY KEY)');
+        $this->pdo->exec('CREATE TABLE scratch_child (id INT PRIMARY KEY, pid INT)');
+
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'add_foreign_key',
+                'table' => 'scratch_child',
+                'name' => 'fk_child_parent',
+                'columns' => 'pid',
+                'reference' => $this->database . '.scratch_parent',
+                'referenced_columns' => 'id',
+                'on_delete' => 'CASCADE',
+                'on_update' => 'RESTRICT',
+                'back' => '/databases/' . $this->database . '/diagram',
+            ],
+        ));
+        self::assertSame(200, $preview->status());
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+        $applied = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+        self::assertSame(302, $applied->status());
+        self::assertSame(
+            'fk_child_parent',
+            (string) $this->pdo->query(
+                "SELECT constraint_name FROM information_schema.referential_constraints
+                 WHERE constraint_schema = '" . $this->database . "' AND table_name = 'scratch_child'",
+            )->fetchColumn(),
+        );
     }
 
     public function testUnknownTableIs404(): void

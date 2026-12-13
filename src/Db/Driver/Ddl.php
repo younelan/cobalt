@@ -25,7 +25,12 @@ interface Ddl
      */
     public function addColumns(string $table, array $columns, ?string $schema = null): DdlStatement;
 
-    public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement;
+    /**
+     * @param array{engine?: ?string, collation?: ?string, comment?: ?string} $options
+     */
+    public function tableOptions(string $table, array $options, ?string $schema = null): DdlStatement;
+
+    public function modifyColumn(string $table, Column $column, ?string $schema = null, ?string $after = null, bool $first = false): DdlStatement;
 
     public function dropColumn(string $table, string $column, ?string $schema = null): DdlStatement;
 

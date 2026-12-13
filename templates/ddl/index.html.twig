@@ -33,13 +33,22 @@
         <div class="form-grid">
             <div class="field">
                 <label for="index-name">{{ t('Index name') }}</label>
-                <input class="input" id="index-name" name="name" placeholder="idx_email" required>
+                <input class="input" id="index-name" name="name" placeholder="{{ t('Generated if blank') }}">
             </div>
-            <div class="field">
-                <label for="index-columns">{{ t('Columns') }}</label>
-                <input class="input" id="index-columns" name="columns" value="{{ columns }}" placeholder="email, created_at" required>
-                <span class="hint">{{ t('Comma-separated, in index order.') }}</span>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+            <label>{{ t('Columns') }}</label>
+            <div class="check-grid">
+                {% for column in table.columns %}
+                    <label class="checkline">
+                        <input class="checkbox" type="checkbox" name="columns[]" value="{{ column.name }}"
+                               {{ column.name in selected_columns ? 'checked' : '' }}>
+                        <span class="mono">{{ column.name }}</span>
+                    </label>
+                {% endfor %}
             </div>
+            <span class="hint">{{ t('Selected columns are used in table order.') }}</span>
         </div>
 
         <label class="check" style="margin-top:12px">

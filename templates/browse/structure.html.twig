@@ -35,6 +35,7 @@
                 <a class="btn btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
                 <a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>
                 <a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>
+                <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/diagram') }}">{{ t('Diagram') }}</a>
             {% endif %}
         </div>
     </div>
@@ -52,6 +53,39 @@
             <div class="stat"><span class="stat__value mono">{{ table_details['Auto increment'] }}</span><span class="stat__label">{{ t('Auto increment') }}</span></div>
         {% endif %}
     </div>
+
+    {% if can_alter %}
+        <section class="panel" style="margin-bottom:16px">
+            <div class="panel__head"><h2>{{ t('Table options') }}</h2></div>
+            <form method="post" action="{{ preview_url }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="op" value="table_options">
+                <input type="hidden" name="table" value="{{ table.name }}">
+                <input type="hidden" name="back" value="{{ current_url }}">
+                <div class="form-grid">
+                    {% if not is_pgsql %}
+                        <div class="field">
+                            <label for="table-engine">{{ t('Storage engine') }}</label>
+                            <select class="select" id="table-engine" name="engine">
+                                {% for engine in ['InnoDB', 'MyISAM', 'MEMORY', 'CSV', 'ARCHIVE', 'BLACKHOLE'] %}
+                                    <option value="{{ engine }}" {{ engine == table.engine ? 'selected' : '' }}>{{ engine }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="table-collation">{{ t('Collation') }}</label>
+                            <input class="input" id="table-collation" name="collation" value="{{ table_details['Collation']|default('') }}" placeholder="utf8mb4_0900_ai_ci">
+                        </div>
+                    {% endif %}
+                    <div class="field">
+                        <label for="table-comment">{{ t('Table comment') }}</label>
+                        <input class="input" id="table-comment" name="comment" value="{{ table.comment }}">
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Preview SQL') }}</button></div>
+            </form>
+        </section>
+    {% endif %}
 
     {% if table_details is not empty %}
         <section class="panel" style="margin-bottom:16px">
