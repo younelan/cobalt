@@ -789,3 +789,6 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — Query builder SQL editor fail-open. Added a fallback that renders plain visible
   textarea text if the highlight overlay ever fails to populate; generated SQL is highlighted once
   the overlay confirms content.
+- 2026-12-13 — Clicking the Design tab from an edited SQL view now applies the SQL automatically
+  (same constrained parser as Apply to design); unsupported SQL stays on the SQL tab with its
+  error. This removes the extra Apply click for normal round-tripping.

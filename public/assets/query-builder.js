@@ -795,6 +795,7 @@
         }
 
         sqlError.hidden = true;
+        sqlError.textContent = '';
 
         if (!payload.ok) {
             sqlError.textContent = payload.message || __c('Query failed.');
@@ -905,6 +906,7 @@
         body.set('sql', sqlText.value);
         const payload = await postJson(root.dataset.parseUrl, body);
         sqlError.hidden = true;
+        sqlError.textContent = '';
 
         if (!payload.ok) {
             sqlError.textContent = payload.message || __c('Query failed.');
@@ -1136,7 +1138,16 @@
     document.getElementById('qb-refresh-sql')?.addEventListener('click', buildSql);
     document.getElementById('qb-apply-sql')?.addEventListener('click', applySqlToDesign);
     sqlText?.addEventListener('input', () => { sqlDirty = true; buildVersion++; sqlError.hidden = true; });
-    viewTabs.forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.qbView)));
+    viewTabs.forEach((tab) => tab.addEventListener('click', () => {
+        const view = tab.dataset.qbView;
+
+        if (view === 'design' && currentView === 'sql' && sqlDirty) {
+            applySqlToDesign();
+            return;
+        }
+
+        showView(view);
+    }));
     showView('design');
     renderSaved();
     renderAll();
