@@ -122,11 +122,22 @@ Tests create throwaway databases and drop them afterwards.
 
 v1 covers the `public` schema; a blank database connects to `postgres` and the list is browsable.
 
-PostgreSQL from the browser is **disabled by default** (`postgres_in_web => false`), because on some
-Homebrew builds `pdo_pgsql` crashes PHP on connect — a segfault that no PHP code can catch. With the
-guard on, the login returns a clear message instead of an empty page. CLI and the test suite are
-unaffected. Once PHP is healthy (reinstall, or php-fpm instead of mod_php), set
-`postgres_in_web => true`.
+PostgreSQL works under the CLI, the test suite and the built-in server. It is **disabled for
+Apache's mod_php by default** (`postgres_in_web => false`), because on this kind of Homebrew build
+libpq crashes the Apache child on connect — a segfault that no PHP code can catch. Note that both
+PDO and the native `pg_connect()` die in that process, with or without SSL, while the same code
+works from the CLI: it is the SAPI, not PDO.
+
+If you need PostgreSQL in a browser today:
+
+```bash
+php -S 127.0.0.1:8899 -t /path/to/cobalt
+# open http://127.0.0.1:8899/ and log in with the PostgreSQL engine
+```
+
+For Apache, switch from mod_php to php-fpm (separate process, same as CLI), or reinstall PHP, then
+set `postgres_in_web => true`. Anywhere else, the guard returns a clear message instead of an empty
+response.
 
 ## License
 

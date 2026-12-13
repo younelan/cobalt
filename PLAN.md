@@ -340,6 +340,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Diagnosed the PostgreSQL crash precisely: same PHP, ini, drivers and libpq under
+  Apache and CLI; PDO *and* `pg_connect()` both die inside Apache (empty reply, SSL on or off),
+  while CLI works. The app itself works with PostgreSQL under `cli-server` (verified: login 302,
+  home 200). The web guard now allows `cli` and `cli-server`; `php -S` is the documented workaround,
+  php-fpm the permanent fix. README updated.
 - 2026-12-13 — PostgreSQL database list now counts tables per database by opening each catalog
   briefly; inaccessible ones keep zero. Verified with a second database containing a table.
   124 unit tests + 72 integration tests.
