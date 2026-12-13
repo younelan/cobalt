@@ -490,4 +490,6 @@ return array (
   'Sort' => 'Sort',
   'Show' => 'Show',
   'Criteria' => 'Criteria',
+  'Connected' => 'Connected',
+  'Session credentials only' => 'Session credentials only',
 );

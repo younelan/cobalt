@@ -1423,3 +1423,210 @@ html[data-theme='light'] .page-head {
     background: linear-gradient(90deg, var(--accent), var(--accent-strong) 45%, transparent);
 }
 .login__head h1 { letter-spacing: -0.025em; }
+
+/* =====================================================================
+   Sidebar rail and professional chrome details
+   ===================================================================== */
+
+.sidebar {
+    padding: 18px 14px 16px;
+    gap: 16px;
+}
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+}
+.section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+}
+
+.server-card {
+    position: relative;
+    gap: 4px;
+    padding: 12px 13px;
+    border-radius: 11px;
+    background:
+        linear-gradient(135deg, rgba(61, 120, 255, 0.10), transparent 70%),
+        var(--surface-2);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 30px -24px rgba(0, 0, 0, 0.8);
+    overflow: hidden;
+}
+.server-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent 80%);
+}
+.server-card__head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.server-card__dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+}
+.server-host {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    font-weight: 600;
+}
+.server-card__driver {
+    flex: none;
+    padding: 2px 6px;
+    border: 1px solid var(--accent-line);
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 600 8.5px/1.3 var(--mono);
+    letter-spacing: 0.06em;
+}
+.server-card__user { color: var(--text-muted); font-size: 11.5px; padding-left: 14px; }
+.server-card__meta { color: var(--text-faint); font-size: 10px; padding-left: 14px; }
+
+.nav { gap: 4px; }
+.nav-link {
+    min-height: 38px;
+    gap: 10px;
+    border-radius: 9px;
+    padding: 6px 9px;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+.nav-link:hover { transform: translateX(2px); }
+.nav-icon {
+    width: 18px;
+    height: 18px;
+    padding: 5px;
+    box-sizing: content-box;
+    flex: none;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.nav-link:hover .nav-icon {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.nav-link.is-active .nav-icon {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+.nav-link.is-active {
+    background: linear-gradient(135deg, rgba(61, 120, 255, 0.30), rgba(61, 120, 255, 0.10));
+    border-color: var(--accent-line);
+    box-shadow: inset 3px 0 0 var(--accent), 0 12px 24px -18px var(--glow);
+}
+.nav-link.is-active::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+}
+
+.sidebar__foot { padding-top: 14px; display: grid; gap: 10px; }
+.sidebar__note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 0 2px;
+    color: var(--text-faint);
+    font-size: 10px;
+}
+.sidebar__note-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--success);
+}
+.sidebar__foot .btn { height: 34px; font-size: 12px; }
+
+/* Home action cards with icon tiles */
+.action-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+}
+.action-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid var(--accent-line);
+    background: linear-gradient(135deg, var(--accent-soft), transparent);
+    color: var(--accent);
+}
+.action-card__icon svg { width: 22px; height: 22px; }
+.action-card__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.action-card__arrow { color: var(--text-faint); font-size: 17px; transition: transform 120ms ease, color 120ms ease; }
+.action-card:hover .action-card__arrow { color: var(--accent); transform: translateX(3px); }
+
+/* Motion and control finish */
+.btn, .input, .select, .tab, .nav-link { transition-duration: 140ms; }
+.btn:focus-visible, .input:focus-visible, .select:focus-visible, .nav-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.main > * { animation: cobalt-rise 220ms ease both; }
+@keyframes cobalt-rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .main > * { animation: none; }
+    .nav-link:hover { transform: none; }
+}
+
+html[data-theme='light'] .nav-icon {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #86a5cc;
+}
+html[data-theme='light'] .nav-link:hover .nav-icon {
+    background: rgba(96, 150, 255, 0.16);
+    border-color: rgba(109, 155, 255, 0.28);
+    color: #ffffff;
+}
+html[data-theme='light'] .nav-link.is-active .nav-icon {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+html[data-theme='light'] .server-card__user { color: #a9c1de; }
+html[data-theme='light'] .server-card__meta { color: #8fa8c8; }
+html[data-theme='light'] .sidebar__note { color: #8fa8c8; }
+html[data-theme='light'] .section-title::after { background: linear-gradient(90deg, #24446c, transparent); }
+
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) .nav-icon {
+        background: rgba(255, 255, 255, 0.055);
+        border-color: rgba(255, 255, 255, 0.10);
+        color: #86a5cc;
+    }
+    html:not([data-theme]) .server-card__user { color: #a9c1de; }
+    html:not([data-theme]) .server-card__meta { color: #8fa8c8; }
+    html:not([data-theme]) .sidebar__note { color: #8fa8c8; }
+}

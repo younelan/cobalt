@@ -1,13 +1,19 @@
-<p class="section-title">{{ t('Server') }}</p>
+<p class="section-title"><span>{{ t('Server') }}</span></p>
 <div class="server-card">
-    <span class="server-host mono">{{ server.label }}</span>
-    <span class="muted">{{ server.user }}</span>
+    <div class="server-card__head">
+        <span class="server-card__dot" aria-hidden="true"></span>
+        <span class="server-host mono">{{ server.label }}</span>
+        {% if server.driver %}<span class="server-card__driver">{{ server.driver == 'pgsql' ? 'PG' : 'MySQL' }}</span>{% endif %}
+    </div>
+    <span class="server-card__user">{{ server.user }}</span>
     {% if server.version %}
-        <span class="faint mono">{{ server.driver }} {{ server.version }}</span>
+        <span class="server-card__meta">{{ t('Connected') }} · {{ server.version }}</span>
+    {% else %}
+        <span class="server-card__meta">{{ t('Connected') }}</span>
     {% endif %}
 </div>
 
-<p class="section-title">{{ t('Navigate') }}</p>
+<p class="section-title"><span>{{ t('Navigate') }}</span></p>
 <nav class="nav">
     <a class="nav-link {{ current_path == '/' ? 'is-active' : '' }}" href="{{ url('/') }}">
         <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">
@@ -48,6 +54,7 @@
 </nav>
 
 <div class="sidebar__foot">
+    <p class="sidebar__note"><span class="sidebar__note-dot" aria-hidden="true"></span>{{ t('Session credentials only') }}</p>
     <form method="post" action="{{ url('/logout') }}">
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
         <button class="btn btn--ghost btn--block" type="submit">{{ t('Disconnect') }}</button>
