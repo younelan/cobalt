@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Visual refresh. Replaced the near-black monochrome chrome with a cobalt system:
+  deep navy surfaces in dark mode and an icy blue light mode, one cobalt accent used for primary
+  buttons, focus rings, active navigation, tabs and charts; blue-tinted borders, soft card shadows,
+  larger headings, card-style stats and a branded cobalt mark. Also fixed the mono structure title
+  and moved saved queries into a dropdown so the builder toolbar no longer wraps. 146 unit + 109
+  integration tests.
 - 2026-12-13 — Query builder upgraded and drag-to-relate added. The ERD now creates relationships
   by dragging one column onto another (PK→FK direction detected and swapped), pre-filling the
   preview form. The visual query builder supports editable INNER/LEFT/RIGHT joins (auto-derived
