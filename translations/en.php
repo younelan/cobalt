@@ -13,4 +13,6 @@ return [
     'Routing, rendering and CSRF are wired. Next: connect to a database (M1).' => 'Routing, rendering and CSRF are wired. Next: connect to a database (M1).',
     'Check CSRF' => 'Check CSRF',
     'Token accepted' => 'Token accepted',
+    'Connection' => 'Connection',
+    'Not connected' => 'Not connected',
 ];

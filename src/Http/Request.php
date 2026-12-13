@@ -21,10 +21,11 @@ final class Request
         public readonly array $query = [],
         public readonly array $post = [],
         public readonly array $server = [],
+        public readonly bool $prettyUrls = false,
     ) {
     }
 
-    public static function fromGlobals(?string $basePath = null): self
+    public static function fromGlobals(?string $basePath = null, bool $prettyUrls = false): self
     {
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
@@ -33,9 +34,9 @@ final class Request
         $base = $basePath ?? self::detectBasePath();
 
         $path = self::stripBase($path, $base);
-        $path = self::frontControllerToRoot($path, (string) ($_SERVER['SCRIPT_NAME'] ?? ''), $base);
+        $path = self::stripFrontController($path, (string) ($_SERVER['SCRIPT_NAME'] ?? ''), $base);
 
-        return new self($method, $path, $base, $_GET, $_POST, $_SERVER);
+        return new self($method, $path, $base, $_GET, $_POST, $_SERVER, $prettyUrls);
     }
 
     /**
@@ -48,12 +49,13 @@ final class Request
         string $uri,
         array $post = [],
         ?string $basePath = '',
+        bool $prettyUrls = false,
     ): self {
         $path = parse_url($uri, PHP_URL_PATH);
         $path = is_string($path) && $path !== '' ? rawurldecode($path) : '/';
         $base = $basePath ?? '';
 
-        return new self(strtoupper($method), self::stripBase($path, $base), $base, [], $post, []);
+        return new self(strtoupper($method), self::stripBase($path, $base), $base, [], $post, [], $prettyUrls);
     }
 
     /**
@@ -98,11 +100,13 @@ final class Request
     {
         $path = '/' . ltrim($path, '/');
 
-        if ($path === '/') {
-            return $this->basePath === '' ? '/' : $this->basePath . '/';
+        if ($this->prettyUrls) {
+            return $path === '/'
+                ? ($this->basePath === '' ? '/' : $this->basePath . '/')
+                : $this->basePath . $path;
         }
 
-        return $this->basePath . $path;
+        return $this->basePath . '/index.php' . ($path === '/' ? '' : $path);
     }
 
     private static function stripBase(string $path, string $base): string
@@ -119,10 +123,10 @@ final class Request
     }
 
     /**
-     * Requesting the front controller itself (/cobalt/index.php) means the app root,
-     * not a route named "index.php".
+     * The front controller can appear in the path: /cobalt/index.php (root) or
+     * /cobalt/index.php/databases (PATH_INFO). Either way it is not part of the route.
      */
-    private static function frontControllerToRoot(string $path, string $script, string $base): string
+    private static function stripFrontController(string $path, string $script, string $base): string
     {
         if ($script === '') {
             return $path;
@@ -132,6 +136,14 @@ final class Request
             ? substr($script, strlen($base))
             : $script;
 
-        return $path === $scriptPath ? '/' : $path;
+        if ($path === $scriptPath) {
+            return '/';
+        }
+
+        if (str_starts_with($path, $scriptPath . '/')) {
+            return substr($path, strlen($scriptPath));
+        }
+
+        return $path;
     }
 }

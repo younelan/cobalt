@@ -14,8 +14,8 @@ final class RequestTest extends TestCase
         $request = Request::create('GET', '/tables/7', [], '');
 
         self::assertSame('/tables/7', $request->path);
-        self::assertSame('/tables/7', $request->url('/tables/7'));
-        self::assertSame('/', $request->url('/'));
+        self::assertSame('/index.php/tables/7', $request->url('/tables/7'));
+        self::assertSame('/index.php', $request->url('/'));
     }
 
     public function testSubdirectoryDeploymentStripsBasePath(): void
@@ -23,6 +23,14 @@ final class RequestTest extends TestCase
         $request = Request::create('GET', '/cobalt/tables/7', [], '/cobalt');
 
         self::assertSame('/tables/7', $request->path);
+        self::assertSame('/cobalt/index.php/tables/7', $request->url('/tables/7'));
+        self::assertSame('/cobalt/index.php', $request->url('/'));
+    }
+
+    public function testPrettyUrlsWhenEnabled(): void
+    {
+        $request = Request::create('GET', '/cobalt/tables/7', [], '/cobalt', true);
+
         self::assertSame('/cobalt/tables/7', $request->url('/tables/7'));
         self::assertSame('/cobalt/', $request->url('/'));
     }
@@ -57,6 +65,23 @@ final class RequestTest extends TestCase
 
             self::assertSame('/cobalt/public', $request->basePath);
             self::assertSame('/', $request->path);
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    public function testPathInfoBecomesTheRoute(): void
+    {
+        $previous = $_SERVER;
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['REQUEST_URI'] = '/cobalt/index.php/tables/7?page=2';
+        $_SERVER['SCRIPT_NAME'] = '/cobalt/index.php';
+
+        try {
+            $request = Request::fromGlobals();
+
+            self::assertSame('/cobalt', $request->basePath);
+            self::assertSame('/tables/7', $request->path);
         } finally {
             $_SERVER = $previous;
         }

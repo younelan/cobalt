@@ -22,6 +22,7 @@ final class AppTest extends TestCase
         self::assertSame(200, $response->status());
         self::assertStringContainsString('<!doctype html>', $response->body());
         self::assertStringContainsString('M0 is in place', $response->body());
+        self::assertStringContainsString('assets/app.css', $response->body());
     }
 
     public function testUnknownRouteRenders404Page(): void
@@ -57,7 +58,7 @@ final class AppTest extends TestCase
 
         self::assertSame(200, $response->status());
         self::assertStringContainsString('data-base="/cobalt"', $response->body());
-        self::assertStringContainsString('href="/cobalt/"', $response->body());
+        self::assertStringContainsString('href="/cobalt/index.php"', $response->body());
     }
 
     private function app(string $method, string $uri, ?string $basePath = ''): App

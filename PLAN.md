@@ -71,6 +71,20 @@ Front controller, routing, rendering, deployment shape. Nothing database-specifi
       to the front controller and the base path is still detected, so links come out as `/cobalt/...`
 - Verify: `composer test` green; `/` and a 404 both render through Twig
 
+## M0.5 — Design system + URL scheme
+Tokens and the shell ported from `cobaltdesign/index v2-aurora.html`, so M1 pages are born
+styled instead of being restyled later. Grid polish stays with M3.
+
+- [x] Tokens in `public/assets/app.css`: palette, type scale, radii, dark and light
+- [x] Shell: topbar, sidebar, main; collapses under 860px
+- [x] Components: button, field/input, card, table, badge, alert, empty state
+- [x] Fonts named, not fetched — no CDN dependency on an intranet tool
+- [x] PATH_INFO URLs by default (`/cobalt/index.php/databases`), no rewrite rules needed
+- [x] `pretty_urls` config switch for `/cobalt/databases` where rewrites are configured
+- [x] Asset URLs follow the deployment shape: repo-root docroot vs docroot=`public/`
+- Deferred to M3: grid density, row states, pagination, modals, SQL editor chrome, theme toggle
+- Verify: 24 tests green; both deployment shapes serve the stylesheet; shell markup renders
+
 ## M1 — Login + database list
 - [ ] `config/config.php`: `auth_mode: direct`, no secrets
 - [ ] Login form: host / user / password → PDO connect → credentials in session
@@ -168,6 +182,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D9** Dual auth mode is a *later* goal, not a v1 branch. v1 ships direct mode only.
 - **D10** Docroot is `public/`. Never rely on `.htaccess` for confidentiality.
 - **D11** Session stores credentials only; PDO is opened per request and never stored.
+- **D12** URLs are PATH_INFO by default (`/cobalt/index.php/databases`), because that needs no
+  rewrite rules on Apache, nginx or shared hosting. `pretty_urls` opts into `/cobalt/databases`.
+- **D13** Design tokens and the shell are ported now, from `cobaltdesign/index v2-aurora.html`.
+  Grid density and interaction states wait for M3, where real rows exist. Fonts are named but
+  not fetched from a CDN.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -180,3 +199,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — M0 fix after review: `localhost/cobalt/` served the app at
   `/cobalt/public/index.php` and 404'd on the index route. Repo-root docroot now forwards via
   `index.php`; requesting the front controller counts as `/`. 22 tests green.
+- 2026-12-13 — M0.5 done. Design tokens, shell and components in `public/assets/app.css`;
+  PATH_INFO URLs by default with a `pretty_urls` switch; asset paths adapt to both deployment
+  shapes. 24 tests green. Verified over Apache: `/cobalt/` 200 with stylesheet
+  `/cobalt/public/assets/app.css`, `/cobalt/index.php/nope` reaches the router, CSRF POST accepted.
+  Not verified: pixels — headless Chrome/Brave are blocked in this sandbox, so the visual result
+  is unchecked until you open `http://localhost/cobalt/`.

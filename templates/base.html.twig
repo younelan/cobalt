@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app.name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ assets }}/app.css">
+</head>
+<body data-base="{{ base_path }}">
+    {% block body %}{% endblock %}
+</body>
+</html>

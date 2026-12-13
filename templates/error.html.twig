@@ -1,9 +1,10 @@
-{% extends 'layout.html.twig' %}
+{% extends 'base.html.twig' %}
 
 {% block title %}{{ status }} — {{ app.name }}{% endblock %}
 
-{% block content %}
-    <h1>{{ status }} — {{ message }}</h1>
+{% block body %}
+<div class="standalone">
+    <h1 class="serif" style="font-size:32px">{{ status }} — {{ message }}</h1>
 
     {% if debug and detail and detail != message %}
         <pre>{{ detail }}</pre>
@@ -17,4 +18,5 @@
     {% endif %}
 
     <p><a href="{{ url('/') }}">{{ t('Back to home') }}</a></p>
+</div>
 {% endblock %}

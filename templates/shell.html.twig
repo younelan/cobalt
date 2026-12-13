@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="app">
+    <header class="topbar">
+        <a class="brand" href="{{ url('/') }}"><span class="dot"></span>{{ app.name }}</a>
+        <span class="version">v{{ app.version }}</span>
+        <span class="spacer"></span>
+        {% block topbar %}{% endblock %}
+    </header>
+
+    <aside class="sidebar">
+        {% block sidebar %}{% endblock %}
+    </aside>
+
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}

@@ -15,6 +15,10 @@ return [
     // subdirectory behind a proxy, e.g. '/cobalt'.
     'base_path' => null,
 
+    // false = portable URLs such as /cobalt/index.php/databases, which need no rewrite rules.
+    // true = /cobalt/databases, requires the server to route everything to public/index.php.
+    'pretty_urls' => false,
+
     // v1 ships direct mode only: credentials come from the login form, nothing persisted.
     'auth_mode' => 'direct',
 
