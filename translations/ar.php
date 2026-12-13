@@ -674,4 +674,6 @@ return array (
   'Selected tables dropped.' => 'تم إسقاط الجداول المحددة.',
   'Selected tables copied.' => 'تم نسخ الجداول المحددة.',
   'Selected tables moved.' => 'تم نقل الجداول المحددة.',
+  'Backup SQL' => 'نسخة احتياطية SQL',
+  'Export SQL' => 'تصدير SQL',
 );

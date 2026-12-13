@@ -927,6 +927,29 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Technical details', $error->body());
     }
 
+    public function testDatabaseAndTableSqlBackups(): void
+    {
+        $database = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/export.sql',
+        ));
+        self::assertSame(200, $database->status());
+        self::assertStringContainsString('application/sql', $database->headers()['Content-Type'] ?? '');
+        $databaseSql = $this->streamedBody($database);
+        self::assertStringContainsString('CREATE TABLE `' . $this->database . '`.`customers`', $databaseSql);
+        self::assertStringContainsString('INSERT INTO `' . $this->database . '`.`customers`', $databaseSql);
+        self::assertStringContainsString('a@example.com', $databaseSql);
+
+        $table = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers/export.sql?structure=0',
+        ));
+        self::assertSame(200, $table->status());
+        $tableSql = $this->streamedBody($table);
+        self::assertStringNotContainsString('CREATE TABLE', $tableSql);
+        self::assertStringContainsString('INSERT INTO `' . $this->database . '`.`customers`', $tableSql);
+    }
+
     public function testBulkTableDropAndCopy(): void
     {
         $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');
@@ -1180,6 +1203,14 @@ final class BrowseTest extends TestCase
         self::assertNotNull($model);
 
         return new TableBrowser($server->pdo(), $model);
+    }
+
+    private function streamedBody(\Cobalt\Http\Response $response): string
+    {
+        ob_start();
+        $response->send();
+
+        return (string) ob_get_clean();
     }
 
     private function app(): App

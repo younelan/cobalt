@@ -448,6 +448,22 @@ final class PostgresTest extends TestCase
         self::assertStringContainsString('"edges"', $response->body());
     }
 
+    public function testSqlBackupDump(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/export.sql',
+        ));
+
+        self::assertSame(200, $response->status());
+        ob_start();
+        $response->send();
+        $sql = (string) ob_get_clean();
+        self::assertStringContainsString('CREATE TABLE "public"."customers"', $sql);
+        self::assertStringContainsString('INSERT INTO "public"."customers"', $sql);
+        self::assertStringContainsString('a@example.com', $sql);
+    }
+
     public function testServerAndObjectsPagesRender(): void
     {
         $server = $this->app()->handle(Request::create('GET', '/server'));

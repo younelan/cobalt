@@ -28,6 +28,7 @@
                 <a class="tab is-active" href="{{ base_url }}">{{ t('Browse') }}</a>
                 <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
             </div>
+            <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/export.sql') }}">{{ t('Export SQL') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ export_url }}">{{ t('Export CSV') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/import') }}">{{ t('Import CSV') }}</a>
             {% if can_insert %}

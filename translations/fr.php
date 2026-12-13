@@ -674,4 +674,6 @@ return array (
   'Selected tables dropped.' => 'Tables sélectionnées supprimées.',
   'Selected tables copied.' => 'Tables sélectionnées copiées.',
   'Selected tables moved.' => 'Tables sélectionnées déplacées.',
+  'Backup SQL' => 'Sauvegarde SQL',
+  'Export SQL' => 'Exporter SQL',
 );

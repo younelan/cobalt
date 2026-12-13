@@ -10,6 +10,7 @@ use Cobalt\Store\AccountStore;
 use Cobalt\Http\Controller\AuthController;
 use Cobalt\Http\Controller\CompareController;
 use Cobalt\Http\Controller\ConnectionsController;
+use Cobalt\Http\Controller\BackupController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
@@ -101,6 +102,7 @@ return static function (Request $request, array $config): App {
     $databaseController = new DatabaseController($auth, $view);
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $browseController = new BrowseController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $backupController = new BackupController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $rowController = new RowController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $ddlController = new DdlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $sqlController = new SqlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
@@ -137,6 +139,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
     $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);
+    $router->get('/databases/{catalog}/export.sql', [$backupController, 'database']);
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->post('/databases/{catalog}/schema', [$browseController, 'selectSchema']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
@@ -144,6 +147,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/{table}/rows/delete', [$gridController, 'bulkDelete']);
     $router->post('/databases/{catalog}/{table}/rows/duplicate', [$gridController, 'bulkDuplicate']);
     $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
+    $router->get('/databases/{catalog}/{table}/export.sql', [$backupController, 'table']);
     $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);
     $router->post('/databases/{catalog}/{table}/import', [$importController, 'run']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);

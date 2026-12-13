@@ -674,4 +674,6 @@ return array (
   'Selected tables dropped.' => '所选表已删除。',
   'Selected tables copied.' => '所选表已复制。',
   'Selected tables moved.' => '所选表已移动。',
+  'Backup SQL' => 'SQL 备份',
+  'Export SQL' => '导出 SQL',
 );

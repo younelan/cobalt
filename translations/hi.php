@@ -674,4 +674,6 @@ return array (
   'Selected tables dropped.' => 'चयनित तालिकाएँ हटा दी गईं।',
   'Selected tables copied.' => 'चयनित तालिकाएँ कॉपी की गईं।',
   'Selected tables moved.' => 'चयनित तालिकाएँ स्थानांतरित की गईं।',
+  'Backup SQL' => 'SQL बैकअप',
+  'Export SQL' => 'SQL निर्यात करें',
 );

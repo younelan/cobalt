@@ -390,6 +390,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — SQL export/backup. Added database and table `.sql` downloads generated from the
+  introspected model and DDL emitter, with structure/data selection and streamed row output.
+  MySQL dumps disable FK checks during restore; PostgreSQL dumps handle identity sequences. This is
+  an on-demand backup, not scheduling, and SQL restore/import is still pending. 153 unit + 122
+  integration tests.
 - 2026-12-13 — Bulk table actions. The database table list now has checkboxes, select-all and a
   bulk bar for Empty, Drop, Copy and Move. Every action goes through a confirmation page listing the
   tables, target database and a warning; destructive actions require an explicit acknowledgement.

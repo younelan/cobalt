@@ -674,4 +674,6 @@ return array (
   'Selected tables dropped.' => '選択したテーブルを削除しました。',
   'Selected tables copied.' => '選択したテーブルをコピーしました。',
   'Selected tables moved.' => '選択したテーブルを移動しました。',
+  'Backup SQL' => 'SQL バックアップ',
+  'Export SQL' => 'SQL をエクスポート',
 );
