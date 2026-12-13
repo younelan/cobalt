@@ -99,7 +99,7 @@ final class MySqlUserAdmin implements UserAdmin
     public function users(): array
     {
         $rows = $this->pdo->query(
-            "SELECT user, host FROM mysql.user
+            "SELECT user, host, account_locked, authentication_string FROM mysql.user
              WHERE user NOT IN ('mysql.sys', 'mysql.session', 'mysql.infoschema') AND user <> ''
              ORDER BY user, host",
         )->fetchAll();
@@ -107,6 +107,7 @@ final class MySqlUserAdmin implements UserAdmin
         return array_values(array_map(static fn (array $row): array => [
             'name' => (string) $row['user'],
             'host' => (string) $row['host'],
+            'role' => (string) $row['account_locked'] === 'Y' && (string) $row['authentication_string'] === '',
             'attributes' => [],
         ], $rows));
     }
@@ -124,6 +125,9 @@ final class MySqlUserAdmin implements UserAdmin
             'Password expired' => (string) $row['password_expired'],
             'Password lifetime' => (int) $row['password_lifetime'] === 0 ? 'default' : (string) $row['password_lifetime'] . ' days',
             'SSL' => (string) ($row['ssl_type'] ?: 'none'),
+            'SSL cipher' => (string) ($row['ssl_cipher'] ?? ''),
+            'SSL issuer' => (string) ($row['x509_issuer'] ?? ''),
+            'SSL subject' => (string) ($row['x509_subject'] ?? ''),
             'Max queries/hour' => (string) $row['max_questions'],
             'Max updates/hour' => (string) $row['max_updates'],
             'Max connections/hour' => (string) $row['max_connections'],
@@ -222,6 +226,11 @@ final class MySqlUserAdmin implements UserAdmin
         return array_map('strval', $this->pdo->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    public function createRole(string $name, ?string $host): void
+    {
+        $this->pdo->exec('CREATE ROLE ' . $this->account($name, $host));
+    }
+
     public function create(string $name, ?string $host, string $password): void
     {
         if (strlen($password) < 8) {
@@ -303,8 +312,14 @@ final class MySqlUserAdmin implements UserAdmin
             $with[] = 'WITH ' . implode(' ', $limitClauses);
         }
 
-        if (array_key_exists('require_ssl', $settings)) {
-            $require[] = ((bool) $settings['require_ssl']) ? 'REQUIRE SSL' : 'REQUIRE NONE';
+        if (array_key_exists('ssl_mode', $settings)) {
+            $mode = (string) $settings['ssl_mode'];
+            $require[] = match ($mode) {
+                'any' => 'REQUIRE SSL',
+                'x509' => 'REQUIRE X509',
+                'specified' => $this->sslRequirement($settings),
+                default => 'REQUIRE NONE',
+            };
         }
 
         // MySQL requires this order: REQUIRE, WITH resource limits, password, account state.
@@ -327,12 +342,13 @@ final class MySqlUserAdmin implements UserAdmin
         $this->executePrivilege('REVOKE', $name, $host, $target, $privilege);
     }
 
-    public function grantRole(string $name, ?string $host, string $role): void
+    public function grantRole(string $name, ?string $host, string $role, bool $admin = false): void
     {
         $this->pdo->exec(sprintf(
-            'GRANT %s TO %s',
+            'GRANT %s TO %s%s',
             $this->role($role),
             $this->account($name, $host),
+            $admin ? ' WITH ADMIN OPTION' : '',
         ));
     }
 
@@ -345,9 +361,84 @@ final class MySqlUserAdmin implements UserAdmin
         ));
     }
 
+    public function revokeRoleAdmin(string $name, ?string $host, string $role): void
+    {
+        // MySQL 9 no longer supports REVOKE ADMIN OPTION; regrant without it.
+        $this->pdo->exec(sprintf('REVOKE %s FROM %s', $this->role($role), $this->account($name, $host)));
+        $this->pdo->exec(sprintf('GRANT %s TO %s', $this->role($role), $this->account($name, $host)));
+    }
+
+    public function setDefaultRole(string $name, ?string $host, ?string $role): void
+    {
+        $this->pdo->exec(sprintf(
+            'SET DEFAULT ROLE %s TO %s',
+            $role === null ? 'NONE' : $this->role($role),
+            $this->account($name, $host),
+        ));
+    }
+
+    public function settings(string $name, ?string $host): array
+    {
+        return [];
+    }
+
+    public function setSetting(string $name, ?string $host, string $parameter, string $value): void
+    {
+        throw new RuntimeException('MySQL does not support role-level parameters.');
+    }
+
+    public function resetSetting(string $name, ?string $host, string $parameter): void
+    {
+        throw new RuntimeException('MySQL does not support role-level parameters.');
+    }
+
+    public function defaultPrivileges(string $name, ?string $host): array
+    {
+        return [];
+    }
+
+    public function grantDefault(string $name, ?string $host, ?string $schema, string $object, string $grantee, string $privilege): void
+    {
+        throw new RuntimeException('MySQL does not support default privileges.');
+    }
+
+    public function revokeDefault(string $name, ?string $host, ?string $schema, string $object, string $grantee, string $privilege): void
+    {
+        throw new RuntimeException('MySQL does not support default privileges.');
+    }
+
     public function label(string $name, ?string $host): string
     {
         return $name . '@' . ($host ?? '%');
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function sslRequirement(array $settings): string
+    {
+        $parts = [];
+        $cipher = trim((string) ($settings['ssl_cipher'] ?? ''));
+        $issuer = trim((string) ($settings['ssl_issuer'] ?? ''));
+        $subject = trim((string) ($settings['ssl_subject'] ?? ''));
+
+        if ($cipher !== '') {
+            $parts[] = 'CIPHER ' . $this->pdo->quote($cipher);
+        }
+
+        if ($issuer !== '') {
+            $parts[] = 'ISSUER ' . $this->pdo->quote($issuer);
+        }
+
+        if ($subject !== '') {
+            $parts[] = 'SUBJECT ' . $this->pdo->quote($subject);
+        }
+
+        if ($parts === []) {
+            throw new RuntimeException('Specify a cipher, issuer or subject for a specified SSL requirement.');
+        }
+
+        return 'REQUIRE ' . implode(' AND ', $parts);
     }
 
     /**
@@ -458,21 +549,52 @@ final class MySqlUserAdmin implements UserAdmin
     }
 
     /**
-     * @return list<string>
+     * @return list<array{role: string, admin: bool, default: bool}>
      */
     private function roles(string $name, ?string $host): array
     {
         try {
-            $statement = $this->pdo->prepare('SELECT FROM_USER, FROM_HOST FROM mysql.role_edges WHERE TO_USER = ? AND TO_HOST = ?');
+            $statement = $this->pdo->prepare(
+                'SELECT FROM_USER, FROM_HOST, WITH_ADMIN_OPTION FROM mysql.role_edges WHERE TO_USER = ? AND TO_HOST = ?',
+            );
             $statement->execute([$name, $host ?? '%']);
+            $edges = $statement->fetchAll();
         } catch (Throwable) {
             return [];
         }
 
-        return array_map(
-            static fn (array $row): string => (string) $row['FROM_USER'] . ((string) $row['FROM_HOST'] === '%' ? '' : '@' . $row['FROM_HOST']),
-            $statement->fetchAll(),
-        );
+        $defaults = [];
+
+        try {
+            $defaultStatement = $this->pdo->prepare(
+                'SELECT DEFAULT_ROLE_USER, DEFAULT_ROLE_HOST FROM mysql.default_roles WHERE USER = ? AND HOST = ?',
+            );
+            $defaultStatement->execute([$name, $host ?? '%']);
+
+            foreach ($defaultStatement->fetchAll() as $row) {
+                $defaults[] = $this->roleName((string) $row['DEFAULT_ROLE_USER'], (string) $row['DEFAULT_ROLE_HOST']);
+            }
+        } catch (Throwable) {
+            // default_roles is absent on older servers.
+        }
+
+        $roles = [];
+
+        foreach ($edges as $row) {
+            $role = $this->roleName((string) $row['FROM_USER'], (string) $row['FROM_HOST']);
+            $roles[] = [
+                'role' => $role,
+                'admin' => (string) $row['WITH_ADMIN_OPTION'] === 'Y',
+                'default' => in_array($role, $defaults, true),
+            ];
+        }
+
+        return $roles;
+    }
+
+    private function roleName(string $name, string $host): string
+    {
+        return $host === '%' ? $name : $name . '@' . $host;
     }
 
     /**

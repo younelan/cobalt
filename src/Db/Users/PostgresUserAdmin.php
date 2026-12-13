@@ -38,6 +38,7 @@ final class PostgresUserAdmin implements UserAdmin
         return array_values(array_map(fn (array $row): array => [
             'name' => (string) $row['rolname'],
             'host' => null,
+            'role' => $this->yesNo($row['rolcanlogin']) !== 'yes',
             'attributes' => $this->attributeMap($row),
         ], $rows));
     }
@@ -239,6 +240,11 @@ final class PostgresUserAdmin implements UserAdmin
         )->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    public function createRole(string $name, ?string $host): void
+    {
+        $this->pdo->exec('CREATE ROLE ' . $this->identifier($name) . ' NOLOGIN');
+    }
+
     public function create(string $name, ?string $host, string $password): void
     {
         if (strlen($password) < 8) {
@@ -299,6 +305,10 @@ final class PostgresUserAdmin implements UserAdmin
 
     public function drop(string $name, ?string $host): void
     {
+        if ($this->roleOid($name) === 0) {
+            return;
+        }
+
         $privileges = $this->privileges($name, null);
         $this->pdo->beginTransaction();
 
@@ -315,6 +325,10 @@ final class PostgresUserAdmin implements UserAdmin
 
     public function revokeAll(string $name, ?string $host): void
     {
+        if ($this->roleOid($name) === 0) {
+            return;
+        }
+
         $privileges = $this->privileges($name, null);
         $this->pdo->beginTransaction();
 
@@ -440,14 +454,122 @@ final class PostgresUserAdmin implements UserAdmin
         $this->executePrivilege('REVOKE', $name, $target, $privilege);
     }
 
-    public function grantRole(string $name, ?string $host, string $role): void
+    public function grantRole(string $name, ?string $host, string $role, bool $admin = false): void
     {
-        $this->pdo->exec(sprintf('GRANT %s TO %s', $this->identifier($role), $this->identifier($name)));
+        $this->pdo->exec(sprintf(
+            'GRANT %s TO %s%s',
+            $this->identifier($role),
+            $this->identifier($name),
+            $admin ? ' WITH ADMIN OPTION' : '',
+        ));
     }
 
     public function revokeRole(string $name, ?string $host, string $role): void
     {
         $this->pdo->exec(sprintf('REVOKE %s FROM %s', $this->identifier($role), $this->identifier($name)));
+    }
+
+    public function revokeRoleAdmin(string $name, ?string $host, string $role): void
+    {
+        $this->pdo->exec(sprintf(
+            'REVOKE ADMIN OPTION FOR %s FROM %s',
+            $this->identifier($role),
+            $this->identifier($name),
+        ));
+    }
+
+    public function setDefaultRole(string $name, ?string $host, ?string $role): void
+    {
+        throw new RuntimeException('PostgreSQL has no default-role setting; use SET ROLE.');
+    }
+
+    public function settings(string $name, ?string $host): array
+    {
+        $oid = $this->roleOid($name);
+
+        if ($oid === 0) {
+            return [];
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT unnest(setconfig) AS setting FROM pg_db_role_setting WHERE setrole = ? AND setdatabase = 0',
+        );
+        $statement->execute([$oid]);
+        $settings = [];
+
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $entry) {
+            $entry = (string) $entry;
+            $position = strpos($entry, '=');
+            $parameter = $position === false ? $entry : substr($entry, 0, $position);
+            $value = $position === false ? '' : substr($entry, $position + 1);
+            $settings[] = [
+                'parameter' => $parameter,
+                'value' => trim($value, '"'),
+            ];
+        }
+
+        return $settings;
+    }
+
+    public function setSetting(string $name, ?string $host, string $parameter, string $value): void
+    {
+        $this->pdo->exec(sprintf(
+            'ALTER ROLE %s SET %s = %s',
+            $this->identifier($name),
+            $parameter,
+            $this->pdo->quote($value),
+        ));
+    }
+
+    public function resetSetting(string $name, ?string $host, string $parameter): void
+    {
+        $this->pdo->exec(sprintf('ALTER ROLE %s RESET %s', $this->identifier($name), $parameter));
+    }
+
+    public function defaultPrivileges(string $name, ?string $host): array
+    {
+        $oid = $this->roleOid($name);
+
+        if ($oid === 0) {
+            return [];
+        }
+
+        $statement = $this->pdo->prepare(
+            "SELECT n.nspname, d.defaclobjtype, COALESCE(g.rolname, 'PUBLIC') AS grantee, a.privilege_type
+             FROM pg_default_acl d
+             LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
+             CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+             LEFT JOIN pg_roles g ON g.oid = a.grantee
+             WHERE d.defaclrole = ? AND a.grantee <> d.defaclrole",
+        );
+        $statement->execute([$oid]);
+        $objects = ['r' => 'TABLES', 'S' => 'SEQUENCES', 'f' => 'FUNCTIONS', 'T' => 'TYPES', 'n' => 'SCHEMAS'];
+        $grouped = [];
+
+        foreach ($statement->fetchAll() as $row) {
+            $object = $objects[(string) $row['defaclobjtype']] ?? (string) $row['defaclobjtype'];
+            $grantee = (string) $row['grantee'];
+            $key = ($row['nspname'] === null ? '' : (string) $row['nspname']) . " " . $object . " " . $grantee;
+            $grouped[$key] ??= [
+                'schema' => $row['nspname'] === null ? null : (string) $row['nspname'],
+                'object' => $object,
+                'grantee' => $grantee,
+                'privileges' => [],
+            ];
+            $grouped[$key]['privileges'][] = strtoupper((string) $row['privilege_type']);
+        }
+
+        return array_values($grouped);
+    }
+
+    public function grantDefault(string $name, ?string $host, ?string $schema, string $object, string $grantee, string $privilege): void
+    {
+        $this->executeDefault('GRANT', $name, $schema, $object, $grantee, $privilege);
+    }
+
+    public function revokeDefault(string $name, ?string $host, ?string $schema, string $object, string $grantee, string $privilege): void
+    {
+        $this->executeDefault('REVOKE', $name, $schema, $object, $grantee, $privilege);
     }
 
     public function label(string $name, ?string $host): string
@@ -456,19 +578,54 @@ final class PostgresUserAdmin implements UserAdmin
     }
 
     /**
-     * @return list<string>
+     * @return list<array{role: string, admin: bool, default: bool}>
      */
     private function roles(string $name): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT r.rolname FROM pg_auth_members m
+            'SELECT r.rolname, m.admin_option FROM pg_auth_members m
              JOIN pg_roles r ON r.oid = m.roleid
              JOIN pg_roles member ON member.oid = m.member
              WHERE member.rolname = ? ORDER BY r.rolname',
         );
         $statement->execute([$name]);
 
-        return array_map('strval', $statement->fetchAll(PDO::FETCH_COLUMN));
+        return array_map(fn (array $row): array => [
+            'role' => (string) $row['rolname'],
+            'admin' => $this->yesNo($row['admin_option']) === 'yes',
+            'default' => false,
+        ], $statement->fetchAll());
+    }
+
+    private function executeDefault(string $command, string $name, ?string $schema, string $object, string $grantee, string $privilege): void
+    {
+        $object = strtoupper($object);
+        $privilege = strtoupper($privilege);
+
+        if (!in_array($object, ['TABLES', 'SEQUENCES', 'FUNCTIONS', 'ROUTINES', 'TYPES', 'SCHEMAS'], true)) {
+            throw new RuntimeException('Unknown default-privilege object type: ' . $object);
+        }
+
+        $sql = sprintf(
+            'ALTER DEFAULT PRIVILEGES FOR ROLE %s%s %s %s ON %s %s %s',
+            $this->identifier($name),
+            $schema === null || $schema === '' ? '' : ' IN SCHEMA ' . $this->identifier($schema),
+            $command,
+            $privilege,
+            $object,
+            $command === 'GRANT' ? 'TO' : 'FROM',
+            strtoupper($grantee) === 'PUBLIC' ? 'PUBLIC' : $this->identifier($grantee),
+        );
+
+        $this->pdo->exec($sql);
+    }
+
+    private function roleOid(string $name): int
+    {
+        $statement = $this->pdo->prepare('SELECT oid FROM pg_roles WHERE rolname = ?');
+        $statement->execute([$name]);
+
+        return (int) $statement->fetchColumn();
     }
 
     private function executePrivilege(string $command, string $name, PrivilegeTarget $target, string $privilege): void

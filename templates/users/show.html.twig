@@ -5,7 +5,9 @@
     <div class="page-head">
         <div>
             <p class="muted"><a href="{{ users_url }}">{{ t('Users') }}</a></p>
-            <h1 class="mono">{{ label }}</h1>
+            <h1 class="mono">{{ label }}
+                {% if user.role %}<span class="badge">{{ t('ROLE') }}</span>{% endif %}
+            </h1>
             <p class="muted">
                 {% for attribute, enabled in user.attributes %}
                     {% if enabled %}<span class="badge badge--ok">{{ attribute }}</span>{% endif %}
@@ -79,10 +81,29 @@
                             <input class="checkbox" type="checkbox" name="locked" {{ account['Account locked'] in ['Y', 'YES', '1'] ? 'checked' : '' }}>
                             {{ t('Account locked') }}
                         </label>
-                        <label class="checkline">
-                            <input class="checkbox" type="checkbox" name="require_ssl" {{ account['SSL']|default('none') != 'none' ? 'checked' : '' }}>
-                            {{ t('Require SSL') }}
-                        </label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="ssl-mode">{{ t('SSL requirement') }}</label>
+                            <select class="select" id="ssl-mode" name="ssl_mode">
+                                <option value="none" {{ account['SSL']|default('none') == 'none' ? 'selected' : '' }}>{{ t('None') }}</option>
+                                <option value="any" {{ account['SSL']|default('none') == 'ANY' ? 'selected' : '' }}>{{ t('Require SSL') }}</option>
+                                <option value="x509" {{ account['SSL']|default('none') == 'X509' ? 'selected' : '' }}>X509</option>
+                                <option value="specified" {{ account['SSL']|default('none') == 'SPECIFIED' ? 'selected' : '' }}>{{ t('Specified certificate') }}</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="ssl-cipher">{{ t('SSL cipher') }}</label>
+                            <input class="input" id="ssl-cipher" name="ssl_cipher" value="{{ account['SSL cipher']|default('') }}">
+                        </div>
+                        <div class="field">
+                            <label for="ssl-issuer">{{ t('SSL issuer') }}</label>
+                            <input class="input" id="ssl-issuer" name="ssl_issuer" value="{{ account['SSL issuer']|default('') }}">
+                        </div>
+                        <div class="field">
+                            <label for="ssl-subject">{{ t('SSL subject') }}</label>
+                            <input class="input" id="ssl-subject" name="ssl_subject" value="{{ account['SSL subject']|default('') }}">
+                        </div>
                     </div>
                     <div class="form-grid">
                         <div class="field">
@@ -139,17 +160,41 @@
                 <div class="empty">{{ t('No roles.') }}</div>
             {% else %}
                 <ul class="grant-list">
-                    {% for role in roles %}
+                    {% for entry in roles %}
                         <li>
-                            <span class="mono">{{ role }}</span>
-                            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}" class="inline-form" style="float:right">
-                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                <input type="hidden" name="host" value="{{ host }}">
-                                <input type="hidden" name="context" value="{{ context }}">
-                                <input type="hidden" name="action" value="revoke">
-                                <input type="hidden" name="role" value="{{ role }}">
-                                <button class="link-button danger-link" type="submit">{{ t('Revoke') }}</button>
-                            </form>
+                            <span class="mono">{{ entry.role }}</span>
+                            {% if entry.admin %}<span class="badge badge--warn">{{ t('ADMIN') }}</span>{% endif %}
+                            {% if entry.default %}<span class="badge badge--ok">{{ t('DEFAULT') }}</span>{% endif %}
+                            <span style="float:right; display:flex; gap:8px">
+                                <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}">
+                                    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="host" value="{{ host }}">
+                                    <input type="hidden" name="context" value="{{ context }}">
+                                    <input type="hidden" name="action" value="revoke">
+                                    <input type="hidden" name="role" value="{{ entry.role }}">
+                                    <button class="link-button danger-link" type="submit">{{ t('Revoke') }}</button>
+                                </form>
+                                {% if entry.admin %}
+                                    <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="host" value="{{ host }}">
+                                        <input type="hidden" name="context" value="{{ context }}">
+                                        <input type="hidden" name="action" value="revoke-admin">
+                                        <input type="hidden" name="role" value="{{ entry.role }}">
+                                        <button class="link-button" type="submit">{{ t('Revoke admin') }}</button>
+                                    </form>
+                                {% endif %}
+                                {% if not is_pgsql %}
+                                    <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="host" value="{{ host }}">
+                                        <input type="hidden" name="context" value="{{ context }}">
+                                        <input type="hidden" name="action" value="{{ entry.default ? 'default-none' : 'default' }}">
+                                        <input type="hidden" name="role" value="{{ entry.role }}">
+                                        <button class="link-button" type="submit">{{ entry.default ? t('Clear default') : t('Set default') }}</button>
+                                    </form>
+                                {% endif %}
+                            </span>
                         </li>
                     {% endfor %}
                 </ul>
@@ -168,11 +213,120 @@
                             </select>
                         </div>
                     </div>
+                    <div class="check-grid">
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="admin">
+                            {{ t('With admin option') }}
+                        </label>
+                    </div>
                     <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Grant') }}</button></div>
                 </form>
             {% endif %}
         </section>
     </div>
+
+
+    {% if is_pgsql %}
+        <section class="panel" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('Role settings') }}</h2></div>
+            {% if settings is empty %}
+                <div class="empty">{{ t('No role settings.') }}</div>
+            {% else %}
+                <ul class="grant-list">
+                    {% for setting in settings %}
+                        <li>
+                            <span class="mono">{{ setting.parameter }} = {{ setting.value }}</span>
+                            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/settings') }}" style="float:right">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="host" value="{{ host }}">
+                                <input type="hidden" name="context" value="{{ context }}">
+                                <input type="hidden" name="action" value="reset">
+                                <input type="hidden" name="parameter" value="{{ setting.parameter }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Reset') }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/settings') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="context" value="{{ context }}">
+                <input type="hidden" name="action" value="set">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="setting-parameter">{{ t('Parameter') }}</label>
+                        <input class="input" id="setting-parameter" name="parameter" placeholder="search_path" required>
+                    </div>
+                    <div class="field">
+                        <label for="setting-value">{{ t('Value') }}</label>
+                        <input class="input" id="setting-value" name="value" required>
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save setting') }}</button></div>
+            </form>
+        </section>
+
+        <section class="panel" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('Default privileges') }}</h2></div>
+            <p class="hint">{{ t('Privileges applied to future objects created by this role.') }}</p>
+            {% if default_privileges is empty %}
+                <div class="empty">{{ t('No default privileges.') }}</div>
+            {% else %}
+                <ul class="grant-list">
+                    {% for entry in default_privileges %}
+                        <li>
+                            <span class="mono">{{ entry.schema ? entry.schema ~ '.' : '*' }} · {{ entry.object }} → {{ entry.grantee }}: {{ entry.privileges|join(', ') }}</span>
+                            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/defaults') }}" style="float:right">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="host" value="{{ host }}">
+                                <input type="hidden" name="context" value="{{ context }}">
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="schema" value="{{ entry.schema ?? '' }}">
+                                <input type="hidden" name="object" value="{{ entry.object }}">
+                                <input type="hidden" name="grantee" value="{{ entry.grantee }}">
+                                {% for privilege in entry.privileges %}<input type="hidden" name="privileges[]" value="{{ privilege }}">{% endfor %}
+                                <button class="link-button danger-link" type="submit">{{ t('Revoke all') }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/defaults') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="context" value="{{ context }}">
+                <input type="hidden" name="action" value="grant">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="default-schema">{{ t('Schema (blank = all)') }}</label>
+                        <input class="input" id="default-schema" name="schema">
+                    </div>
+                    <div class="field">
+                        <label for="default-object">{{ t('Object type') }}</label>
+                        <select class="select" id="default-object" name="object">
+                            {% for object in default_objects %}<option value="{{ object }}">{{ object }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="default-grantee">{{ t('Grantee') }}</label>
+                        <select class="select" id="default-grantee" name="grantee">
+                            {% for grantee in default_grantees %}<option value="{{ grantee }}">{{ grantee }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="check-grid">
+                    {% for privilege in ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'USAGE', 'EXECUTE', 'CREATE'] %}
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
+                            {{ privilege }}
+                        </label>
+                    {% endfor %}
+                </div>
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Grant default') }}</button></div>
+            </form>
+        </section>
+    {% endif %}
 
     {% if owned is not empty %}
         <section class="panel" style="margin-top:16px">

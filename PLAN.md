@@ -275,6 +275,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D34** Role administration covers creation (login or NOLOGIN role), membership with admin
+  option, MySQL default roles, PostgreSQL role parameters and default privileges. Default
+  privileges are edited as the objects' creating role (`ALTER DEFAULT PRIVILEGES FOR ROLE …`), and
+  the owner's implicit default entries are hidden. MySQL roles are recognised as locked,
+  passwordless accounts, the engine's own definition.
 - **D33** The user page reads privileges from the system catalogs (grant tables, ACL arrays),
   never by parsing `SHOW GRANTS`, and shows only explicit grants for the account. Saving a scope
   computes the difference between checked and current and issues one grant/revoke per change.
@@ -370,6 +375,17 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — User management final gaps closed. Added role creation (CREATE ROLE / NOLOGIN),
+  membership admin option (MySQL implemented by revoke+regrant, since MySQL 9 dropped REVOKE
+  ADMIN OPTION), MySQL default roles (SET DEFAULT ROLE), full MySQL SSL requirements (SSL, X509,
+  CIPHER/ISSUER/SUBJECT), PostgreSQL role parameters (`ALTER ROLE … SET/RESET` via
+  pg_db_role_setting) and default privileges (`ALTER DEFAULT PRIVILEGES`, read from pg_default_acl,
+  excluding the owner's implicit entries). Verified live: MySQL role creation, admin grant,
+  default role, admin revoke and SPECIFIED SSL; PostgreSQL search_path setting, TABLES default
+  privilege to PUBLIC, admin option, and revocation. 135 unit + 96 integration tests.
+  Remaining by design: matrices show explicit grants only; PostgreSQL table/column scopes follow the
+  selected database; per-database role settings and PostgreSQL 16 membership SET/INHERIT options
+  are not edited yet.
 - 2026-12-13 — User management round two: creating an account can apply initial global
   privileges and, on MySQL, create a database and grant all privileges on it; accounts can be
   renamed (MySQL including host, PostgreSQL ALTER ROLE RENAME); the global privilege form has

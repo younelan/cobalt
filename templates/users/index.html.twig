@@ -30,9 +30,15 @@
                 {% endif %}
                 <div class="field">
                     <label for="user-password">{{ t('Password') }}</label>
-                    <input class="input" id="user-password" name="password" type="password" required autocomplete="new-password">
+                    <input class="input" id="user-password" name="password" type="password" autocomplete="new-password">
                     <span class="hint">{{ t('At least 8 characters. It is not stored by cobalt.') }}</span>
                 </div>
+            </div>
+            <div class="check-grid" style="margin-top:10px">
+                <label class="checkline">
+                    <input class="checkbox" type="checkbox" name="as_role">
+                    {{ t('Create as role (no login)') }}
+                </label>
             </div>
             <details class="create-privs" style="margin-top:10px">
                 <summary>{{ t('Initial global privileges') }}</summary>

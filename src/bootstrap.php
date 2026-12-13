@@ -142,6 +142,8 @@ return static function (Request $request, array $config): App {
     $router->post('/users/{name}/account', [$userController, 'account']);
     $router->post('/users/{name}/password', [$userController, 'password']);
     $router->post('/users/{name}/roles', [$userController, 'roles']);
+    $router->post('/users/{name}/settings', [$userController, 'settings']);
+    $router->post('/users/{name}/defaults', [$userController, 'defaults']);
     $router->get('/users/{name}', [$userController, 'show']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);

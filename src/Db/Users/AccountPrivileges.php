@@ -16,7 +16,7 @@ final class AccountPrivileges
      * @param array<string, array<string, bool>> $schemas
      * @param list<array{database: string, schema: ?string, table: string, privileges: array<string, bool>}> $tables
      * @param list<array{database: string, schema: ?string, table: string, column: string, privileges: array<string, bool>}> $columns
-     * @param list<string> $roles
+     * @param list<array{role: string, admin: bool, default: bool}> $roles
      */
     public function __construct(
         public readonly array $global,

@@ -66,7 +66,12 @@ final class UserController extends Controller
 
         try {
             $admin = $server->userAdmin();
-            $admin->create($name, $host, $password);
+
+            if (isset($request->post['as_role'])) {
+                $admin->createRole($name, $host);
+            } else {
+                $admin->create($name, $host, $password);
+            }
 
             $wanted = array_map('strval', (array) ($request->post['global'] ?? []));
 
@@ -128,6 +133,72 @@ final class UserController extends Controller
         }
 
         return Response::redirect($request->url($this->withMessage($this->showUrl($newName, $newHost, $context), 'renamed')));
+    }
+
+    public function settings(Request $request, array $params = []): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $name = (string) ($params['name'] ?? '');
+        $host = $this->host($request);
+        $context = (string) ($request->post['context'] ?? '');
+        $parameter = trim((string) ($request->post['parameter'] ?? ''));
+        $value = (string) ($request->post['value'] ?? '');
+
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $parameter) !== 1) {
+            return $this->renderShow($server, $request, $name, $host, $context, 'Choose a valid parameter name.', 422);
+        }
+
+        try {
+            if (($request->post['action'] ?? '') === 'reset') {
+                $server->userAdmin()->resetSetting($name, $host, $parameter);
+            } else {
+                $server->userAdmin()->setSetting($name, $host, $parameter, $value);
+            }
+        } catch (Throwable $failed) {
+            return $this->renderShow($server, $request, $name, $host, $context, $failed->getMessage(), 422);
+        }
+
+        return Response::redirect($request->url($this->withMessage($this->showUrl($name, $host, $context), 'settings')));
+    }
+
+    public function defaults(Request $request, array $params = []): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $name = (string) ($params['name'] ?? '');
+        $host = $this->host($request);
+        $context = (string) ($request->post['context'] ?? '');
+        $schema = trim((string) ($request->post['schema'] ?? ''));
+        $object = (string) ($request->post['object'] ?? '');
+        $grantee = (string) ($request->post['grantee'] ?? '');
+        $privileges = array_map('strval', (array) ($request->post['privileges'] ?? []));
+
+        if ($grantee === '') {
+            return $this->renderShow($server, $request, $name, $host, $context, 'Choose a grantee.', 422);
+        }
+
+        try {
+            foreach ($privileges as $privilege) {
+                if (($request->post['action'] ?? '') === 'revoke') {
+                    $server->userAdmin()->revokeDefault($name, $host, $schema === '' ? null : $schema, $object, $grantee, $privilege);
+                } else {
+                    $server->userAdmin()->grantDefault($name, $host, $schema === '' ? null : $schema, $object, $grantee, $privilege);
+                }
+            }
+        } catch (Throwable $failed) {
+            return $this->renderShow($server, $request, $name, $host, $context, $failed->getMessage(), 422);
+        }
+
+        return Response::redirect($request->url($this->withMessage($this->showUrl($name, $host, $context), 'defaults')));
     }
 
     public function privileges(Request $request, array $params = []): Response
@@ -232,11 +303,15 @@ final class UserController extends Controller
                 throw new \RuntimeException('Choose a role.');
             }
 
-            if (($request->post['action'] ?? '') === 'revoke') {
-                $admin->revokeRole($name, $host, $role);
-            } else {
-                $admin->grantRole($name, $host, $role);
-            }
+            $action = (string) ($request->post['action'] ?? 'grant');
+
+            match ($action) {
+                'revoke' => $admin->revokeRole($name, $host, $role),
+                'revoke-admin' => $admin->revokeRoleAdmin($name, $host, $role),
+                'default' => $admin->setDefaultRole($name, $host, $role),
+                'default-none' => $admin->setDefaultRole($name, $host, null),
+                default => $admin->grantRole($name, $host, $role, isset($request->post['admin'])),
+            };
         } catch (Throwable $failed) {
             return $this->renderShow($server, $request, $name, $host, $context, $failed->getMessage(), 422);
         }
@@ -474,7 +549,10 @@ final class UserController extends Controller
             'max_updates' => (int) ($post['max_updates'] ?? 0),
             'max_connections' => (int) ($post['max_connections'] ?? 0),
             'max_user_connections' => (int) ($post['max_user_connections'] ?? 0),
-            'require_ssl' => isset($post['require_ssl']),
+            'ssl_mode' => (string) ($post['ssl_mode'] ?? 'none'),
+            'ssl_cipher' => (string) ($post['ssl_cipher'] ?? ''),
+            'ssl_issuer' => (string) ($post['ssl_issuer'] ?? ''),
+            'ssl_subject' => (string) ($post['ssl_subject'] ?? ''),
         ];
     }
 
@@ -525,6 +603,13 @@ final class UserController extends Controller
             'columns' => $privileges->columns,
             'roles' => $privileges->roles,
             'owned' => $admin->ownedObjects($name, $host),
+            'settings' => $admin->settings($name, $host),
+            'default_privileges' => $admin->defaultPrivileges($name, $host),
+            'default_objects' => ['TABLES', 'SEQUENCES', 'FUNCTIONS', 'ROUTINES', 'TYPES', 'SCHEMAS'],
+            'default_grantees' => array_merge(['PUBLIC'], array_map(
+                static fn (array $account): string => $account['name'],
+                $admin->users(),
+            )),
             'all_roles' => $allRoles,
             'databases' => $databases,
             'selected_db' => $selected,
@@ -615,6 +700,8 @@ final class UserController extends Controller
             'account' => 'Account settings updated.',
             'password' => 'Password changed.',
             'roles' => 'Role membership updated.',
+            'settings' => 'Role settings updated.',
+            'defaults' => 'Default privileges updated.',
             'renamed' => 'Account renamed.',
             default => null,
         };

@@ -137,6 +137,75 @@ final class MySqlUsersTest extends TestCase
         }
     }
 
+    public function testRolesAdminOptionDefaultRoleAndSsl(): void
+    {
+        $admin = ServerConnection::open($this->credentials())->userAdmin();
+        $role = $this->name . '_role';
+
+        try {
+            $admin->createRole($role, '%');
+            $admin->create($this->name, '127.0.0.1', 'Passw0rd!123');
+            $admin->grantRole($this->name, '127.0.0.1', $role, true);
+
+            $entries = $admin->privileges($this->name, '127.0.0.1')->roles;
+            self::assertSame($role, $entries[0]['role']);
+            self::assertTrue($entries[0]['admin']);
+            self::assertFalse($entries[0]['default']);
+
+            $admin->setDefaultRole($this->name, '127.0.0.1', $role);
+            self::assertTrue($admin->privileges($this->name, '127.0.0.1')->roles[0]['default']);
+
+            $admin->revokeRoleAdmin($this->name, '127.0.0.1', $role);
+            self::assertFalse($admin->privileges($this->name, '127.0.0.1')->roles[0]['admin']);
+
+            $admin->setDefaultRole($this->name, '127.0.0.1', null);
+            self::assertFalse($admin->privileges($this->name, '127.0.0.1')->roles[0]['default']);
+
+            $admin->updateAccount($this->name, '127.0.0.1', [
+                'ssl_mode' => 'specified',
+                'ssl_cipher' => 'AES256-SHA',
+                'ssl_issuer' => '/CN=ca',
+                'ssl_subject' => '/CN=client',
+            ]);
+            $info = $admin->accountInfo($this->name, '127.0.0.1');
+            self::assertSame('SPECIFIED', $info['SSL']);
+            self::assertSame('AES256-SHA', $info['SSL cipher']);
+
+            $admin->updateAccount($this->name, '127.0.0.1', ['ssl_mode' => 'none']);
+            self::assertSame('none', $admin->accountInfo($this->name, '127.0.0.1')['SSL']);
+
+            $admin->revokeRole($this->name, '127.0.0.1', $role);
+        } finally {
+            $this->pdo?->exec("DROP USER IF EXISTS '" . $this->name . "'@'127.0.0.1'");
+            $this->pdo?->exec("DROP ROLE IF EXISTS '" . $role . "'@'%'");
+        }
+    }
+
+    public function testCreateRoleThroughThePage(): void
+    {
+        $role = $this->name . '_group';
+
+        try {
+            $created = $this->app()->handle(Request::create('POST', '/users', [
+                '_token' => 'tok',
+                'name' => $role,
+                'host' => '%',
+                'as_role' => '1',
+            ]));
+            self::assertSame(302, $created->status());
+
+            $admin = ServerConnection::open($this->credentials())->userAdmin();
+            $entry = array_values(array_filter(
+                $admin->users(),
+                static fn (array $user): bool => $user['name'] === $role && $user['host'] === '%',
+            ))[0] ?? null;
+            self::assertNotNull($entry);
+            self::assertTrue($entry['role']);
+        } finally {
+            $this->pdo?->exec("DROP ROLE IF EXISTS '" . $role . "'@'%'");
+        }
+    }
+
     public function testUserPagesEditPrivilegesAndDrop(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [
@@ -152,6 +221,7 @@ final class MySqlUsersTest extends TestCase
         self::assertStringContainsString('Global privileges', $show->body());
         self::assertStringContainsString('Database privileges', $show->body());
         self::assertStringContainsString('Table privileges', $show->body());
+        self::assertStringContainsString('Role membership', $show->body());
 
         $saved = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/privileges', [
             '_token' => 'tok',

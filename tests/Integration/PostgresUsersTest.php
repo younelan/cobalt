@@ -140,6 +140,84 @@ final class PostgresUsersTest extends TestCase
         }
     }
 
+    public function testRoleSettingsDefaultsAndAdminOption(): void
+    {
+        $admin = ServerConnection::open($this->credentials)->userAdmin();
+        $memberRole = $this->name . '_member';
+        $admin->create($this->name, null, 'Passw0rd!123');
+
+        try {
+            $admin->setSetting($this->name, null, 'search_path', 'public, pg_catalog');
+            $settings = $admin->settings($this->name, null);
+            self::assertSame('search_path', $settings[0]['parameter']);
+            $admin->resetSetting($this->name, null, 'search_path');
+            self::assertSame([], $admin->settings($this->name, null));
+
+            $admin->grantDefault($this->name, null, null, 'TABLES', 'PUBLIC', 'SELECT');
+            $defaults = $admin->defaultPrivileges($this->name, null);
+            self::assertSame('PUBLIC', $defaults[0]['grantee']);
+            self::assertContains('SELECT', $defaults[0]['privileges']);
+            $admin->revokeDefault($this->name, null, null, 'TABLES', 'PUBLIC', 'SELECT');
+            self::assertSame([], $admin->defaultPrivileges($this->name, null));
+
+            $admin->createRole($memberRole, null);
+            $admin->grantRole($this->name, null, $memberRole, true);
+            $entry = $admin->privileges($this->name, null, 'postgres')->roles[0];
+            self::assertTrue($entry['admin']);
+
+            $admin->revokeRoleAdmin($this->name, null, $memberRole);
+            self::assertFalse($admin->privileges($this->name, null, 'postgres')->roles[0]['admin']);
+            $admin->revokeRole($this->name, null, $memberRole);
+        } finally {
+            $admin->drop($memberRole, null);
+            $this->pdo?->exec('DROP ROLE IF EXISTS "' . $this->name . '_member"');
+        }
+    }
+
+    public function testSettingsAndDefaultPrivilegePages(): void
+    {
+        $admin = ServerConnection::open($this->credentials)->userAdmin();
+        $admin->create($this->name, null, 'Passw0rd!123');
+
+        $setting = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/settings', [
+            '_token' => 'tok',
+            'context' => 'postgres',
+            'action' => 'set',
+            'parameter' => 'search_path',
+            'value' => 'public, pg_catalog',
+        ]));
+        self::assertSame(302, $setting->status());
+        self::assertSame('search_path', $admin->settings($this->name, null)[0]['parameter']);
+
+        $granted = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/defaults', [
+            '_token' => 'tok',
+            'context' => 'postgres',
+            'action' => 'grant',
+            'schema' => '',
+            'object' => 'TABLES',
+            'grantee' => 'PUBLIC',
+            'privileges' => ['SELECT'],
+        ]));
+        self::assertSame(302, $granted->status());
+        $defaults = $admin->defaultPrivileges($this->name, null);
+        self::assertSame('PUBLIC', $defaults[0]['grantee']);
+
+        $revoked = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/defaults', [
+            '_token' => 'tok',
+            'context' => 'postgres',
+            'action' => 'revoke',
+            'schema' => '',
+            'object' => 'TABLES',
+            'grantee' => 'PUBLIC',
+            'privileges' => ['SELECT'],
+        ]));
+        self::assertSame(302, $revoked->status());
+        self::assertSame([], $admin->defaultPrivileges($this->name, null));
+
+        $admin->resetSetting($this->name, null, 'search_path');
+        $admin->drop($this->name, null);
+    }
+
     public function testUserPagesShowAndSavePrivileges(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [
@@ -156,6 +234,8 @@ final class PostgresUsersTest extends TestCase
         self::assertStringContainsString('Database privileges', $show->body());
         self::assertStringContainsString('Schema privileges', $show->body());
         self::assertStringContainsString('Table privileges', $show->body());
+        self::assertStringContainsString('Role settings', $show->body());
+        self::assertStringContainsString('Default privileges', $show->body());
 
         $saved = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/privileges', [
             '_token' => 'tok',
