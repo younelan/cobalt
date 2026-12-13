@@ -1,0 +1,62 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Review SQL import') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Review SQL import') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Review SQL import') }}</h1>
+            <p class="muted">{{ statements }} {{ t('statements') }}{% if destructive %} · {{ destructive }} {{ t('destructive') }}{% endif %}</p>
+        </div>
+    </div>
+
+    {% if error_key or detail %}
+        <p class="alert alert--error">{{ error_key ? t(error_key) : t('The SQL import failed.') }}</p>
+        {% if detail %}<details class="error-details"><summary>{{ t('Technical details') }}</summary><pre class="sql">{{ detail }}</pre></details>{% endif %}
+    {% endif %}
+
+    {% if failed %}
+        {% if applied > 0 %}<p class="muted">{{ applied }} {{ t('statements were applied before the failure and cannot be rolled back.') }}</p>{% endif %}
+        <p class="muted">{{ t('Failed statement:') }}</p>
+        <pre class="sql">{{ failed }}</pre>
+        <p><a class="btn btn--ghost" href="{{ back_url }}">{{ t('Back to database') }}</a></p>
+    {% else %}
+        <section class="panel" style="margin-bottom:16px">
+            <div class="panel__head"><h2>{{ t('Preview') }}</h2></div>
+            <p class="muted">{{ t('The first statements in the file:') }}</p>
+            {% for snippet in snippets %}
+                <pre class="sql">{{ snippet }}</pre>
+            {% endfor %}
+        </section>
+
+        <form method="post" action="{{ apply_url }}" class="panel">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <div class="bulk-confirm-warning">
+                <span class="bulk-confirm-icon" aria-hidden="true">!</span>
+                <div>
+                    <h2>{{ t('Please review this carefully') }}</h2>
+                    <p>{{ t('This runs every statement above against the selected database. MySQL DDL cannot be rolled back.') }}</p>
+                </div>
+            </div>
+            <label class="checkline" style="margin-top:16px">
+                <input class="checkbox" type="checkbox" name="confirm" value="1" required>
+                {{ t('I understand this action cannot be undone.') }}
+            </label>
+            <div class="form-actions">
+                <button class="btn btn--danger" type="submit">{{ t('Import SQL') }}</button>
+                <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

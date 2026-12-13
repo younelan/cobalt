@@ -34,7 +34,7 @@ final class SqlDumper
         yield '-- Generated ' . date('Y-m-d H:i:s') . "\n";
         yield '-- Database: ' . $this->schema->name . "\n\n";
 
-        if ($data) {
+        if ($data || $structure) {
             yield $this->driver === 'pgsql'
                 ? "SET CONSTRAINTS ALL DEFERRED;\n\n"
                 : "SET FOREIGN_KEY_CHECKS=0;\n\n";
@@ -44,6 +44,8 @@ final class SqlDumper
             yield '-- Table ' . $table->name . "\n";
 
             if ($structure) {
+                $tableRef = $this->ddl->quote($table->schema) . '.' . $this->ddl->quote($table->name);
+                yield 'DROP TABLE IF EXISTS ' . $tableRef . ($this->driver === 'pgsql' ? ' CASCADE' : '') . ";\n";
                 $statement = $this->ddl->createTable($table);
                 yield $statement->sql . ";\n";
 
@@ -65,8 +67,10 @@ final class SqlDumper
             foreach ($this->identitySequences($tables) as $statement) {
                 yield $statement . "\n";
             }
+        }
 
-            yield $this->driver === 'pgsql' ? "\n" : "\nSET FOREIGN_KEY_CHECKS=1;\n";
+        if ($this->driver !== 'pgsql') {
+            yield "\nSET FOREIGN_KEY_CHECKS=1;\n";
         }
     }
 

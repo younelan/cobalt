@@ -390,6 +390,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — SQL restore. Database-level `.sql` uploads are parsed into statements, previewed
+  with destructive-statement counts, confirmed, and applied sequentially with per-statement error
+  reporting. The parser handles quoted strings/comments, MySQL DELIMITER and PostgreSQL dollar
+  quoting; dumps now drop/recreate tables so a backup can be restored cleanly. 157 unit + 124
+  integration tests.
 - 2026-12-13 — SQL export/backup. Added database and table `.sql` downloads generated from the
   introspected model and DDL emitter, with structure/data selection and streamed row output.
   MySQL dumps disable FK checks during restore; PostgreSQL dumps handle identity sequences. This is

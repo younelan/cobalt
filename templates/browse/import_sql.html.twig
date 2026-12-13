@@ -1,0 +1,38 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Import SQL') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Import SQL') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Import SQL') }}</h1>
+            <p class="muted">{{ t('Restore a SQL dump into this database.') }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ t(error) }}</p>{% endif %}
+
+    <form method="post" action="{{ preview_url }}" enctype="multipart/form-data" class="panel" style="max-width:620px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <div class="field">
+            <label for="sql-file">{{ t('SQL file') }}</label>
+            <input class="input" id="sql-file" name="file" type="file" accept=".sql,application/sql,text/plain" required>
+            <span class="hint">{{ t('Maximum size:') }} {{ max_mb }} MB. {{ t('Statements are shown for review before anything runs.') }}</span>
+        </div>
+        <p class="alert">{{ t('SQL import executes with your database credentials. MySQL DDL cannot be rolled back.') }}</p>
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview import') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

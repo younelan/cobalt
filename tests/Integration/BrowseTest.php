@@ -950,6 +950,102 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('INSERT INTO `' . $this->database . '`.`customers`', $tableSql);
     }
 
+    public function testSqlImportPreviewAndApply(): void
+    {
+        $sql = "CREATE TABLE sql_import_test (id INT PRIMARY KEY, label VARCHAR(20));
+"
+            . "INSERT INTO sql_import_test VALUES (1, 'one');
+"
+            . "INSERT INTO sql_import_test VALUES (2, 'two');
+";
+        $file = tempnam(sys_get_temp_dir(), 'cobalt-sql-');
+        file_put_contents($file, $sql);
+
+        try {
+            $request = new Request(
+                'POST',
+                '/databases/' . $this->database . '/import-sql/preview',
+                '',
+                [],
+                ['_token' => 'tok'],
+                [],
+                false,
+                ['file' => [
+                    'name' => 'restore.sql',
+                    'tmp_name' => $file,
+                    'size' => strlen($sql),
+                    'error' => UPLOAD_ERR_OK,
+                ]],
+            );
+            $preview = $this->app()->handle($request);
+            self::assertSame(200, $preview->status());
+            self::assertStringContainsString('Review SQL import', $preview->body());
+            self::assertStringContainsString('3', $preview->body());
+            self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+            $apply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/import-sql/apply',
+                ['_token' => 'tok', 'token' => $matches[1], 'confirm' => '1'],
+            ));
+            self::assertSame(302, $apply->status());
+            self::assertSame('2', (string) $this->pdo->query('SELECT COUNT(*) FROM sql_import_test')->fetchColumn());
+            self::assertSame('two', (string) $this->pdo->query('SELECT label FROM sql_import_test WHERE id = 2')->fetchColumn());
+        } finally {
+            @unlink($file);
+            $this->pdo->exec('DROP TABLE IF EXISTS sql_import_test');
+        }
+    }
+
+    public function testSqlBackupRoundTripsThroughImport(): void
+    {
+        $this->pdo->exec('CREATE TABLE backup_roundtrip (id INT PRIMARY KEY, label VARCHAR(20))');
+        $this->pdo->exec("INSERT INTO backup_roundtrip VALUES (7, 'restored')");
+
+        $backup = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/backup_roundtrip/export.sql',
+        ));
+        self::assertSame(200, $backup->status());
+        $sql = $this->streamedBody($backup);
+        self::assertStringContainsString('DROP TABLE IF EXISTS', $sql);
+
+        $this->pdo->exec('DROP TABLE backup_roundtrip');
+        $file = tempnam(sys_get_temp_dir(), 'cobalt-restore-');
+        file_put_contents($file, $sql);
+
+        try {
+            $preview = $this->app()->handle(new Request(
+                'POST',
+                '/databases/' . $this->database . '/import-sql/preview',
+                '',
+                [],
+                ['_token' => 'tok'],
+                [],
+                false,
+                ['file' => [
+                    'name' => 'backup.sql',
+                    'tmp_name' => $file,
+                    'size' => strlen($sql),
+                    'error' => UPLOAD_ERR_OK,
+                ]],
+            ));
+            self::assertSame(200, $preview->status());
+            self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+            $apply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/import-sql/apply',
+                ['_token' => 'tok', 'token' => $matches[1], 'confirm' => '1'],
+            ));
+            self::assertSame(302, $apply->status());
+            self::assertSame('restored', (string) $this->pdo->query('SELECT label FROM backup_roundtrip WHERE id = 7')->fetchColumn());
+        } finally {
+            @unlink($file);
+            $this->pdo->exec('DROP TABLE IF EXISTS backup_roundtrip');
+        }
+    }
+
     public function testBulkTableDropAndCopy(): void
     {
         $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');
