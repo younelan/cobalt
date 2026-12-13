@@ -275,6 +275,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D33** The user page reads privileges from the system catalogs (grant tables, ACL arrays),
+  never by parsing `SHOW GRANTS`, and shows only explicit grants for the account. Saving a scope
+  computes the difference between checked and current and issues one grant/revoke per change.
+  PostgreSQL schema/table/column scopes belong to the selected database; dropping a role revokes
+  explicit grants in every database first. Ownership, PUBLIC and role-inherited rights are
+  deliberately out of scope for the matrix.
 - **D32** User management is driver-native: MySQL accounts are `user@host` with GRANT/REVOKE at
   `*.*` and `db.*`; PostgreSQL users are roles with attributes and per-database privileges. Cobalt
   never stores account passwords (it passes them to the server once) and does not manage
@@ -364,6 +370,17 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — User management completed to phpMyAdmin depth. Privileges are read from the
+  engines' grant storage (MySQL `mysql.user`/`global_grants`/`db`/`tables_priv`/`columns_priv`;
+  PostgreSQL ACL arrays via `aclexplode`) and presented as checked matrices for global, database,
+  schema (PG), table and column scopes; saving computes the difference and grants/revokes each
+  change. Account settings (MySQL lock/expiry/resource limits/SSL; PostgreSQL attributes,
+  connection limit, valid-until), password change and role membership are editable. Dropping a
+  PostgreSQL role clears explicit grants in every database first, then drops transactionally.
+  Verified live on both engines: database/schema/table grants, account lock/connlimit, password
+  change and role drop all took effect. 135 unit + 89 integration tests. Limits: only explicit
+  grants are shown (owner/PUBLIC/role-inherited rights are not), PostgreSQL table/column scopes are
+  for the selected database, and default privileges are not managed yet.
 - 2026-12-13 — User management added. A `UserAdmin` seam per driver backs a Users area: list,
   create, drop, server-level privileges and per-database privileges. MySQL shows `SHOW GRANTS`
   and grants/revokes global or `db.*` privileges; PostgreSQL shows role attributes and a

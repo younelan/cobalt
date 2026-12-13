@@ -641,3 +641,8 @@ pre {
 .grant-list { margin: 0; padding: 8px 16px 14px; list-style: none; display: grid; gap: 6px; }
 .grant-list li { font-size: 13px; padding: 6px 8px; border-radius: 6px; background: rgba(127, 127, 127, .08); }
 .check-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 4px 0; }
+
+.user-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.column-grant { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line); }
+.table-wrap { overflow-x: auto; }
+@media (max-width: 900px) { .user-grid { grid-template-columns: 1fr; } }

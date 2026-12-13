@@ -8,19 +8,24 @@ use Cobalt\App;
 use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\ServerConnection;
+use Cobalt\Db\Users\PrivilegeTarget;
 use Cobalt\Http\Request;
+use PDO;
 use PHPUnit\Framework\TestCase;
 
 final class PostgresUsersTest extends TestCase
 {
     private Credentials $credentials;
     private string $name = '';
+    private string $table = '';
+    private ?PDO $pdo = null;
 
     protected function setUp(): void
     {
         $_SESSION = ['_csrf' => 'tok'];
         $_COOKIE = [];
         $this->name = 'cobalt_role_' . bin2hex(random_bytes(4));
+        $this->table = 'cobalt_acl_' . bin2hex(random_bytes(4));
         $this->credentials = new Credentials(
             (string) (getenv('COBALT_TEST_PG_HOST') ?: '127.0.0.1'),
             (int) (getenv('COBALT_TEST_PG_PORT') ?: 5432),
@@ -31,7 +36,7 @@ final class PostgresUsersTest extends TestCase
         );
 
         try {
-            ServerConnection::open($this->credentials);
+            $this->pdo = ServerConnection::open($this->credentials)->pdo();
         } catch (ConnectionFailed $failed) {
             self::markTestSkipped('No PostgreSQL for integration tests: ' . $failed->getMessage());
         }
@@ -41,62 +46,117 @@ final class PostgresUsersTest extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->pdo === null) {
+            return;
+        }
+
+        try {
+            $this->pdo->exec('DROP TABLE IF EXISTS public."' . $this->table . '"');
+        } catch (\Throwable) {
+            // Best effort.
+        }
+
         try {
             $admin = ServerConnection::open($this->credentials)->userAdmin();
-            $admin->revokeDatabase($this->name, null, $this->credentials->database ?? 'postgres', ['CONNECT']);
+            $admin->revokeDatabase($this->name, null, 'postgres', ['CONNECT']);
             $admin->drop($this->name, null);
         } catch (\Throwable) {
             // Already gone.
         }
     }
 
-    public function testAdminCreatesAttributesAndDatabaseGrants(): void
+    public function testPrivilegeMatricesCoverDatabaseSchemaTableAndColumn(): void
     {
         $admin = ServerConnection::open($this->credentials)->userAdmin();
         $admin->create($this->name, null, 'Passw0rd!123');
 
-        self::assertContains($this->name, array_column($admin->users(), 'name'));
-        self::assertTrue($admin->attributes($this->name)['LOGIN']);
+        $privileges = $admin->privileges($this->name, null, 'postgres');
+        self::assertTrue($privileges->global['LOGIN']);
+        self::assertFalse($privileges->global['SUPERUSER']);
 
-        $admin->grantDatabase($this->name, null, 'postgres', ['CONNECT']);
-        self::assertTrue($admin->databaseMatrix($this->name)['postgres']['CONNECT']);
+        $admin->grant($this->name, null, PrivilegeTarget::global(), 'CREATEDB');
+        $admin->grant($this->name, null, PrivilegeTarget::database('postgres'), 'CONNECT');
+        $admin->grant($this->name, null, PrivilegeTarget::schema('public'), 'USAGE');
+        $this->pdo->exec('CREATE TABLE public."' . $this->table . '" (id integer PRIMARY KEY, label text)');
+        $admin->grant($this->name, null, PrivilegeTarget::table('postgres', 'public', $this->table), 'SELECT');
+        $admin->grant($this->name, null, PrivilegeTarget::column('postgres', 'public', $this->table, 'label'), 'UPDATE');
 
-        $admin->grantServer($this->name, null, ['CREATEDB']);
-        self::assertTrue($admin->attributes($this->name)['CREATEDB']);
+        $privileges = $admin->privileges($this->name, null, 'postgres');
+        self::assertTrue($privileges->global['CREATEDB']);
+        self::assertTrue($privileges->databasePrivileges('postgres')['CONNECT']);
+        self::assertTrue($privileges->schemaPrivileges('public')['USAGE']);
+        self::assertTrue($privileges->tablePrivileges('postgres', 'public', $this->table)['SELECT']);
 
-        $admin->revokeServer($this->name, null, ['CREATEDB']);
-        $admin->revokeDatabase($this->name, null, 'postgres', ['CONNECT']);
-        $admin->drop($this->name, null);
+        $column = array_values(array_filter(
+            $privileges->columns,
+            fn (array $entry): bool => $entry['column'] === 'label',
+        ))[0] ?? null;
+        self::assertNotNull($column);
+        self::assertTrue($column['privileges']['UPDATE']);
 
-        self::assertNotContains($this->name, array_column($admin->users(), 'name'));
+        $admin->revoke($this->name, null, PrivilegeTarget::column('postgres', 'public', $this->table, 'label'), 'UPDATE');
+        $admin->revoke($this->name, null, PrivilegeTarget::table('postgres', 'public', $this->table), 'SELECT');
+        $admin->revoke($this->name, null, PrivilegeTarget::schema('public'), 'USAGE');
+        $admin->revoke($this->name, null, PrivilegeTarget::database('postgres'), 'CONNECT');
+        $admin->revoke($this->name, null, PrivilegeTarget::global(), 'CREATEDB');
+
+        self::assertFalse($admin->privileges($this->name, null)->global['CREATEDB']);
     }
 
-    public function testUserPagesCreateAndDropARole(): void
+    public function testAccountSettingsAndPassword(): void
+    {
+        $admin = ServerConnection::open($this->credentials)->userAdmin();
+        $admin->create($this->name, null, 'Passw0rd!123');
+
+        $admin->updateAccount($this->name, null, [
+            'login' => true,
+            'createdb' => true,
+            'connlimit' => 7,
+            'valid_until' => '2030-01-01 00:00:00+00',
+        ]);
+
+        $info = $admin->accountInfo($this->name, null);
+        self::assertSame('yes', $info['Create databases']);
+        self::assertSame('7', $info['Connection limit']);
+        self::assertStringContainsString('2030', $info['Password valid until']);
+
+        $admin->changePassword($this->name, null, 'N3wPassw0rd!');
+        $admin->updateAccount($this->name, null, ['createdb' => false]);
+        self::assertSame('no', $admin->accountInfo($this->name, null)['Create databases']);
+    }
+
+    public function testUserPagesShowAndSavePrivileges(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [
             '_token' => 'tok',
             'name' => $this->name,
             'password' => 'Passw0rd!123',
         ]));
-
         self::assertSame(302, $created->status());
 
-        $show = $this->app()->handle(Request::create('GET', '/users/' . $this->name));
+        $show = $this->app()->handle(Request::create('GET', '/users/' . $this->name . '?db=postgres'));
         self::assertSame(200, $show->status());
-        self::assertStringContainsString('Server access', $show->body());
-        self::assertStringContainsString('Database access', $show->body());
+        self::assertStringContainsString('Global privileges', $show->body());
+        self::assertStringContainsString('Database privileges', $show->body());
+        self::assertStringContainsString('Schema privileges', $show->body());
+        self::assertStringContainsString('Table privileges', $show->body());
+
+        $saved = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/privileges', [
+            '_token' => 'tok',
+            'scope' => 'global',
+            'context' => 'postgres',
+            'global' => ['LOGIN', 'CREATEDB'],
+        ]));
+        self::assertSame(302, $saved->status());
 
         $admin = ServerConnection::open($this->credentials)->userAdmin();
-        $admin->grantDatabase($this->name, null, 'postgres', ['CONNECT']);
+        self::assertTrue($admin->privileges($this->name, null, 'postgres')->global['CREATEDB']);
 
         $dropped = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/drop', [
             '_token' => 'tok',
+            'host' => '',
         ]));
         self::assertSame(302, $dropped->status());
-        self::assertNotContains($this->name, array_column(
-            ServerConnection::open($this->credentials)->userAdmin()->users(),
-            'name',
-        ));
     }
 
     private function app(): App

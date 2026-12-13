@@ -23,10 +23,12 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved
   connections and encrypted passwords. The login form remembers the engine you used last.
-- **User management**: list accounts/roles, create and drop them, and manage server-level and
-  per-database privileges. MySQL uses `user@host` accounts, PostgreSQL uses roles with attributes
-  (LOGIN, SUPERUSER, CREATEDB, CREATEROLE) plus CONNECT/CREATE/TEMPORARY per database. Passwords are
-  sent to the server and never stored by cobalt.
+- **User management**: list, create and drop accounts/roles, and edit **current** privileges as
+  checkboxes at every level — global/server, database, schema (PostgreSQL), table and column — read
+  from the engine's grant tables/ACLs, not from `SHOW GRANTS` text. Account settings (lock, password
+  expiry, resource limits, SSL for MySQL; attributes, connection limit, password expiry for
+  PostgreSQL), password changes and role membership are included. Passwords are sent to the server
+  and never stored by cobalt.
 - **Nine interface languages** — English, French, Spanish, German, Portuguese, Arabic, Japanese,
   Hindi and Chinese — switched from the header and remembered in a cookie. Missing strings fall
   back to English.

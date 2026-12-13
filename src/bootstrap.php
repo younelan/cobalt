@@ -137,8 +137,10 @@ return static function (Request $request, array $config): App {
     $router->post('/users', [$userController, 'create']);
     $router->get('/users/{name}/delete', [$userController, 'confirmDrop']);
     $router->post('/users/{name}/drop', [$userController, 'drop']);
-    $router->post('/users/{name}/grants', [$userController, 'grants']);
-    $router->post('/users/{name}/attributes', [$userController, 'attributes']);
+    $router->post('/users/{name}/privileges', [$userController, 'privileges']);
+    $router->post('/users/{name}/account', [$userController, 'account']);
+    $router->post('/users/{name}/password', [$userController, 'password']);
+    $router->post('/users/{name}/roles', [$userController, 'roles']);
     $router->get('/users/{name}', [$userController, 'show']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);

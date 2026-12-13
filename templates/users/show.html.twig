@@ -7,9 +7,10 @@
             <p class="muted"><a href="{{ users_url }}">{{ t('Users') }}</a></p>
             <h1 class="mono">{{ label }}</h1>
             <p class="muted">
-                {% for attribute, enabled in attributes %}
+                {% for attribute, enabled in user.attributes %}
                     {% if enabled %}<span class="badge badge--ok">{{ attribute }}</span>{% endif %}
                 {% endfor %}
+                {% if is_pgsql %}<span class="muted">· {{ t('Database') }}: <span class="mono">{{ selected_db }}</span></span>{% endif %}
             </p>
         </div>
         <a class="btn btn--ghost btn--sm" href="{{ url('/users/' ~ name|url_encode ~ '/delete') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">{{ t('Drop user') }}</a>
@@ -17,98 +18,338 @@
 
     {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
     {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+    <p class="hint">{{ t('Privileges shown are explicit grants for this account. Ownership, PUBLIC grants and role-inherited rights are not included.') }}</p>
 
-    <section class="panel" style="margin-bottom:16px">
-        <div class="panel__head"><h2>{{ t('Grants') }}</h2></div>
-        {% if grants is empty %}
-            <div class="empty">{{ t('No grants.') }}</div>
-        {% else %}
-            <ul class="grant-list">{% for line in grants %}<li class="mono">{{ line }}</li>{% endfor %}</ul>
-        {% endif %}
-    </section>
-
-    <section class="panel" style="margin-bottom:16px">
-        <div class="panel__head"><h2>{{ t('Server access') }}</h2></div>
-        {% if is_pgsql %}
-            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/attributes') }}">
-                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                <div class="check-grid">
-                    {% for privilege in server_privileges %}
-                        <label class="checkline">
-                            <input class="checkbox" type="checkbox" name="{{ privilege }}" {{ attributes[privilege]|default(false) ? 'checked' : '' }}>
-                            {{ privilege }}
-                        </label>
-                    {% endfor %}
-                </div>
-                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save attributes') }}</button></div>
-            </form>
-        {% else %}
-            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/grants') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">
-                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                <input type="hidden" name="scope" value="server">
-                <div class="check-grid">
-                    {% for privilege in server_privileges %}
-                        <label class="checkline">
-                            <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
-                            {{ privilege }}
-                        </label>
-                    {% endfor %}
-                </div>
-                <div class="form-actions">
-                    <button class="btn btn--sm" type="submit" name="action" value="grant">{{ t('Grant') }}</button>
-                    <button class="btn btn--ghost btn--sm" type="submit" name="action" value="revoke">{{ t('Revoke') }}</button>
-                </div>
-            </form>
-        {% endif %}
-    </section>
-
-    <section class="panel">
-        <div class="panel__head"><h2>{{ t('Database access') }}</h2></div>
-        {% if matrix is not empty %}
-            <table class="table table--tight" style="margin-bottom:14px">
-                <thead>
-                    <tr>
-                        <th>{{ t('Database') }}</th>
-                        {% for privilege in database_privileges %}<th>{{ privilege }}</th>{% endfor %}
-                    </tr>
-                </thead>
+    <div class="user-grid">
+        <section class="panel">
+            <div class="panel__head"><h2>{{ t('Account') }}</h2></div>
+            <table class="table table--tight">
                 <tbody>
-                    {% for database, privileges in matrix %}
-                        <tr>
-                            <td class="mono">{{ database }}</td>
-                            {% for privilege, granted in privileges %}<td>{{ granted ? '✓' : '·' }}</td>{% endfor %}
-                        </tr>
+                    {% for key, value in account %}
+                        <tr><th style="width:45%">{{ t(key) }}</th><td class="mono">{{ value }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
-        {% endif %}
 
-        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/grants') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">
-            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-            <input type="hidden" name="scope" value="database">
-            <div class="form-grid">
-                <div class="field">
-                    <label for="grant-database">{{ t('Database') }}</label>
-                    <select class="select" id="grant-database" name="database">
-                        {% for catalog in catalogs %}<option value="{{ catalog }}">{{ catalog }}</option>{% endfor %}
-                    </select>
-                </div>
-                <div class="field">
-                    <label>{{ t('Privileges') }}</label>
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/account') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="context" value="{{ context }}">
+                {% if is_pgsql %}
                     <div class="check-grid">
-                        {% for privilege in database_privileges %}
+                        {% for key, infoLabel in {'login': 'Login', 'superuser': 'Superuser', 'createdb': 'Create databases', 'createrole': 'Create roles', 'inherit': 'Inherit privileges', 'replication': 'Replication', 'bypassrls': 'Bypass RLS'} %}
                             <label class="checkline">
-                                <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
-                                {{ privilege }}
+                                <input class="checkbox" type="checkbox" name="{{ key }}" {{ account[infoLabel]|default('no') == 'yes' ? 'checked' : '' }}>
+                                {{ key|upper }}
                             </label>
                         {% endfor %}
                     </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="connlimit">{{ t('Connection limit') }}</label>
+                            <input class="input" id="connlimit" name="connlimit" type="number" value="{{ account['Connection limit']|default('-1') }}">
+                        </div>
+                        <div class="field">
+                            <label for="valid-until">{{ t('Password valid until') }}</label>
+                            <input class="input" id="valid-until" name="valid_until" value="{{ account['Password valid until']|default('') }}">
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="check-grid">
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="locked" {{ account['Account locked'] in ['Y', 'YES', '1'] ? 'checked' : '' }}>
+                            {{ t('Account locked') }}
+                        </label>
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="require_ssl" {{ account['SSL']|default('none') != 'none' ? 'checked' : '' }}>
+                            {{ t('Require SSL') }}
+                        </label>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="password-expire">{{ t('Password expiry') }}</label>
+                            <select class="select" id="password-expire" name="password_expire">
+                                <option value="default">{{ t('Default') }}</option>
+                                <option value="never">{{ t('Never') }}</option>
+                                <option value="now">{{ t('Expire now') }}</option>
+                                <option value="interval:30">{{ t('Expire in 30 days') }}</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="max-queries">{{ t('Max queries/hour') }}</label>
+                            <input class="input" id="max-queries" name="max_queries" type="number" value="{{ account['Max queries/hour']|default('0') }}">
+                        </div>
+                        <div class="field">
+                            <label for="max-updates">{{ t('Max updates/hour') }}</label>
+                            <input class="input" id="max-updates" name="max_updates" type="number" value="{{ account['Max updates/hour']|default('0') }}">
+                        </div>
+                        <div class="field">
+                            <label for="max-connections">{{ t('Max connections/hour') }}</label>
+                            <input class="input" id="max-connections" name="max_connections" type="number" value="{{ account['Max connections/hour']|default('0') }}">
+                        </div>
+                        <div class="field">
+                            <label for="max-user-connections">{{ t('Max user connections') }}</label>
+                            <input class="input" id="max-user-connections" name="max_user_connections" type="number" value="{{ account['Max user connections']|default('0') }}">
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save account settings') }}</button></div>
+            </form>
+
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/password') }}" style="margin-top:14px">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="context" value="{{ context }}">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="new-password">{{ t('New password') }}</label>
+                        <input class="input" id="new-password" name="password" type="password" required autocomplete="new-password">
+                    </div>
+                    <div class="field">
+                        <label for="new-password2">{{ t('Repeat password') }}</label>
+                        <input class="input" id="new-password2" name="password_repeat" type="password" required autocomplete="new-password">
+                    </div>
                 </div>
+                <div class="form-actions"><button class="btn btn--ghost btn--sm" type="submit">{{ t('Change password') }}</button></div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel__head"><h2>{{ t('Role membership') }}</h2></div>
+            {% if roles is empty %}
+                <div class="empty">{{ t('No roles.') }}</div>
+            {% else %}
+                <ul class="grant-list">
+                    {% for role in roles %}
+                        <li>
+                            <span class="mono">{{ role }}</span>
+                            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}" class="inline-form" style="float:right">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                                <input type="hidden" name="context" value="{{ context }}">
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="role" value="{{ role }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Revoke') }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if all_roles is not empty %}
+                <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/roles') }}">
+                    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                    <input type="hidden" name="context" value="{{ context }}">
+                    <input type="hidden" name="action" value="grant">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="role">{{ t('Grant role') }}</label>
+                            <select class="select" id="role" name="role">
+                                {% for role in all_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Grant') }}</button></div>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head"><h2>{{ t('Global privileges') }}</h2></div>
+        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+            <input type="hidden" name="scope" value="global">
+            <input type="hidden" name="context" value="{{ context }}">
+            <input type="hidden" name="global[]" value="">
+            <div class="check-grid">
+                {% for privilege in global_privileges %}
+                    <label class="checkline">
+                        <input class="checkbox" type="checkbox" name="global[]" value="{{ privilege }}" {{ global_matrix[privilege]|default(false) ? 'checked' : '' }}>
+                        {{ privilege }}
+                    </label>
+                {% endfor %}
             </div>
-            <div class="form-actions">
-                <button class="btn btn--sm" type="submit" name="action" value="grant">{{ t('Grant') }}</button>
-                <button class="btn btn--ghost btn--sm" type="submit" name="action" value="revoke">{{ t('Revoke') }}</button>
+            <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save privileges') }}</button></div>
+        </form>
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head"><h2>{{ t('Database privileges') }}</h2></div>
+        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+            <input type="hidden" name="scope" value="database">
+            <input type="hidden" name="context" value="{{ context }}">
+            <div class="table-wrap">
+                <table class="table table--tight">
+                    <thead>
+                        <tr>
+                            <th>{{ t('Database') }}</th>
+                            {% for privilege in database_privileges %}<th>{{ privilege }}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for database in databases %}
+                            <tr>
+                                <td class="mono">{{ database }}
+                                    <input type="hidden" name="databases[{{ database }}][]" value="">
+                                </td>
+                                {% for privilege in database_privileges %}
+                                    <td>
+                                        <input class="checkbox" type="checkbox"
+                                               name="databases[{{ database }}][]" value="{{ privilege }}"
+                                               {{ db_matrix[database][privilege]|default(false) ? 'checked' : '' }}>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
+            <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save privileges') }}</button></div>
+        </form>
+    </section>
+
+    {% if is_pgsql %}
+        <section class="panel" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('Schema privileges') }} <span class="muted mono">({{ selected_db }})</span></h2></div>
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="scope" value="schema">
+                <input type="hidden" name="context" value="{{ context }}">
+                {% if schema_matrix is empty %}
+                    <div class="empty">{{ t('No schemas.') }}</div>
+                {% else %}
+                    <div class="table-wrap">
+                        <table class="table table--tight">
+                            <thead>
+                                <tr>
+                                    <th>{{ t('Schema') }}</th>
+                                    {% for privilege in schema_privileges %}<th>{{ privilege }}</th>{% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for schema, matrix in schema_matrix %}
+                                    <tr>
+                                        <td class="mono">{{ schema }}
+                                            <input type="hidden" name="schemas[{{ schema }}][]" value="">
+                                        </td>
+                                        {% for privilege in schema_privileges %}
+                                            <td>
+                                                <input class="checkbox" type="checkbox"
+                                                       name="schemas[{{ schema }}][]" value="{{ privilege }}"
+                                                       {{ matrix[privilege]|default(false) ? 'checked' : '' }}>
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save privileges') }}</button></div>
+                {% endif %}
+            </form>
+        </section>
+    {% endif %}
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head">
+            <h2>{{ t('Table privileges') }} <span class="muted mono">({{ selected_db }})</span></h2>
+        </div>
+        <form method="get" action="{{ context_url }}" class="compare-bar" style="padding:0 16px 10px">
+            <div class="field">
+                <label for="db-select">{{ t('Database') }}</label>
+                <select class="select" id="db-select" name="db">
+                    {% for database in databases %}<option value="{{ database }}" {{ database == selected_db ? 'selected' : '' }}>{{ database }}</option>{% endfor %}
+                </select>
+            </div>
+            <button class="btn btn--ghost btn--sm" type="submit">{{ t('Switch') }}</button>
+        </form>
+        {% if tables is empty %}
+            <div class="empty">{{ t('No tables.') }}</div>
+        {% else %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="scope" value="table">
+                <input type="hidden" name="context" value="{{ context }}">
+                <div class="table-wrap">
+                    <table class="table table--tight">
+                        <thead>
+                            <tr>
+                                <th>{{ t('Table') }}</th>
+                                {% for privilege in table_privileges %}<th>{{ privilege }}</th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in tables %}
+                                <tr>
+                                    <td class="mono">{{ entry.schema ? entry.schema ~ '.' : '' }}{{ entry.table }}
+                                        <input type="hidden" name="tables[{{ entry.database }}][{{ entry.schema ?? '_' }}][{{ entry.table }}][]" value="">
+                                    </td>
+                                    {% for privilege in table_privileges %}
+                                        <td>
+                                            <input class="checkbox" type="checkbox"
+                                                   name="tables[{{ entry.database }}][{{ entry.schema ?? '_' }}][{{ entry.table }}][]" value="{{ privilege }}"
+                                                   {{ entry.privileges[privilege]|default(false) ? 'checked' : '' }}>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save privileges') }}</button></div>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head"><h2>{{ t('Column privileges') }} <span class="muted mono">({{ selected_db }})</span></h2></div>
+        {% for entry in columns %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}" class="column-grant">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+                <input type="hidden" name="scope" value="column">
+                <input type="hidden" name="context" value="{{ context }}">
+                <input type="hidden" name="database" value="{{ entry.database }}">
+                <input type="hidden" name="schema" value="{{ entry.schema ?? '' }}">
+                <input type="hidden" name="table" value="{{ entry.table }}">
+                <input type="hidden" name="column" value="{{ entry.column }}">
+                <span class="mono">{{ entry.table }}.{{ entry.column }}</span>
+                {% for privilege in column_privileges %}
+                    <label class="checkline">
+                        <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}" {{ entry.privileges[privilege]|default(false) ? 'checked' : '' }}>
+                        {{ privilege }}
+                    </label>
+                {% endfor %}
+                <button class="btn btn--ghost btn--sm" type="submit">{{ t('Save') }}</button>
+            </form>
+        {% else %}
+            <div class="empty">{{ t('No column grants.') }}</div>
+        {% endfor %}
+
+        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/privileges') }}" class="column-grant">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="host" value="{{ host }}">
+            <input type="hidden" name="scope" value="column-new">
+            <input type="hidden" name="context" value="{{ context }}">
+            <input type="hidden" name="database" value="{{ selected_db }}">
+            {% if is_pgsql %}
+                <input class="input input--sm" name="schema" placeholder="{{ t('Schema') }}" value="public" style="width:110px">
+            {% endif %}
+            <input class="input input--sm" name="table" placeholder="{{ t('Table') }}" required style="width:150px">
+            <input class="input input--sm" name="column" placeholder="{{ t('Column') }}" required style="width:150px">
+            {% for privilege in column_privileges %}
+                <label class="checkline">
+                    <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
+                    {{ privilege }}
+                </label>
+            {% endfor %}
+            <button class="btn btn--sm" type="submit">{{ t('Grant') }}</button>
         </form>
     </section>
 {% endblock %}

@@ -6,12 +6,23 @@ namespace Cobalt\Db\Users;
 
 use PDO;
 use RuntimeException;
+use Throwable;
 
+/**
+ * PostgreSQL roles. Privileges are read from the ACL arrays (aclexplode), so they are the explicit
+ * grants that can be edited; ownership and PUBLIC grants remain outside this view.
+ */
 final class PostgresUserAdmin implements UserAdmin
 {
-    private const SERVER_PRIVILEGES = ['LOGIN', 'SUPERUSER', 'CREATEDB', 'CREATEROLE'];
+    private const GLOBAL_ATTRIBUTES = ['LOGIN', 'SUPERUSER', 'CREATEDB', 'CREATEROLE', 'INHERIT', 'REPLICATION', 'BYPASSRLS'];
 
     private const DATABASE_PRIVILEGES = ['CONNECT', 'CREATE', 'TEMPORARY'];
+
+    private const SCHEMA_PRIVILEGES = ['USAGE', 'CREATE'];
+
+    private const TABLE_PRIVILEGES = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
+
+    private const COLUMN_PRIVILEGES = ['SELECT', 'INSERT', 'UPDATE', 'REFERENCES'];
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -20,40 +31,212 @@ final class PostgresUserAdmin implements UserAdmin
     public function users(): array
     {
         $rows = $this->pdo->query(
-            "SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole
+            "SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolreplication, rolbypassrls
              FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' ORDER BY rolname",
         )->fetchAll();
 
         return array_values(array_map(fn (array $row): array => [
             'name' => (string) $row['rolname'],
             'host' => null,
-            'attributes' => [
-                'LOGIN' => $this->bool($row['rolcanlogin']),
-                'SUPERUSER' => $this->bool($row['rolsuper']),
-                'CREATEDB' => $this->bool($row['rolcreatedb']),
-                'CREATEROLE' => $this->bool($row['rolcreaterole']),
-            ],
+            'attributes' => $this->attributeMap($row),
         ], $rows));
     }
 
-    public function grants(string $name, ?string $host = null): array
+    public function accountInfo(string $name, ?string $host): array
     {
-        $lines = [];
-        $attributes = array_keys(array_filter($this->attributes($name)));
+        $row = $this->roleRow($name);
 
-        if ($attributes !== []) {
-            $lines[] = 'ROLE ATTRIBUTES: ' . implode(', ', $attributes);
+        if ($row === null) {
+            return [];
         }
 
-        foreach ($this->databaseMatrix($name) as $database => $privileges) {
-            $granted = array_keys(array_filter($privileges));
+        return [
+            'Login' => $this->yesNo($row['rolcanlogin']),
+            'Superuser' => $this->yesNo($row['rolsuper']),
+            'Create databases' => $this->yesNo($row['rolcreatedb']),
+            'Create roles' => $this->yesNo($row['rolcreaterole']),
+            'Inherit privileges' => $this->yesNo($row['rolinherit']),
+            'Replication' => $this->yesNo($row['rolreplication']),
+            'Bypass RLS' => $this->yesNo($row['rolbypassrls']),
+            'Connection limit' => (string) $row['rolconnlimit'],
+            'Password valid until' => (string) ($row['rolvaliduntil'] ?? 'infinity'),
+        ];
+    }
 
-            if ($granted !== []) {
-                $lines[] = implode(', ', $granted) . ' ON DATABASE ' . $database;
+    public function privileges(string $name, ?string $host, ?string $database = null): AccountPrivileges
+    {
+        $role = $this->roleRow($name);
+
+        if ($role === null) {
+            throw new RuntimeException('Unknown role: ' . $name);
+        }
+
+        $oid = (int) $role['oid'];
+        $global = $this->attributeMap($role);
+        $global = array_combine(self::GLOBAL_ATTRIBUTES, array_map(
+            static fn (string $attribute): bool => (bool) ($global[$attribute] ?? false),
+            self::GLOBAL_ATTRIBUTES,
+        ));
+
+        $databases = [];
+
+        foreach ($this->databases() as $catalog) {
+            $databases[$catalog] = array_fill_keys(self::DATABASE_PRIVILEGES, false);
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT d.datname, a.privilege_type
+             FROM pg_database d CROSS JOIN LATERAL aclexplode(d.datacl) a
+             WHERE a.grantee = ?',
+        );
+        $statement->execute([$oid]);
+
+        foreach ($statement->fetchAll() as $row) {
+            $databaseName = (string) $row['datname'];
+            $privilege = strtoupper((string) $row['privilege_type']);
+
+            if (isset($databases[$databaseName][$privilege])) {
+                $databases[$databaseName][$privilege] = true;
             }
         }
 
-        return $lines;
+        $schemas = [];
+        $statement = $this->pdo->query(
+            "SELECT nspname FROM pg_namespace
+             WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'
+             ORDER BY nspname",
+        );
+
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $schemaName) {
+            $schemas[(string) $schemaName] = array_fill_keys(self::SCHEMA_PRIVILEGES, false);
+        }
+
+        $statement = $this->pdo->prepare(
+            "SELECT n.nspname, a.privilege_type
+             FROM pg_namespace n CROSS JOIN LATERAL aclexplode(n.nspacl) a
+             WHERE a.grantee = ? AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'",
+        );
+        $statement->execute([$oid]);
+
+        foreach ($statement->fetchAll() as $row) {
+            $schemaName = (string) $row['nspname'];
+            $privilege = strtoupper((string) $row['privilege_type']);
+            $schemas[$schemaName] ??= array_fill_keys(self::SCHEMA_PRIVILEGES, false);
+
+            if (isset($schemas[$schemaName][$privilege])) {
+                $schemas[$schemaName][$privilege] = true;
+            }
+        }
+
+        $tables = [];
+        $tableNames = $this->pdo->query(
+            "SELECT n.nspname, c.relname FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
+               AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
+             ORDER BY n.nspname, c.relname",
+        )->fetchAll();
+
+        foreach ($tableNames as $row) {
+            $tables[(string) $row['nspname'] . "\0" . (string) $row['relname']] = [
+                'database' => (string) ($database ?? $this->currentDatabase()),
+                'schema' => (string) $row['nspname'],
+                'table' => (string) $row['relname'],
+                'privileges' => array_fill_keys(self::TABLE_PRIVILEGES, false),
+            ];
+        }
+
+        $statement = $this->pdo->prepare(
+            "SELECT n.nspname, c.relname, a.privilege_type
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             CROSS JOIN LATERAL aclexplode(c.relacl) a
+             WHERE a.grantee = ? AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+               AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'",
+        );
+        $statement->execute([$oid]);
+
+        foreach ($statement->fetchAll() as $row) {
+            $key = (string) $row['nspname'] . "\0" . (string) $row['relname'];
+            $privilege = strtoupper((string) $row['privilege_type']);
+
+            if (isset($tables[$key]) && isset($tables[$key]['privileges'][$privilege])) {
+                $tables[$key]['privileges'][$privilege] = true;
+            }
+        }
+
+        $columns = [];
+        $statement = $this->pdo->prepare(
+            "SELECT n.nspname, c.relname, att.attname, a.privilege_type
+             FROM pg_attribute att
+             JOIN pg_class c ON c.oid = att.attrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             CROSS JOIN LATERAL aclexplode(att.attacl) a
+             WHERE a.grantee = ? AND att.attacl IS NOT NULL AND att.attnum > 0
+               AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+               AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'",
+        );
+        $statement->execute([$oid]);
+        $grouped = [];
+
+        foreach ($statement->fetchAll() as $row) {
+            $key = (string) $row['nspname'] . "\0" . (string) $row['relname'] . "\0" . (string) $row['attname'];
+            $grouped[$key] ??= [
+                'database' => (string) ($database ?? $this->currentDatabase()),
+                'schema' => (string) $row['nspname'],
+                'table' => (string) $row['relname'],
+                'column' => (string) $row['attname'],
+                'privileges' => array_fill_keys(self::COLUMN_PRIVILEGES, false),
+            ];
+            $privilege = strtoupper((string) $row['privilege_type']);
+
+            if (isset($grouped[$key]['privileges'][$privilege])) {
+                $grouped[$key]['privileges'][$privilege] = true;
+            }
+        }
+
+        $columns = array_values($grouped);
+
+        return new AccountPrivileges(
+            $global,
+            $databases,
+            $schemas,
+            array_values($tables),
+            $columns,
+            $this->roles($name),
+        );
+    }
+
+    public function globalPrivileges(): array
+    {
+        return self::GLOBAL_ATTRIBUTES;
+    }
+
+    public function databasePrivileges(): array
+    {
+        return self::DATABASE_PRIVILEGES;
+    }
+
+    public function schemaPrivileges(): array
+    {
+        return self::SCHEMA_PRIVILEGES;
+    }
+
+    public function tablePrivileges(): array
+    {
+        return self::TABLE_PRIVILEGES;
+    }
+
+    public function columnPrivileges(): array
+    {
+        return self::COLUMN_PRIVILEGES;
+    }
+
+    public function databases(): array
+    {
+        return array_map('strval', $this->pdo->query(
+            'SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate ORDER BY datname',
+        )->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function create(string $name, ?string $host, string $password): void
@@ -71,144 +254,155 @@ final class PostgresUserAdmin implements UserAdmin
 
     public function drop(string $name, ?string $host): void
     {
-        // Dropping the role removes its grants anyway; revoke database privileges first so
-        // PostgreSQL does not refuse the drop. Owned objects still block it, as they should.
-        $matrix = $this->databaseMatrix($name);
+        $privileges = $this->privileges($name, null);
         $this->pdo->beginTransaction();
 
         try {
-            foreach ($matrix as $database => $privileges) {
-                $granted = array_keys(array_filter($privileges));
-
-                if ($granted !== []) {
-                    $this->pdo->exec(sprintf(
-                        'REVOKE %s ON DATABASE %s FROM %s',
-                        implode(', ', $granted),
-                        $this->identifier($database),
-                        $this->identifier($name),
-                    ));
-                }
-            }
-
+            $this->revokeExplicit($name, $privileges);
             $this->pdo->exec('DROP ROLE IF EXISTS ' . $this->identifier($name));
             $this->pdo->commit();
-        } catch (\Throwable $failed) {
+        } catch (Throwable $failed) {
             $this->pdo->rollBack();
 
             throw $failed;
         }
     }
 
-    public function serverPrivileges(): array
+    public function revokeAll(string $name, ?string $host): void
     {
-        return self::SERVER_PRIVILEGES;
+        $privileges = $this->privileges($name, null);
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->revokeExplicit($name, $privileges);
+            $this->pdo->commit();
+        } catch (Throwable $failed) {
+            $this->pdo->rollBack();
+
+            throw $failed;
+        }
     }
 
-    public function databasePrivileges(): array
+    /**
+     * Revoke database, schema, table and column grants in the current database.
+     */
+    private function revokeExplicit(string $name, AccountPrivileges $privileges): void
     {
-        return self::DATABASE_PRIVILEGES;
-    }
+        foreach ($privileges->databases as $database => $matrix) {
+            $granted = array_keys(array_filter($matrix));
 
-    public function grantServer(string $name, ?string $host, array $privileges): void
-    {
-        $this->setAttributes($name, $host, array_fill_keys($privileges, true));
-    }
-
-    public function revokeServer(string $name, ?string $host, array $privileges): void
-    {
-        $this->setAttributes($name, $host, array_fill_keys($privileges, false));
-    }
-
-    public function grantDatabase(string $name, ?string $host, string $database, array $privileges): void
-    {
-        $this->pdo->exec(sprintf(
-            'GRANT %s ON DATABASE %s TO %s',
-            $this->privilegeList($privileges),
-            $this->identifier($database),
-            $this->identifier($name),
-        ));
-    }
-
-    public function revokeDatabase(string $name, ?string $host, string $database, array $privileges): void
-    {
-        $this->pdo->exec(sprintf(
-            'REVOKE %s ON DATABASE %s FROM %s',
-            $this->privilegeList($privileges),
-            $this->identifier($database),
-            $this->identifier($name),
-        ));
-    }
-
-    public function databaseMatrix(string $name, ?string $host = null): array
-    {
-        $statement = $this->pdo->prepare(
-            "SELECT d.datname,
-                    has_database_privilege(r.oid, d.oid, 'CONNECT') AS can_connect,
-                    has_database_privilege(r.oid, d.oid, 'CREATE') AS can_create,
-                    has_database_privilege(r.oid, d.oid, 'TEMPORARY') AS can_temporary
-             FROM pg_database d CROSS JOIN pg_roles r
-             WHERE r.rolname = ? AND d.datallowconn AND NOT d.datistemplate
-             ORDER BY d.datname",
-        );
-        $statement->execute([$name]);
-
-        $matrix = [];
-
-        foreach ($statement->fetchAll() as $row) {
-            $matrix[(string) $row['datname']] = [
-                'CONNECT' => $this->bool($row['can_connect']),
-                'CREATE' => $this->bool($row['can_create']),
-                'TEMPORARY' => $this->bool($row['can_temporary']),
-            ];
+            if ($granted !== []) {
+                $this->pdo->exec(sprintf(
+                    'REVOKE %s ON DATABASE %s FROM %s',
+                    implode(', ', $granted),
+                    $this->identifier($database),
+                    $this->identifier($name),
+                ));
+            }
         }
 
-        return $matrix;
-    }
+        foreach ($privileges->schemas as $schema => $matrix) {
+            $granted = array_keys(array_filter($matrix));
 
-    public function attributes(string $name, ?string $host = null): array
-    {
-        $statement = $this->pdo->prepare(
-            'SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = ?',
-        );
-        $statement->execute([$name]);
-        $row = $statement->fetch();
-
-        if (!is_array($row)) {
-            return [];
+            if ($granted !== []) {
+                $this->pdo->exec(sprintf(
+                    'REVOKE %s ON SCHEMA %s FROM %s',
+                    implode(', ', $granted),
+                    $this->identifier($schema),
+                    $this->identifier($name),
+                ));
+            }
         }
 
-        return [
-            'LOGIN' => $this->bool($row['rolcanlogin']),
-            'SUPERUSER' => $this->bool($row['rolsuper']),
-            'CREATEDB' => $this->bool($row['rolcreatedb']),
-            'CREATEROLE' => $this->bool($row['rolcreaterole']),
-        ];
-    }
+        foreach ($privileges->tables as $entry) {
+            $granted = array_keys(array_filter($entry['privileges']));
 
-    public function setAttributes(string $name, ?string $host, array $attributes): void
-    {
-        $parts = [];
-
-        foreach ($attributes as $attribute => $enabled) {
-            $attribute = strtoupper($attribute);
-            $parts[] = match ($attribute) {
-                'LOGIN' => $enabled ? 'LOGIN' : 'NOLOGIN',
-                'SUPERUSER' => $enabled ? 'SUPERUSER' : 'NOSUPERUSER',
-                'CREATEDB' => $enabled ? 'CREATEDB' : 'NOCREATEDB',
-                'CREATEROLE' => $enabled ? 'CREATEROLE' : 'NOCREATEROLE',
-                default => throw new RuntimeException('Unknown role attribute: ' . $attribute),
-            };
+            if ($granted !== []) {
+                $this->pdo->exec(sprintf(
+                    'REVOKE %s ON TABLE %s.%s FROM %s',
+                    implode(', ', $granted),
+                    $this->identifier((string) $entry['schema']),
+                    $this->identifier($entry['table']),
+                    $this->identifier($name),
+                ));
+            }
         }
 
-        if ($parts === []) {
-            throw new RuntimeException('Choose at least one attribute.');
+        foreach ($privileges->columns as $entry) {
+            $granted = array_keys(array_filter($entry['privileges']));
+
+            if ($granted !== []) {
+                $this->pdo->exec(sprintf(
+                    'REVOKE %s (%s) ON TABLE %s.%s FROM %s',
+                    implode(', ', $granted),
+                    $this->identifier($entry['column']),
+                    $this->identifier((string) $entry['schema']),
+                    $this->identifier($entry['table']),
+                    $this->identifier($name),
+                ));
+            }
+        }
+    }
+
+    public function changePassword(string $name, ?string $host, string $password): void
+    {
+        if (strlen($password) < 8) {
+            throw new RuntimeException('Passwords must be at least 8 characters.');
+        }
+
+        $this->pdo->exec('ALTER ROLE ' . $this->identifier($name) . ' PASSWORD ' . $this->pdo->quote($password));
+    }
+
+    public function updateAccount(string $name, ?string $host, array $settings): void
+    {
+        $clauses = [];
+
+        foreach (self::GLOBAL_ATTRIBUTES as $attribute) {
+            $key = strtolower($attribute);
+
+            if (array_key_exists($key, $settings)) {
+                $clauses[] = ((bool) $settings[$key]) ? $attribute : 'NO' . $attribute;
+            }
+        }
+
+        if (array_key_exists('connlimit', $settings)) {
+            $clauses[] = 'CONNECTION LIMIT ' . max(-1, (int) $settings['connlimit']);
+        }
+
+        if (array_key_exists('valid_until', $settings)) {
+            $value = trim((string) $settings['valid_until']);
+            $clauses[] = "VALID UNTIL " . ($value === '' ? "'infinity'" : $this->pdo->quote($value));
+        }
+
+        if ($clauses === []) {
+            throw new RuntimeException('Nothing to update.');
         }
 
         $this->pdo->exec(sprintf(
             'ALTER ROLE %s WITH %s',
             $this->identifier($name),
-            implode(' ', $parts),
+            implode(' ', $clauses),
         ));
+    }
+
+    public function grant(string $name, ?string $host, PrivilegeTarget $target, string $privilege): void
+    {
+        $this->executePrivilege('GRANT', $name, $target, $privilege);
+    }
+
+    public function revoke(string $name, ?string $host, PrivilegeTarget $target, string $privilege): void
+    {
+        $this->executePrivilege('REVOKE', $name, $target, $privilege);
+    }
+
+    public function grantRole(string $name, ?string $host, string $role): void
+    {
+        $this->pdo->exec(sprintf('GRANT %s TO %s', $this->identifier($role), $this->identifier($name)));
+    }
+
+    public function revokeRole(string $name, ?string $host, string $role): void
+    {
+        $this->pdo->exec(sprintf('REVOKE %s FROM %s', $this->identifier($role), $this->identifier($name)));
     }
 
     public function label(string $name, ?string $host): string
@@ -217,22 +411,131 @@ final class PostgresUserAdmin implements UserAdmin
     }
 
     /**
-     * @param list<string> $privileges
+     * @return list<string>
      */
-    private function privilegeList(array $privileges): string
+    private function roles(string $name): array
     {
-        $privileges = array_values(array_intersect(array_map('strtoupper', $privileges), self::DATABASE_PRIVILEGES));
+        $statement = $this->pdo->prepare(
+            'SELECT r.rolname FROM pg_auth_members m
+             JOIN pg_roles r ON r.oid = m.roleid
+             JOIN pg_roles member ON member.oid = m.member
+             WHERE member.rolname = ? ORDER BY r.rolname',
+        );
+        $statement->execute([$name]);
 
-        if ($privileges === []) {
-            throw new RuntimeException('Choose at least one privilege.');
-        }
-
-        return implode(', ', $privileges);
+        return array_map('strval', $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
-    private function bool(mixed $value): bool
+    private function executePrivilege(string $command, string $name, PrivilegeTarget $target, string $privilege): void
     {
-        return $value === true || $value === 1 || $value === '1' || $value === 't';
+        $privilege = strtoupper($privilege);
+
+        if ($target->scope === PrivilegeTarget::GLOBAL) {
+            if (!in_array($privilege, self::GLOBAL_ATTRIBUTES, true)) {
+                throw new RuntimeException('Unknown role attribute: ' . $privilege);
+            }
+
+            $this->pdo->exec(sprintf(
+                'ALTER ROLE %s WITH %s',
+                $this->identifier($name),
+                $command === 'GRANT' ? $privilege : 'NO' . $privilege,
+            ));
+
+            return;
+        }
+
+        $allowed = match ($target->scope) {
+            PrivilegeTarget::DATABASE => self::DATABASE_PRIVILEGES,
+            PrivilegeTarget::SCHEMA => self::SCHEMA_PRIVILEGES,
+            PrivilegeTarget::TABLE => self::TABLE_PRIVILEGES,
+            PrivilegeTarget::COLUMN => self::COLUMN_PRIVILEGES,
+            default => [],
+        };
+
+        if (!in_array($privilege, $allowed, true)) {
+            throw new RuntimeException('Unknown privilege for this scope: ' . $privilege);
+        }
+
+        $role = $this->identifier($name);
+        $verb = $command === 'GRANT' ? 'TO' : 'FROM';
+        $sql = match ($target->scope) {
+            PrivilegeTarget::DATABASE => sprintf(
+                '%s %s ON DATABASE %s %s %s',
+                $command,
+                $privilege,
+                $this->identifier((string) $target->database),
+                $verb,
+                $role,
+            ),
+            PrivilegeTarget::SCHEMA => sprintf(
+                '%s %s ON SCHEMA %s %s %s',
+                $command,
+                $privilege,
+                $this->identifier((string) $target->schema),
+                $verb,
+                $role,
+            ),
+            PrivilegeTarget::TABLE => sprintf(
+                '%s %s ON TABLE %s.%s %s %s',
+                $command,
+                $privilege,
+                $this->identifier((string) $target->schema),
+                $this->identifier((string) $target->table),
+                $verb,
+                $role,
+            ),
+            PrivilegeTarget::COLUMN => sprintf(
+                '%s %s (%s) ON TABLE %s.%s %s %s',
+                $command,
+                $privilege,
+                $this->identifier((string) $target->column),
+                $this->identifier((string) $target->schema),
+                $this->identifier((string) $target->table),
+                $verb,
+                $role,
+            ),
+        };
+
+        $this->pdo->exec($sql);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function roleRow(string $name): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT * FROM pg_roles WHERE rolname = ?');
+        $statement->execute([$name]);
+        $row = $statement->fetch();
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, bool>
+     */
+    private function attributeMap(array $row): array
+    {
+        return [
+            'LOGIN' => $this->yesNo($row['rolcanlogin']) === 'yes',
+            'SUPERUSER' => $this->yesNo($row['rolsuper']) === 'yes',
+            'CREATEDB' => $this->yesNo($row['rolcreatedb']) === 'yes',
+            'CREATEROLE' => $this->yesNo($row['rolcreaterole']) === 'yes',
+            'INHERIT' => $this->yesNo($row['rolinherit']) === 'yes',
+            'REPLICATION' => $this->yesNo($row['rolreplication']) === 'yes',
+            'BYPASSRLS' => $this->yesNo($row['rolbypassrls']) === 'yes',
+        ];
+    }
+
+    private function yesNo(mixed $value): string
+    {
+        return $value === true || $value === 1 || $value === '1' || $value === 't' ? 'yes' : 'no';
+    }
+
+    private function currentDatabase(): string
+    {
+        return (string) $this->pdo->query('SELECT current_database()')->fetchColumn();
     }
 
     private function identifier(string $name): string

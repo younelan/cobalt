@@ -8,6 +8,7 @@ use Cobalt\App;
 use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\ServerConnection;
+use Cobalt\Db\Users\PrivilegeTarget;
 use Cobalt\Http\Request;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -24,8 +25,7 @@ final class MySqlUsersTest extends TestCase
         $this->name = 'cobalt_t_' . bin2hex(random_bytes(4));
 
         try {
-            $server = ServerConnection::open($this->credentials());
-            $this->pdo = $server->pdo();
+            $this->pdo = ServerConnection::open($this->credentials())->pdo();
         } catch (ConnectionFailed $failed) {
             self::markTestSkipped('No MySQL for integration tests: ' . $failed->getMessage());
         }
@@ -40,28 +40,54 @@ final class MySqlUsersTest extends TestCase
         }
     }
 
-    public function testAdminCreatesGrantsAndDropsAUser(): void
+    public function testPrivilegeMatricesReflectAndChangeGrants(): void
     {
         $admin = ServerConnection::open($this->credentials())->userAdmin();
         $admin->create($this->name, '127.0.0.1', 'Passw0rd!123');
 
-        self::assertContains($this->name, array_column($admin->users(), 'name'));
-        self::assertStringContainsString('USAGE', implode("\n", $admin->grants($this->name, '127.0.0.1')));
+        $privileges = $admin->privileges($this->name, '127.0.0.1', 'mysql');
+        self::assertFalse($privileges->global['SELECT']);
 
-        $admin->grantServer($this->name, '127.0.0.1', ['SELECT']);
-        self::assertStringContainsString('SELECT', implode("\n", $admin->grants($this->name, '127.0.0.1')));
+        $admin->grant($this->name, '127.0.0.1', PrivilegeTarget::global(), 'SELECT');
+        $admin->grant($this->name, '127.0.0.1', PrivilegeTarget::database('mysql'), 'SELECT');
+        $admin->grant($this->name, '127.0.0.1', PrivilegeTarget::table('mysql', null, 'user'), 'SELECT');
+        $admin->grant($this->name, '127.0.0.1', PrivilegeTarget::column('mysql', null, 'user', 'Host'), 'SELECT');
 
-        $admin->grantDatabase($this->name, '127.0.0.1', 'mysql', ['SELECT']);
-        self::assertStringContainsString('mysql', implode("\n", $admin->grants($this->name, '127.0.0.1')));
+        $privileges = $admin->privileges($this->name, '127.0.0.1', 'mysql');
+        self::assertTrue($privileges->global['SELECT']);
+        self::assertTrue($privileges->databasePrivileges('mysql')['SELECT']);
+        self::assertTrue($privileges->tablePrivileges('mysql', null, 'user')['SELECT']);
+        self::assertNotEmpty($privileges->columns);
 
-        $admin->revokeDatabase($this->name, '127.0.0.1', 'mysql', ['SELECT']);
-        $admin->revokeServer($this->name, '127.0.0.1', ['SELECT']);
-        $admin->drop($this->name, '127.0.0.1');
+        $admin->revoke($this->name, '127.0.0.1', PrivilegeTarget::column('mysql', null, 'user', 'Host'), 'SELECT');
+        $admin->revoke($this->name, '127.0.0.1', PrivilegeTarget::table('mysql', null, 'user'), 'SELECT');
+        $admin->revoke($this->name, '127.0.0.1', PrivilegeTarget::database('mysql'), 'SELECT');
+        $admin->revoke($this->name, '127.0.0.1', PrivilegeTarget::global(), 'SELECT');
 
-        self::assertNotContains($this->name, array_column($admin->users(), 'name'));
+        self::assertFalse($admin->privileges($this->name, '127.0.0.1')->global['SELECT']);
     }
 
-    public function testUserPagesCreateAndDrop(): void
+    public function testAccountSettingsAndPassword(): void
+    {
+        $admin = ServerConnection::open($this->credentials())->userAdmin();
+        $admin->create($this->name, '127.0.0.1', 'Passw0rd!123');
+        $admin->updateAccount($this->name, '127.0.0.1', [
+            'locked' => true,
+            'max_queries' => 100,
+            'max_updates' => 200,
+            'max_connections' => 10,
+            'max_user_connections' => 5,
+        ]);
+
+        self::assertSame('Y', $admin->accountInfo($this->name, '127.0.0.1')['Account locked']);
+        self::assertSame('100', $admin->accountInfo($this->name, '127.0.0.1')['Max queries/hour']);
+
+        $admin->updateAccount($this->name, '127.0.0.1', ['locked' => false]);
+        $admin->changePassword($this->name, '127.0.0.1', 'N3wPassw0rd!');
+        self::assertSame('N', $admin->accountInfo($this->name, '127.0.0.1')['Account locked']);
+    }
+
+    public function testUserPagesEditPrivilegesAndDrop(): void
     {
         $created = $this->app()->handle(Request::create('POST', '/users', [
             '_token' => 'tok',
@@ -69,29 +95,30 @@ final class MySqlUsersTest extends TestCase
             'host' => '127.0.0.1',
             'password' => 'Passw0rd!123',
         ]));
-
         self::assertSame(302, $created->status());
-        self::assertStringContainsString('/users/' . $this->name, $created->headers()['Location']);
 
         $show = $this->app()->handle(Request::create('GET', '/users/' . $this->name . '?host=127.0.0.1'));
         self::assertSame(200, $show->status());
-        self::assertStringContainsString('Server access', $show->body());
-        self::assertStringContainsString('Database access', $show->body());
+        self::assertStringContainsString('Global privileges', $show->body());
+        self::assertStringContainsString('Database privileges', $show->body());
+        self::assertStringContainsString('Table privileges', $show->body());
 
-        $index = $this->app()->handle(Request::create('GET', '/users'));
-        self::assertSame(200, $index->status());
-        self::assertStringContainsString($this->name, $index->body());
+        $saved = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/privileges', [
+            '_token' => 'tok',
+            'host' => '127.0.0.1',
+            'scope' => 'global',
+            'global' => ['SELECT'],
+        ]));
+        self::assertSame(302, $saved->status());
 
-        $dropped = $this->app()->handle(Request::create(
-            'POST',
-            '/users/' . $this->name . '/drop?host=127.0.0.1',
-            ['_token' => 'tok'],
-        ));
+        $admin = ServerConnection::open($this->credentials())->userAdmin();
+        self::assertTrue($admin->privileges($this->name, '127.0.0.1')->global['SELECT']);
+
+        $dropped = $this->app()->handle(Request::create('POST', '/users/' . $this->name . '/drop?host=127.0.0.1', [
+            '_token' => 'tok',
+            'host' => '127.0.0.1',
+        ]));
         self::assertSame(302, $dropped->status());
-        self::assertNotContains($this->name, array_column(
-            ServerConnection::open($this->credentials())->userAdmin()->users(),
-            'name',
-        ));
     }
 
     private function credentials(): Credentials

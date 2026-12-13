@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Cobalt\Db\Users;
 
-/**
- * Driver-specific account and grant management. Identifiers and literals are quoted by the
- * implementation; callers validate names but never build SQL.
- */
 interface UserAdmin
 {
     /**
@@ -16,20 +12,20 @@ interface UserAdmin
     public function users(): array;
 
     /**
-     * Human-readable grant lines for display.
-     *
-     * @return list<string>
+     * @return array<string, string>
      */
-    public function grants(string $name, ?string $host = null): array;
+    public function accountInfo(string $name, ?string $host): array;
 
-    public function create(string $name, ?string $host, string $password): void;
-
-    public function drop(string $name, ?string $host): void;
+    /**
+     * Explicit privileges; schema/table/column scopes belong to $database when the engine needs
+     * a connection per database (PostgreSQL).
+     */
+    public function privileges(string $name, ?string $host, ?string $database = null): AccountPrivileges;
 
     /**
      * @return list<string>
      */
-    public function serverPrivileges(): array;
+    public function globalPrivileges(): array;
 
     /**
      * @return list<string>
@@ -37,39 +33,49 @@ interface UserAdmin
     public function databasePrivileges(): array;
 
     /**
-     * @param list<string> $privileges
+     * @return list<string>
      */
-    public function grantServer(string $name, ?string $host, array $privileges): void;
+    public function schemaPrivileges(): array;
 
     /**
-     * @param list<string> $privileges
+     * @return list<string>
      */
-    public function revokeServer(string $name, ?string $host, array $privileges): void;
+    public function tablePrivileges(): array;
 
     /**
-     * @param list<string> $privileges
+     * @return list<string>
      */
-    public function grantDatabase(string $name, ?string $host, string $database, array $privileges): void;
+    public function columnPrivileges(): array;
 
     /**
-     * @param list<string> $privileges
+     * @return list<string>
      */
-    public function revokeDatabase(string $name, ?string $host, string $database, array $privileges): void;
+    public function databases(): array;
+
+    public function create(string $name, ?string $host, string $password): void;
+
+    public function drop(string $name, ?string $host): void;
 
     /**
-     * @return array<string, array<string, bool>> database => privilege => granted
+     * Remove every explicit privilege this account holds in the current database. Used before a
+     * PostgreSQL role drop, which otherwise refuses because of remaining grants.
      */
-    public function databaseMatrix(string $name, ?string $host): array;
+    public function revokeAll(string $name, ?string $host): void;
+
+    public function changePassword(string $name, ?string $host, string $password): void;
 
     /**
-     * @return array<string, bool>
+     * @param array<string, mixed> $settings
      */
-    public function attributes(string $name, ?string $host): array;
+    public function updateAccount(string $name, ?string $host, array $settings): void;
 
-    /**
-     * @param array<string, bool> $attributes
-     */
-    public function setAttributes(string $name, ?string $host, array $attributes): void;
+    public function grant(string $name, ?string $host, PrivilegeTarget $target, string $privilege): void;
+
+    public function revoke(string $name, ?string $host, PrivilegeTarget $target, string $privilege): void;
+
+    public function grantRole(string $name, ?string $host, string $role): void;
+
+    public function revokeRole(string $name, ?string $host, string $role): void;
 
     public function label(string $name, ?string $host): string;
 }
