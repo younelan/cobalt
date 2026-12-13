@@ -25,6 +25,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   works without JavaScript; the dynamic behaviour is progressive enhancement. On PostgreSQL each
   side uses the schema selected for that database (shown in the header), so schemas beyond
   `public` are compared correctly.
+- **Visual query builder**: pick tables, drag fields into an Access-style grid, auto-joins from
+  foreign keys with editable INNER/LEFT/RIGHT types, aggregates (COUNT/SUM/AVG/MIN/MAX with
+  GROUP BY/HAVING), DISTINCT, criteria, sorting, saved queries, SQL copy and CSV export.
 - **SQL console** with timings and session history.
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved

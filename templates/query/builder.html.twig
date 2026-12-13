@@ -1,0 +1,97 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Query builder') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <p class="muted"><a href="{{ database_url }}">{{ catalog }}</a> <span class="mono">· {{ schema_name }}</span></p>
+            <h1>{{ t('Query builder') }}</h1>
+            <p class="muted">{{ t('Pick tables, then click or drag fields into the grid and run.') }}</p>
+        </div>
+        <div class="head-actions">
+            <a class="btn btn--ghost btn--sm" href="{{ sql_url }}">{{ t('SQL console') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
+        </div>
+    </div>
+
+    <div class="qb" id="qb" data-run-url="{{ run_url }}" data-csrf="{{ csrf_token() }}">
+        <aside class="panel qb-tables">
+            <div class="panel__head"><h2>{{ t('Tables') }}</h2></div>
+            <ul class="qb-table-list" id="qb-table-list"></ul>
+        </aside>
+
+        <div class="qb-main">
+            <section class="panel qb-canvas-panel">
+                <div class="panel__head"><h2>{{ t('Design') }}</h2></div>
+                <div class="qb-canvas" id="qb-canvas">
+                    <svg class="qb-edges" id="qb-edges"></svg>
+                    <div class="qb-cards" id="qb-cards"></div>
+                    <div class="qb-empty" id="qb-empty">{{ t('Choose tables on the left to start.') }}</div>
+                </div>
+            </section>
+
+            <section class="panel qb-joins-panel">
+                <div class="panel__head"><h2>{{ t('Joins') }}</h2></div>
+                <div class="qb-joins" id="qb-joins"></div>
+            </section>
+
+            <section class="panel qb-grid-panel">
+                <div class="qb-toolbar">
+                    <button class="btn btn--ghost btn--sm" type="button" id="qb-add-field">{{ t('Add field') }}</button>
+                    <label class="checkline"><input class="checkbox" type="checkbox" id="qb-distinct"> {{ t('Distinct') }}</label>
+                    <label class="checkline">{{ t('Match') }}
+                        <select class="select select--sm" id="qb-match">
+                            <option value="all">{{ t('all conditions') }}</option>
+                            <option value="any">{{ t('any condition') }}</option>
+                        </select>
+                    </label>
+                    <label class="checkline">{{ t('Limit') }}
+                        <input class="input input--sm" id="qb-limit" type="number" min="1" max="1000" value="500" style="width:80px">
+                    </label>
+                    <span class="spacer"></span>
+                    <select class="select select--sm" id="qb-saved"><option value="">{{ t('Saved queries') }}</option></select>
+                    <button class="btn btn--ghost btn--sm" type="button" id="qb-save">{{ t('Save') }}</button>
+                    <button class="btn btn--ghost btn--sm" type="button" id="qb-load">{{ t('Load') }}</button>
+                    <button class="btn btn--ghost btn--sm" type="button" id="qb-delete-query">{{ t('Delete') }}</button>
+                    <button class="btn btn--sm" type="button" id="qb-run">{{ t('Run query') }}</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="table table--tight qb-grid">
+                        <thead>
+                            <tr>
+                                <th>{{ t('Field') }}</th>
+                                <th>{{ t('Aggregate') }}</th>
+                                <th>{{ t('Sort') }}</th>
+                                <th>{{ t('Show') }}</th>
+                                <th>{{ t('Criteria') }}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="qb-rows"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel qb-result-panel" id="qb-result" hidden>
+                <div class="panel__head">
+                    <h2>{{ t('SQL') }}</h2>
+                    <span class="head-actions">
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-copy">{{ t('Copy SQL') }}</button>
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-export" hidden>{{ t('Export CSV') }}</button>
+                    </span>
+                </div>
+                <pre class="code" id="qb-sql"></pre>
+                <p class="alert alert--error" id="qb-error" hidden></p>
+                <div class="table-wrap qb-results" id="qb-results"></div>
+            </section>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="application/json" id="qb-data">{{ builder_data|raw }}</script>
+    <script src="{{ assets }}/query-builder.js?v={{ assets_version }}" defer></script>
+{% endblock %}

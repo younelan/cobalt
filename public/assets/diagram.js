@@ -26,6 +26,15 @@
 
     const cardMap = {};
 
+    function canvasPoint(event) {
+        const rect = viewport.getBoundingClientRect();
+
+        return {
+            x: (event.clientX - rect.left - pan.x) / zoom,
+            y: (event.clientY - rect.top - pan.y) / zoom,
+        };
+    }
+
     function createCard(table) {
         const card = document.createElement('div');
         card.className = 'erd-card';
@@ -106,6 +115,45 @@
             };
             card.classList.add('is-dragging');
             head.setPointerCapture(event.pointerId);
+        });
+
+        table.columns.forEach((column) => {
+            const row = list.querySelector('[data-column="' + (window.CSS ? CSS.escape(column.name) : column.name) + '"]');
+
+            if (!row) {
+                return;
+            }
+
+            row.addEventListener('pointerdown', (event) => {
+                if (event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+                const position = positions[table.name];
+
+                if (!position) {
+                    return;
+                }
+
+                const start = {
+                    x: position.x + cardWidth,
+                    y: position.y + columnY(card, column.name),
+                };
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('class', 'erd-connect');
+                path.setAttribute('d', 'M ' + start.x + ' ' + start.y + ' L ' + start.x + ' ' + start.y);
+                svg.append(path);
+                drag = {
+                    type: 'connect',
+                    fromTable: table.name,
+                    fromColumn: column.name,
+                    fromPk: column.pk,
+                    start,
+                    path,
+                };
+            });
         });
 
         return card;
@@ -270,7 +318,10 @@
             return;
         }
 
-        if (drag.type === 'card') {
+        if (drag.type === 'connect') {
+            const point = canvasPoint(event);
+            drag.path.setAttribute('d', 'M ' + drag.start.x + ' ' + drag.start.y + ' L ' + point.x + ' ' + point.y);
+        } else if (drag.type === 'card') {
             positions[drag.name] = {
                 x: drag.origin.x + (event.clientX - drag.startX) / zoom,
                 y: drag.origin.y + (event.clientY - drag.startY) / zoom,
@@ -285,15 +336,49 @@
         }
     });
 
-    window.addEventListener('pointerup', () => {
-        if (drag) {
-            if (drag.type === 'card') {
-                cardMap[drag.name]?.classList.remove('is-dragging');
-                savePositions();
-            }
-            drag = null;
-            viewport.classList.remove('is-panning');
+    window.addEventListener('pointerup', (event) => {
+        if (!drag) {
+            return;
         }
+
+        if (drag.type === 'connect') {
+            drag.path.remove();
+            const target = document.elementFromPoint(event.clientX, event.clientY);
+            const targetColumn = target?.closest('.erd-column');
+            const targetCard = targetColumn?.closest('.erd-card');
+
+            if (targetColumn && targetCard) {
+                const toTable = targetCard.dataset.table;
+                const toColumn = targetColumn.dataset.column;
+
+                if (toTable && !(toTable === drag.fromTable && toColumn === drag.fromColumn)) {
+                    let fromTable = drag.fromTable;
+                    let fromColumn = drag.fromColumn;
+                    const toPrimary = targetColumn.classList.contains('is-pk');
+
+                    // Dragging from a primary key to a foreign key means the relation runs the
+                    // other way; swap so the foreign key is created on the child table.
+                    if (drag.fromPk && !toPrimary) {
+                        fromTable = toTable;
+                        fromColumn = toColumn;
+                        openRelationship(fromTable, fromColumn, drag.fromTable, drag.fromColumn);
+                    } else {
+                        openRelationship(fromTable, fromColumn, toTable, toColumn);
+                    }
+                }
+            }
+
+            drag = null;
+            return;
+        }
+
+        if (drag.type === 'card') {
+            cardMap[drag.name]?.classList.remove('is-dragging');
+            savePositions();
+        }
+
+        drag = null;
+        viewport.classList.remove('is-panning');
     });
 
     viewport.addEventListener('wheel', (event) => {
@@ -355,6 +440,52 @@
     function refreshSuggestions() {
         fillList(fromList, tableSelect?.value || '');
         fillList(toList, (referenceSelect?.value || '').split('.').pop());
+    }
+
+    function openRelationship(fromTable, fromColumn, toTable, toColumn) {
+        if (!panel || !tableSelect || !referenceSelect || !fromList || !toList) {
+            return;
+        }
+
+        panel.open = true;
+        tableSelect.value = fromTable;
+        fromList.innerHTML = '';
+
+        (columnsByTable[fromTable] || []).forEach((column) => {
+            const option = document.createElement('option');
+            option.value = column;
+            fromList.append(option);
+        });
+
+        const fromInput = document.getElementById('fk-columns');
+        const targetInput = document.getElementById('fk-referenced-columns');
+
+        if (fromInput) {
+            fromInput.value = fromColumn;
+        }
+
+        const referenceOption = Array.from(referenceSelect.options).find((option) => option.value.endsWith('.' + toTable));
+
+        if (referenceOption) {
+            referenceSelect.value = referenceOption.value;
+        }
+
+        toList.innerHTML = '';
+        (columnsByTable[toTable] || []).forEach((column) => {
+            const option = document.createElement('option');
+            option.value = column;
+            toList.append(option);
+        });
+
+        if (targetInput) {
+            targetInput.value = toColumn;
+        }
+
+        if (nameInput && !nameInput.value) {
+            nameInput.value = ('fk_' + fromTable + '_' + fromColumn).replace(/[^A-Za-z0-9_]+/g, '_');
+        }
+
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     addButton?.addEventListener('click', () => {

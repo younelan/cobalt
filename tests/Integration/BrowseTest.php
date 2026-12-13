@@ -739,6 +739,86 @@ final class BrowseTest extends TestCase
         );
     }
 
+    public function testQueryBuilderPageAndRun(): void
+    {
+        $page = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/query',
+        ));
+        self::assertSame(200, $page->status());
+        self::assertStringContainsString('Query builder', $page->body());
+        self::assertStringContainsString('qb-data', $page->body());
+        self::assertStringContainsString('Aggregate', $page->body());
+        self::assertStringContainsString('Joins', $page->body());
+        self::assertStringContainsString('Saved queries', $page->body());
+
+        $run = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['orders', 'customers'],
+                'fields' => [
+                    ['table' => 'orders', 'column' => 'order_no', 'show' => '1', 'sort' => 'asc'],
+                    ['table' => 'customers', 'column' => 'email', 'show' => '1'],
+                ],
+                'match' => 'all',
+                'limit' => 50,
+            ],
+        ));
+
+        self::assertSame(200, $run->status());
+        $payload = json_decode($run->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($payload['ok']);
+        self::assertStringContainsString('INNER JOIN', $payload['sql']);
+        self::assertSame(['orders.order_no', 'customers.email'], $payload['columns']);
+        self::assertCount(3, $payload['rows']);
+
+        $aggregate = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['customers', 'orders'],
+                'distinct' => '1',
+                'fields' => [
+                    ['table' => 'customers', 'column' => 'email', 'show' => '1'],
+                    ['table' => 'customers', 'column' => 'id', 'show' => '1', 'aggregate' => 'COUNT', 'criteria' => '> 0'],
+                ],
+                'joins' => [[
+                    'from' => 'orders',
+                    'columns' => ['customer_id'],
+                    'to' => 'customers',
+                    'toColumns' => ['id'],
+                    'type' => 'LEFT',
+                ]],
+                'match' => 'all',
+                'limit' => 50,
+            ],
+        ));
+
+        self::assertSame(200, $aggregate->status());
+        $payload = json_decode($aggregate->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($payload['ok']);
+        self::assertStringContainsString('SELECT DISTINCT', $payload['sql']);
+        self::assertStringContainsString('LEFT JOIN', $payload['sql']);
+        self::assertStringContainsString('GROUP BY', $payload['sql']);
+        self::assertStringContainsString('HAVING', $payload['sql']);
+        self::assertCount(3, $payload['rows']);
+
+        $bad = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['orders'],
+                'fields' => [['table' => 'orders', 'column' => 'bogus', 'show' => '1']],
+            ],
+        ));
+        self::assertSame(422, $bad->status());
+        self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
+    }
+
     public function testUnknownTableIs404(): void
     {
         $response = $this->app()->handle(Request::create(

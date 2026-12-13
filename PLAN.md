@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Query builder upgraded and drag-to-relate added. The ERD now creates relationships
+  by dragging one column onto another (PK→FK direction detected and swapped), pre-filling the
+  preview form. The visual query builder supports editable INNER/LEFT/RIGHT joins (auto-derived
+  from FKs), aggregates with GROUP BY/HAVING, DISTINCT, saved queries in localStorage, SQL copy,
+  CSV export, and drag-or-click fields into the grid. Verified with unit SQL tests and HTTP runs;
+  146 unit + 109 integration tests.
 - 2026-12-13 — ERD interaction fixes and management. Wheel/trackpad now pans the canvas; Ctrl/Cmd
   + wheel zooms at the pointer (drag pan and zoom buttons remain). Added a Relationships panel that
   lists every FK with a delete action (through DDL preview), a Fields panel per table with drop
