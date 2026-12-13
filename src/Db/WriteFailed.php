@@ -32,6 +32,23 @@ final class WriteFailed extends RuntimeException
     {
         $code = (int) ($error->errorInfo[1] ?? 0);
         $message = $error->getMessage();
+        $state = (string) ($error->errorInfo[0] ?? '');
+
+        $byState = match ($state) {
+            '23505' => [self::DUPLICATE, self::match('/Key \(([^)]+)\)=/', $message) ?? self::match('/constraint "([^"]+)"/', $message)],
+            '23503' => [
+                str_contains($message, 'still referenced') ? self::REFERENCED : self::FOREIGN_KEY,
+                self::match('/constraint "([^"]+)"/', $message),
+            ],
+            '23502' => [self::NOT_NULL, self::match('/column "([^"]+)"/', $message)],
+            '22001' => [self::TOO_LONG, self::match('/column "([^"]+)"/', $message)],
+            '22003' => [self::OUT_OF_RANGE, null],
+            default => null,
+        };
+
+        if ($byState !== null) {
+            return new self($byState[0], $byState[1], $message);
+        }
 
         [$reason, $detail] = match ($code) {
             1062 => [self::DUPLICATE, self::match("/for key '([^']+)'/i", $message)],

@@ -22,6 +22,20 @@ final class Capabilities
     ) {
     }
 
+    public static function postgres(): self
+    {
+        return new self(
+            schemas: true,
+            sequences: true,
+            ddlInTransaction: true,
+            unsignedTypes: false,
+            indexPrefixLength: false,
+            fulltextIndex: false,
+            identifierQuote: '"',
+            maxIdentifierLength: 63,
+        );
+    }
+
     public static function mysql(): self
     {
         return new self(

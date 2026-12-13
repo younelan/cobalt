@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cobalt\Db\Write;
 
+use Cobalt\Db\Driver\Driver;
+use Cobalt\Db\Driver\MySqlDriver;
 use Cobalt\Db\Schema\Table;
 use Cobalt\Db\WriteFailed;
 use PDO;
@@ -15,10 +17,14 @@ use PDOException;
  */
 final class RowEditor
 {
+    private readonly Driver $driver;
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly Table $table,
+        ?Driver $driver = null,
     ) {
+        $this->driver = $driver ?? new MySqlDriver();
     }
 
     /**
@@ -129,6 +135,6 @@ final class RowEditor
 
     private function quote(string $identifier): string
     {
-        return '`' . str_replace('`', '``', $identifier) . '`';
+        return $this->driver->quote($identifier);
     }
 }

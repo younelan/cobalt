@@ -59,6 +59,7 @@ abstract class Controller
             'label' => $server->credentials->serverLabel(),
             'user' => $server->currentUser(),
             'version' => $server->version(),
+            'driver' => $server->driver()->label(),
         ];
     }
 

@@ -27,10 +27,11 @@ final class TypeClassifier
 
         return match (true) {
             $dataType === 'tinyint' && str_starts_with(strtolower($rawType), 'tinyint(1)') => self::BOOLEAN,
-            in_array($dataType, ['tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'decimal', 'numeric', 'float', 'double', 'real', 'bit'], true) => self::NUMBER,
-            in_array($dataType, ['date', 'datetime', 'timestamp', 'time', 'year'], true) => self::DATE,
-            in_array($dataType, ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext'], true) => self::TEXT,
-            in_array($dataType, ['binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob'], true) => self::BINARY,
+            $dataType === 'boolean' => self::BOOLEAN,
+            in_array($dataType, ['tinyint', 'smallint', 'mediumint', 'int', 'integer', 'bigint', 'decimal', 'numeric', 'float', 'double', 'real', 'bit', 'money', 'smallserial', 'serial', 'bigserial'], true) => self::NUMBER,
+            in_array($dataType, ['date', 'datetime', 'timestamp', 'time', 'year', 'timestamp without time zone', 'timestamp with time zone', 'time without time zone', 'time with time zone', 'interval'], true) => self::DATE,
+            in_array($dataType, ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'character', 'character varying', 'name', 'uuid'], true) => self::TEXT,
+            in_array($dataType, ['binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'bytea'], true) => self::BINARY,
             $dataType === 'enum' => self::ENUM,
             $dataType === 'set' => self::SET,
             in_array($dataType, ['json', 'jsonb'], true) => self::JSON,

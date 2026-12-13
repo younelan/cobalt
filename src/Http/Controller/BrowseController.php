@@ -81,7 +81,7 @@ final class BrowseController extends Controller
             $sort = null;
         }
 
-        $browser = new TableBrowser($server->pdo(), $table);
+        $browser = new TableBrowser($server->pdo(), $table, $server->driver());
         $total = $browser->count($filterColumn, $filter, $exact);
         $pages = max(1, (int) ceil($total / $size));
         $page = min($page, $pages);

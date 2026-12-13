@@ -160,7 +160,7 @@ final class CompareController extends Controller
             ]), 422);
         }
 
-        $statements = (new MigrationPlanner())->statements($diff, $selected, $right);
+        $statements = (new MigrationPlanner($server->ddl()))->statements($diff, $selected, $server->driver()->defaultSchema($right));
 
         $token = bin2hex(random_bytes(16));
         $pending = $_SESSION[self::PENDING_KEY] ?? [];

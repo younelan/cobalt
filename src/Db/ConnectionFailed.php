@@ -16,6 +16,7 @@ final class ConnectionFailed extends RuntimeException
     public const UNREACHABLE = 'unreachable';
     public const HOST_NOT_ALLOWED = 'host_not_allowed';
     public const UNKNOWN = 'unknown';
+    public const UNKNOWN_DATABASE = 'unknown_database';
 
     private function __construct(public readonly string $reason, string $message)
     {
@@ -26,6 +27,18 @@ final class ConnectionFailed extends RuntimeException
     {
         $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
         $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        if (in_array($sqlState, ['28P01'], true)) {
+            return new self(self::INVALID_CREDENTIALS, $e->getMessage());
+        }
+
+        if ($sqlState === '3D000') {
+            return new self(self::UNKNOWN_DATABASE, $e->getMessage());
+        }
+
+        if (in_array($sqlState, ['08006', '08001', '08003', '57P03', '08004'], true)) {
+            return new self(self::UNREACHABLE, $e->getMessage());
+        }
 
         return self::fromError($sqlState, $driverCode, $e->getMessage());
     }
@@ -51,6 +64,7 @@ final class ConnectionFailed extends RuntimeException
             self::INVALID_CREDENTIALS => 'Access denied. Check the user name and password.',
             self::UNREACHABLE => 'Cannot reach the server. Check the host and port.',
             self::HOST_NOT_ALLOWED => 'This host is not allowed to connect.',
+            self::UNKNOWN_DATABASE => 'That database does not exist on this server.',
             default => 'Connection failed.',
         };
     }

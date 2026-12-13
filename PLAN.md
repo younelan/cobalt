@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** After v1 — M8 Postgres
-**Next:** M9 accounts, then M10 extras
+**Now:** M9 accounts
+**Next:** M10 extras, plus finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
@@ -58,7 +58,7 @@ phpMyAdmin's cookie auth does.
 | Compare two schemas (ported) | done | M2.5 |
 | Generate migration SQL from a diff | done | M2.5 |
 | Apply a migration to a target with preview | done | M7 |
-| Postgres support | after v1 | M8 |
+| Postgres support | done (public schema) | M8 |
 | Cobalt accounts, several saved connections | after v1 | M9 |
 | Export / import | after v1 | M10 |
 
@@ -174,8 +174,19 @@ The model every screen is generated from. ~2–3 sessions.
   2 identical tables, 0 different, 0 missing afterwards
 
 ## After v1
-- **M8 Postgres** — introspector, grammar, DDL emitter; proves the seam. Reads grants, hides
-  actions the user cannot perform.
+- **M8 Postgres** — done, with these limits:
+  - [x] Driver seam: `Driver`, `Introspector`, `Ddl`; MySQL and Postgres implementations
+  - [x] Postgres introspection via `pg_catalog`/`information_schema`: tables, columns, identity,
+        indexes (primary/unique), foreign keys with rules, type families
+  - [x] Postgres DDL: create table (identity, indexes, FKs), add/drop column, alter column,
+        indexes, constraints; transactional DDL honoured by apply
+  - [x] Quoting, login engine + database selection, capabilities, PG error mapping
+  - [x] Browser/CRUD/DDL/console driver-aware; `PostgresTest` covers introspection, CRUD and
+        HTTP DDL
+  - [ ] Public schema only for now; one database per connection (no cross-database compare)
+  - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
+        three-line probe). CLI and PHPUnit are fine, so this is an environment fault — needs
+        `php`/Apache reinstalled or php-fpm before PG can be exercised from the GUI here.
 - **M9 Accounts** — cobalt accounts, several saved connections each, credential encryption at
   rest. Key stored in `config/`, so it protects a stolen file or backup, not a compromised host.
 - **M10 Extras** — export CSV / SQL, import, create / drop database, port `init.php` translations.
@@ -234,6 +245,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D25** The driver seam is four small interfaces (`Driver`, `Introspector`, `Ddl`, plus the
+  existing model), not a query abstraction. Postgres v1 covers the `public` schema and the
+  database named at login; cross-database comparison needs a second connection and is deferred.
 - **D24** Migration statements are generated for the target database and the user must select the
   tables explicitly; there is no "apply everything" default. Apply reuses the DDL pattern (one-time
   token, server-generated statements) and wraps in a transaction only when the driver reports
@@ -292,6 +306,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M8 implemented. Driver seam with MySQL and Postgres drivers: DSN, quoting,
+  capabilities, introspection, DDL, type families, login engine/database selection and PG error
+  mapping. Postgres runs browse/CRUD/DDL/console and is covered by `PostgresTest`; 110 unit tests
+  + 59 integration tests green. Environment issue found: this machine's Apache crashes on
+  `pdo_pgsql` connect (minimal probe reproduces), so PG cannot yet be used through the web server
+  here even though CLI works. Postgres v1 is public-schema only.
 - 2026-12-13 — M7 done, **v1 complete**. Compare gains "Apply to target": explicit table selection,
   reviewed statements targeted at the right database, destructive warnings, one-time apply token.
   Verified against two demo databases: right gained the missing `total` column and lost its extra

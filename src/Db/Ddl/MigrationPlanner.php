@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cobalt\Db\Ddl;
 
+use Cobalt\Db\Driver\Ddl as DdlGrammar;
 use Cobalt\Db\Compare\ColumnDiff;
 use Cobalt\Db\Compare\ForeignKeyDiff;
 use Cobalt\Db\Compare\IndexDiff;
@@ -17,7 +18,7 @@ use Cobalt\Db\Schema\Table;
  */
 final class MigrationPlanner
 {
-    public function __construct(private readonly MySqlDdl $ddl = new MySqlDdl())
+    public function __construct(private readonly DdlGrammar $ddl = new MySqlDdl())
     {
     }
 

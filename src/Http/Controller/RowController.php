@@ -55,7 +55,7 @@ final class RowController extends Controller
 
         if ($result['errors'] === []) {
             try {
-                (new RowEditor($server->pdo(), $table))->insert($result['values']);
+                (new RowEditor($server->pdo(), $table, $server->driver()))->insert($result['values']);
 
                 return $this->backToGrid($request, $catalog, $table, 'inserted');
             } catch (WriteFailed $failed) {
@@ -103,7 +103,7 @@ final class RowController extends Controller
 
         [$server, $catalog, $table] = $resolved;
         $key = $this->key($table, (string) ($params['key'] ?? ''));
-        $row = (new RowEditor($server->pdo(), $table))->find($key);
+        $row = (new RowEditor($server->pdo(), $table, $server->driver()))->find($key);
 
         if ($row === null) {
             throw new HttpException(404, 'Row not found');
@@ -125,7 +125,7 @@ final class RowController extends Controller
 
         [$server, $catalog, $table] = $resolved;
         $key = $this->key($table, (string) ($params['key'] ?? ''));
-        $editor = new RowEditor($server->pdo(), $table);
+        $editor = new RowEditor($server->pdo(), $table, $server->driver());
 
         if ($editor->find($key) === null) {
             throw new HttpException(404, 'Row not found');
@@ -184,7 +184,7 @@ final class RowController extends Controller
 
         [$server, $catalog, $table] = $resolved;
         $key = $this->key($table, (string) ($params['key'] ?? ''));
-        $row = (new RowEditor($server->pdo(), $table))->find($key);
+        $row = (new RowEditor($server->pdo(), $table, $server->driver()))->find($key);
 
         if ($row === null) {
             throw new HttpException(404, 'Row not found');
@@ -206,7 +206,7 @@ final class RowController extends Controller
 
         [$server, $catalog, $table] = $resolved;
         $key = $this->key($table, (string) ($params['key'] ?? ''));
-        $editor = new RowEditor($server->pdo(), $table);
+        $editor = new RowEditor($server->pdo(), $table, $server->driver());
         $row = $editor->find($key);
 
         if ($row === null) {

@@ -17,6 +17,8 @@ final class Credentials
         public readonly int $port,
         public readonly string $username,
         #[\SensitiveParameter] public readonly string $password,
+        public readonly string $driver = 'mysql',
+        public readonly ?string $database = null,
     ) {
     }
 
@@ -42,12 +44,23 @@ final class Credentials
             $port = (int) $matches[2];
         }
 
-        return new self($host, $port > 0 ? $port : self::DEFAULT_PORT, $username, (string) ($input['password'] ?? ''));
+        $driver = (string) ($input['driver'] ?? 'mysql');
+        $driver = in_array($driver, ['mysql', 'pgsql'], true) ? $driver : 'mysql';
+        $database = trim((string) ($input['database'] ?? ''));
+
+        return new self(
+            $host,
+            $port > 0 ? $port : ($driver === 'pgsql' ? 5432 : self::DEFAULT_PORT),
+            $username,
+            (string) ($input['password'] ?? ''),
+            $driver,
+            $database === '' ? null : $database,
+        );
     }
 
     public function dsn(): string
     {
-        return sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $this->host, $this->port);
+        return \Cobalt\Db\Driver\Drivers::for($this->driver)->dsn($this);
     }
 
     /**
@@ -60,6 +73,8 @@ final class Credentials
             'port' => $this->port,
             'username' => $this->username,
             'password' => $this->password,
+            'driver' => $this->driver,
+            'database' => $this->database,
         ];
     }
 
@@ -80,6 +95,8 @@ final class Credentials
             (int) ($data['port'] ?? self::DEFAULT_PORT),
             $username,
             (string) ($data['password'] ?? ''),
+            (string) ($data['driver'] ?? 'mysql'),
+            isset($data['database']) && $data['database'] !== '' ? (string) $data['database'] : null,
         );
     }
 

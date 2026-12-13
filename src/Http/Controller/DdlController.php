@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Ddl\DdlException;
+use Cobalt\Db\Driver\Ddl;
+use Cobalt\Db\Driver\MySqlDriver;
 use Cobalt\Db\Ddl\DdlStatement;
-use Cobalt\Db\Ddl\MySqlDdl;
 use Cobalt\Db\Schema\Column;
 use Cobalt\Db\Schema\ForeignKey;
 use Cobalt\Db\Schema\Index;
@@ -25,13 +26,6 @@ use PDOException;
  */
 final class DdlController extends Controller
 {
-    private const TYPES = [
-        'int', 'int unsigned', 'bigint', 'bigint unsigned', 'smallint', 'tinyint(1)',
-        'decimal(10,2)', 'float', 'double',
-        'char(36)', 'varchar(190)', 'varchar(255)', 'text', 'mediumtext', 'longtext',
-        'date', 'datetime', 'timestamp', 'time', 'year', 'json', 'blob',
-    ];
-
     private const SESSION_KEY = 'ddl_pending';
     private const TTL = 600;
 
@@ -51,7 +45,7 @@ final class DdlController extends Controller
         return Response::html($this->view->render('ddl/create.html.twig', [
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
-            'types' => self::TYPES,
+            'types' => $server->driver()->types(),
             'rows' => array_fill(0, 5, null),
             'back_url' => $request->url('/databases/' . rawurlencode($catalog)),
         ]));
@@ -81,7 +75,7 @@ final class DdlController extends Controller
             'catalog' => $catalog,
             'table' => $table,
             'column' => $column,
-            'types' => self::TYPES,
+            'types' => $server->driver()->types(),
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
         ]));
     }
@@ -250,10 +244,10 @@ final class DdlController extends Controller
      */
     private function build(ServerConnection $server, string $catalog, string $op, array $input, callable $structure): array
     {
-        $ddl = new MySqlDdl();
+        $ddl = $server->ddl();
 
         return match ($op) {
-            'create_table' => $this->createTable($catalog, $input, $ddl, $structure),
+            'create_table' => $this->createTable($server, $catalog, $input, $structure),
             'add_column' => $this->columnChange($server, $catalog, $input, $ddl, false, $structure),
             'modify_column' => $this->columnChange($server, $catalog, $input, $ddl, true, $structure),
             'drop_column' => $this->dropColumn($server, $catalog, $input, $ddl, $structure),
@@ -269,8 +263,11 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function createTable(string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function createTable(ServerConnection $server, string $catalog, array $input, callable $structure): array
     {
+        $ddl = $server->ddl();
+        $types = $server->driver()->types();
+        $schema = $server->driver()->defaultSchema($catalog);
         $name = $this->identifier((string) ($input['name'] ?? ''), 'Table name');
         $rows = $input['columns'] ?? [];
         $columns = [];
@@ -282,7 +279,7 @@ final class DdlController extends Controller
                 continue;
             }
 
-            $column = $this->columnFromInput($row, $position++);
+            $column = $this->columnFromInput($row, $position++, null, $types);
             $columns[] = $column;
 
             if (($row['primary'] ?? '') !== '') {
@@ -301,7 +298,7 @@ final class DdlController extends Controller
         }
 
         $indexes = $primary === [] ? [] : [new Index('PRIMARY', true, 'BTREE', $primary)];
-        $table = new Table($name, $catalog, 'InnoDB', 0, 0, '', $columns, $indexes, []);
+        $table = new Table($name, $schema, $server->driver()->defaultEngine(), 0, 0, '', $columns, $indexes, []);
 
         return [[$ddl->createTable($table)], sprintf('Create table %s with %d columns.', $name, count($columns)), $structure($name)];
     }
@@ -310,9 +307,10 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function columnChange(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, bool $modify, callable $structure): array
+    private function columnChange(ServerConnection $server, string $catalog, array $input, Ddl $ddl, bool $modify, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $types = $server->driver()->types();
 
         if ($modify) {
             $existing = $table->column((string) ($input['column'] ?? ''));
@@ -321,11 +319,11 @@ final class DdlController extends Controller
                 throw new DdlException('Unknown column.');
             }
 
-            $column = $this->columnFromInput($input, $existing->position, $existing->name);
+            $column = $this->columnFromInput($input, $existing->position, $existing->name, $types);
             $statement = $ddl->modifyColumn($table->name, $column, $table->schema);
             $summary = sprintf('Change column %s.%s.', $table->name, $column->name);
         } else {
-            $column = $this->columnFromInput($input, count($table->columns) + 1);
+            $column = $this->columnFromInput($input, count($table->columns) + 1, null, $types);
 
             if ($table->column($column->name) !== null) {
                 throw new DdlException('That column already exists.');
@@ -342,7 +340,7 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function dropColumn(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function dropColumn(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
         $column = $table->column((string) ($input['column'] ?? ''));
@@ -362,7 +360,7 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function addIndex(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function addIndex(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
         $name = $this->identifier((string) ($input['name'] ?? ''), 'Index name');
@@ -392,7 +390,7 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function dropIndex(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function dropIndex(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
         $name = (string) ($input['index'] ?? '');
@@ -415,7 +413,7 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function addForeignKey(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function addForeignKey(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
         $name = $this->identifier((string) ($input['name'] ?? ''), 'Constraint name');
@@ -459,7 +457,7 @@ final class DdlController extends Controller
      * @param array<string, mixed> $input
      * @return array{0: list<DdlStatement>, 1: string, 2: string}
      */
-    private function dropForeignKey(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    private function dropForeignKey(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
     {
         $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
         $name = (string) ($input['foreign_key'] ?? '');
@@ -485,12 +483,16 @@ final class DdlController extends Controller
     /**
      * @param array<string, mixed> $input
      */
-    private function columnFromInput(array $input, int $position, ?string $forcedName = null): Column
+    private function columnFromInput(array $input, int $position, ?string $forcedName = null, ?array $types = null): Column
     {
+        if ($types === null) {
+            $types = (new MySqlDriver())->types();
+        }
+
         $name = $forcedName ?? $this->identifier((string) ($input['name'] ?? ''), 'Column name');
         $type = trim((string) ($input['type'] ?? ''));
 
-        if (!in_array($type, self::TYPES, true)) {
+        if (!in_array($type, $types, true)) {
             throw new DdlException('Unsupported column type.');
         }
 

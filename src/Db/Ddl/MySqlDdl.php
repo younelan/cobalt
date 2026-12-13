@@ -8,13 +8,14 @@ use Cobalt\Db\Schema\Column;
 use Cobalt\Db\Schema\ForeignKey;
 use Cobalt\Db\Schema\Index;
 use Cobalt\Db\Schema\IndexPart;
+use Cobalt\Db\Driver\Ddl;
 use Cobalt\Db\Schema\Table;
 
 /**
  * Emits MySQL DDL from the model. Statements are values, not strings, so preview, confirm and
  * apply stay one code path (D4). Nothing here executes.
  */
-final class MySqlDdl
+final class MySqlDdl implements Ddl
 {
     public function quote(string $identifier): string
     {

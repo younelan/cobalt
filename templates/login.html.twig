@@ -24,6 +24,15 @@
                 <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
 
                 <div class="field">
+                    <label for="driver">{{ t('Engine') }}</label>
+                    <select class="select" id="driver" name="driver">
+                        <option value="mysql" {{ driver|default('mysql') == 'mysql' ? 'selected' : '' }}>MySQL / MariaDB</option>
+                        <option value="pgsql" {{ driver|default('mysql') == 'pgsql' ? 'selected' : '' }}>PostgreSQL</option>
+                    </select>
+                    <span class="hint">{{ t('PostgreSQL needs a database name; MySQL can browse all databases.') }}</span>
+                </div>
+
+                <div class="field">
                     <label for="host">{{ t('Host') }}</label>
                     <input class="input" id="host" name="host" value="{{ host|default('localhost') }}"
                            placeholder="localhost:3306" autocomplete="off" autocapitalize="off" spellcheck="false" required>
@@ -34,6 +43,13 @@
                     <label for="username">{{ t('Username') }}</label>
                     <input class="input" id="username" name="username" value="{{ username|default('') }}"
                            autocomplete="username" autocapitalize="off" spellcheck="false" required>
+                </div>
+
+                <div class="field">
+                    <label for="database">{{ t('Database') }}</label>
+                    <input class="input" id="database" name="database" value="{{ database|default('') }}"
+                           placeholder="postgres" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <span class="hint">{{ t('PostgreSQL only. MySQL picks the database later.') }}</span>
                 </div>
 
                 <div class="field">

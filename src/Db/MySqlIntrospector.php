@@ -10,13 +10,14 @@ use Cobalt\Db\Schema\Index;
 use Cobalt\Db\Schema\IndexPart;
 use Cobalt\Db\Schema\Schema;
 use Cobalt\Db\Schema\Table;
+use Cobalt\Db\Driver\Introspector;
 use PDO;
 
 /**
  * Reads a MySQL schema into the model. Four bulk queries per database, not one per table,
  * and it keeps the raw type and vendor details the UI has to show.
  */
-final class MySqlIntrospector
+final class MySqlIntrospector implements Introspector
 {
     /** @var array<string, Schema> */
     private array $memo = [];
@@ -35,6 +36,25 @@ final class MySqlIntrospector
         $names = $this->pdo->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN);
 
         return array_values(array_map(static fn (mixed $name): string => (string) $name, $names));
+    }
+
+    /**
+     * @return list<array{name: string, tables: int, bytes: int}>
+     */
+    public function databases(): array
+    {
+        $stats = $this->databaseStats();
+        $databases = [];
+
+        foreach ($this->catalogs() as $name) {
+            $databases[] = [
+                'name' => $name,
+                'tables' => (int) ($stats[$name]['tables'] ?? 0),
+                'bytes' => (int) ($stats[$name]['bytes'] ?? 0),
+            ];
+        }
+
+        return $databases;
     }
 
     public function schema(string $catalog): Schema
@@ -240,5 +260,35 @@ final class MySqlIntrospector
         }
 
         return $foreignKeys;
+    }
+
+    /**
+     * @return array<string, array{tables: int, bytes: int}>
+     */
+    private function databaseStats(): array
+    {
+        $sql = <<<'SQL'
+            SELECT TABLE_SCHEMA AS db_name,
+                   COUNT(*) AS table_count,
+                   COALESCE(SUM(DATA_LENGTH + INDEX_LENGTH), 0) AS bytes
+            FROM information_schema.TABLES
+            WHERE TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+            GROUP BY TABLE_SCHEMA
+            SQL;
+
+        try {
+            $stats = [];
+
+            foreach ($this->pdo->query($sql)->fetchAll() as $row) {
+                $stats[(string) $row['db_name']] = [
+                    'tables' => (int) $row['table_count'],
+                    'bytes' => (int) $row['bytes'],
+                ];
+            }
+
+            return $stats;
+        } catch (\PDOException) {
+            return [];
+        }
     }
 }

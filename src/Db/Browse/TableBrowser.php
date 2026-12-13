@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cobalt\Db\Browse;
 
+use Cobalt\Db\Driver\Driver;
+use Cobalt\Db\Driver\MySqlDriver;
 use Cobalt\Db\Schema\Column;
 use Cobalt\Db\Schema\Table;
 use PDO;
@@ -16,11 +18,15 @@ final class TableBrowser
 {
     private const TRUNCATED_FAMILIES = ['text', 'json', 'binary', 'enum', 'set', 'other'];
 
+    private readonly Driver $driver;
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly Table $table,
+        ?Driver $driver = null,
         private readonly CellFormatter $formatter = new CellFormatter(),
     ) {
+        $this->driver = $driver ?? new MySqlDriver();
     }
 
     public function count(?string $filterColumn, string $filter, bool $exact): int
@@ -88,7 +94,7 @@ final class TableBrowser
 
     public function quote(string $identifier): string
     {
-        return '`' . str_replace('`', '``', $identifier) . '`';
+        return $this->driver->quote($identifier);
     }
 
     /**
