@@ -24,6 +24,7 @@ final class AuthController
         ConnectionFailed::HOST_NOT_ALLOWED => 'This host is not allowed to connect.',
         ConnectionFailed::UNKNOWN => 'Connection failed.',
         ConnectionFailed::SUSPENDED => 'PostgreSQL was disabled after crashing PHP on connect. Use MySQL, fix PHP (reinstall or php-fpm), then retry.',
+        ConnectionFailed::WEB_DISABLED => 'PostgreSQL connections are disabled in the browser. Use MySQL, or fix PHP and enable postgres_in_web.',
     ];
 
     public function __construct(

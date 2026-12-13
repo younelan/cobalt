@@ -13,6 +13,8 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 /** @var array<string, mixed> $config */
 $config = require dirname(__DIR__) . '/config/config.php';
 
+defined('COBALT_POSTGRES_WEB') || define('COBALT_POSTGRES_WEB', (bool) ($config['postgres_in_web'] ?? false));
+
 $request = \Cobalt\Http\Request::fromGlobals(
     $config['base_path'] ?? null,
     (bool) ($config['pretty_urls'] ?? false),

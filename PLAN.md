@@ -14,7 +14,9 @@ Last updated: 2026-12-13
 2. Old translations were deleted with the classic app; re-add the strings you still need.
 3. PostgreSQL: `public` schema only (real schemas need model/UI work).
 4. PostgreSQL: cross-database compare needs two simultaneous connections.
-5. Environment: this machine's Apache crashes on `pdo_pgsql` connect — reinstall PHP or use php-fpm.
+5. ~~Environment: Apache crash on `pdo_pgsql`~~ mitigated: PostgreSQL is refused in the web SAPI by
+   default (`postgres_in_web`), so the browser never reaches the crashing connect. Re-enable after
+   fixing PHP.
 6. PostgreSQL table counts show 0 for databases other than the connected one.
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
@@ -336,6 +338,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — No more empty 500s from the PostgreSQL crash: `ServerConnection` refuses PostgreSQL
+  in any non-CLI SAPI unless `postgres_in_web` is explicitly enabled, returning a 422 with an
+  explanation. Verified over Apache; CLI/tests unchanged. 124 unit + 70 integration tests.
 - 2026-12-13 — PostgreSQL privileges done. Per-table rules come from `has_table_privilege`
   (SELECT/INSERT/UPDATE/DELETE) plus table ownership for ALTER; the same grid and structure
   gating applies. Verified with a temporary role granted only SELECT: write and ALTER were

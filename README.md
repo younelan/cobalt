@@ -120,9 +120,13 @@ Tests create throwaway databases and drop them afterwards.
 
 ## PostgreSQL notes
 
-v1 covers the `public` schema and the database named at login; cross-database comparison needs a
-second connection and is not implemented. On some Homebrew setups `pdo_pgsql` crashes under Apache
-(an environment issue, reproducible without cobalt) — use php-fpm or reinstall PHP in that case.
+v1 covers the `public` schema; a blank database connects to `postgres` and the list is browsable.
+
+PostgreSQL from the browser is **disabled by default** (`postgres_in_web => false`), because on some
+Homebrew builds `pdo_pgsql` crashes PHP on connect — a segfault that no PHP code can catch. With the
+guard on, the login returns a clear message instead of an empty page. CLI and the test suite are
+unaffected. Once PHP is healthy (reinstall, or php-fpm instead of mod_php), set
+`postgres_in_web => true`.
 
 ## License
 

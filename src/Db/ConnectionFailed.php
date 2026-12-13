@@ -18,10 +18,19 @@ final class ConnectionFailed extends RuntimeException
     public const UNKNOWN = 'unknown';
     public const UNKNOWN_DATABASE = 'unknown_database';
     public const SUSPENDED = 'suspended';
+    public const WEB_DISABLED = 'web_disabled';
 
     private function __construct(public readonly string $reason, string $message)
     {
         parent::__construct($message);
+    }
+
+    public static function webDisabled(): self
+    {
+        return new self(
+            self::WEB_DISABLED,
+            'PostgreSQL connections are disabled in the browser. Use MySQL, or fix PHP and enable postgres_in_web.',
+        );
     }
 
     public static function suspended(): self
@@ -75,6 +84,7 @@ final class ConnectionFailed extends RuntimeException
             self::HOST_NOT_ALLOWED => 'This host is not allowed to connect.',
             self::UNKNOWN_DATABASE => 'That database does not exist on this server.',
             self::SUSPENDED => 'PostgreSQL was disabled after crashing PHP on connect. Use MySQL, fix PHP (reinstall or php-fpm), then retry.',
+            self::WEB_DISABLED => 'PostgreSQL connections are disabled in the browser. Use MySQL, or fix PHP and enable postgres_in_web.',
             default => 'Connection failed.',
         };
     }

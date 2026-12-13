@@ -31,6 +31,10 @@ final class ServerConnection
         $driver = Drivers::for($credentials->driver);
         $health ??= new DriverHealth(dirname(__DIR__, 2) . '/storage/cache/pgsql-health.json');
 
+        if ($driver->key() === 'pgsql' && PHP_SAPI !== 'cli' && !(defined('COBALT_POSTGRES_WEB') && COBALT_POSTGRES_WEB)) {
+            throw ConnectionFailed::webDisabled();
+        }
+
         if ($driver->key() === 'pgsql' && $health->isSuspended()) {
             throw ConnectionFailed::suspended();
         }
