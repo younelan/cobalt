@@ -187,6 +187,43 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('auto_increment', $response->body());
     }
 
+    public function testCsvExportStreamsTheTable(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers/export.csv',
+        ));
+
+        self::assertSame(200, $response->status());
+        ob_start();
+        $response->send();
+        $csv = (string) ob_get_clean();
+
+        self::assertStringContainsString('email', $csv);
+        self::assertStringContainsString('a@example.com', $csv);
+    }
+
+    public function testDatabaseCanBeCreatedAndDropped(): void
+    {
+        $database = 'cobalt_test_admin_' . bin2hex(random_bytes(3));
+
+        $created = $this->app()->handle(Request::create('POST', '/databases/create', [
+            '_token' => 'tok',
+            'name' => $database,
+        ]));
+
+        self::assertSame(302, $created->status());
+        self::assertContains($database, ServerConnection::open($this->credentials())->catalogs());
+
+        $confirm = $this->app()->handle(Request::create('GET', '/databases/' . $database . '/drop'));
+        self::assertSame(200, $confirm->status());
+        self::assertStringContainsString($database, $confirm->body());
+
+        $dropped = $this->app()->handle(Request::create('POST', '/databases/' . $database . '/drop', ['_token' => 'tok']));
+        self::assertSame(302, $dropped->status());
+        self::assertNotContains($database, ServerConnection::open($this->credentials())->catalogs());
+    }
+
     public function testUnknownTableIs404(): void
     {
         $response = $this->app()->handle(Request::create(

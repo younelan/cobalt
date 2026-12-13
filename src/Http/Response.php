@@ -14,11 +14,26 @@ final class Response
         private readonly int $status = 200,
         private readonly array $headers = [],
     ) {
+        $this->stream = null;
     }
+
+    /** @var callable|null */
+    private $stream;
 
     public static function html(string $body, int $status = 200): self
     {
         return new self($body, $status, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
+     * Streams the body from a writer callback, for exports that must not be buffered.
+     */
+    public static function stream(callable $writer, array $headers = []): self
+    {
+        $response = new self('', 200, $headers);
+        $response->stream = $writer;
+
+        return $response;
     }
 
     public static function redirect(string $location, int $status = 302): self
@@ -77,6 +92,12 @@ final class Response
             foreach ($this->headers as $name => $value) {
                 header($name . ': ' . $value);
             }
+        }
+
+        if (is_callable($this->stream)) {
+            ($this->stream)();
+
+            return;
         }
 
         echo $this->body;

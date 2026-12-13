@@ -12,6 +12,7 @@
             <h1>{{ t('Databases') }}</h1>
             <p class="muted">{{ total }} {{ total == 1 ? t('database') : t('databases') }}</p>
         </div>
+        <a class="btn btn--sm" href="{{ url('/databases/new') }}">{{ t('New database') }}</a>
     </div>
 
     {% if databases is empty %}

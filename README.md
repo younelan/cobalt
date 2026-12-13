@@ -1,76 +1,36 @@
-# COBALT (Compare, Browse, Access, List Tools)
+# Cobalt
 
-A web-based tool for exploring and comparing MySQL databases. COBALT allows you to browse databases, view tables, columns, and indexes, and easily identify differences between two databases including table structures, column types, and indexes.
+A web-based database admin tool for MySQL/MariaDB and PostgreSQL: browse databases, edit rows,
+change schema, compare structures and apply the migration. Small PHP core, PDO only, no ORM.
 
 ## Features
 
-- Browse all databases and tables in a hierarchical, collapsible view
-- View table columns and indexes in detail (phpMyAdmin style)
-- Live comparison of two database structures
-- Visual indicators for differences:
-  - ✓ Identical structures (green)
-  - ≠ Type mismatches (yellow)
-  - ! Missing tables/columns (red)
-- Interactive comparison features:
-  - Quick summary view
-  - Detailed comparison view
-  - Table-by-table comparison
-  - Dropdown to compare with any table
-- Comparison details include:
-  - Column types and differences
-  - Missing columns
-  - Index differences
-  - Structure mismatches
-- Batch selection for multiple table comparisons
-- Session-based credentials management
-- Responsive Bootstrap-based UI
-- Multi-language/localized interface
+- **Browse** databases → tables → rows, with sorting, filters, page sizes and a structure view
+  (columns, indexes, foreign keys).
+- **Row editing** generated from column metadata: NULL and "use default" toggles, enum/boolean
+  widgets, readable duplicate-key / foreign-key / not-null errors.
+- **Schema changes** (create table, columns, indexes, foreign keys) always show the SQL first and
+  apply from a single-use token.
+- **Compare** two databases and **apply the migration** to the target, with destructive statements
+  called out.
+- **SQL console** with timings and session history.
+- **Export CSV**, create/drop databases.
+- **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved
+  connections and encrypted passwords.
 
-## Installation
+## Requirements
 
-1. Put the folder in your web server, e.g. `/var/www/html/cobalt`
+- PHP 8.3+ with `pdo_mysql` and/or `pdo_pgsql`, `openssl`, `sqlite3` (account mode).
+- Composer.
 
-2. Ensure your web server meets these requirements:
-   - PHP 7.4 or higher
-   - MySQL/MariaDB
-   - PDO PHP extension
-   - mod_rewrite enabled (if using Apache)
+## Install
 
-3. Set up permissions:
 ```bash
-chmod 755 /var/www/html/cobalt
-chmod 644 /var/www/html/cobalt/*.php
+composer install
 ```
 
-4. Configure your web server to point to the installation directory
-
-## Usage
-
-1. Access the tool through your web browser:
-```
-http://example.com/cobalt
-```
-
-2. Enter your database credentials:
-   - Host
-   - Username
-   - Password
-
-3. Browse and explore:
-   - Expand/collapse databases and categories in the sidebar
-   - Click a table to view its columns and indexes
-   - Click a database to view its summary and tables
-
-4. Compare databases:
-   - Choose first and second database from dropdowns
-   - View summary or detailed comparison
-   - Use dropdowns to compare specific tables
-   - Use checkboxes to select multiple tables
-
-## Deployment
-
-The web root is `public/`. `config/`, `src/`, `tests/` and `vendor/` must stay outside it —
-do not rely on `.htaccess` for that, since nginx, Caddy and hardened Apache ignore it.
+Point the web server at `public/` (recommended). If you cannot set a virtual host, the repository
+root also works: `index.php` forwards to the front controller.
 
 Apache:
 
@@ -105,26 +65,65 @@ server {
 }
 ```
 
-Mounted under a subdirectory of an existing site? Expose `public/` at that path:
+Subdirectory installs: expose `public/` at that path (`ln -s /var/www/cobalt/public /var/www/site/cobalt`).
+URLs default to PATH_INFO (`/cobalt/index.php/databases`), which needs no rewrite rules; set
+`pretty_urls => true` in config once rewriting is configured.
+
+Do not rely on `.htaccess` for confidentiality. Non-public directories ship their own deny file, but
+a document root outside the code is the real protection.
+
+## Configuration
+
+`config/config.php`:
+
+| Key | Meaning |
+|---|---|
+| `auth_mode` | `direct` (default) or `account` |
+| `base_path` | `null` to detect, or e.g. `/cobalt` |
+| `pretty_urls` | `false` = PATH_INFO URLs, `true` = clean paths (needs rewriting) |
+| `debug` | show exception details |
+| `account_store`, `app_key_file` | account mode paths (defaults under `config/`) |
+
+### Account mode
 
 ```bash
-ln -s /var/www/cobalt/public /var/www/example.com/cobalt
+php bin/cobalt key:generate                    # config/app_key.php (0600)
+php bin/cobalt user:create --username=youness  # prompts for a password
 ```
 
-The base path is detected from the front controller, so URLs come out as `/cobalt/...`. If a
-proxy obscures it, set `base_path` in `config/config.php`.
+Set `auth_mode => 'account'`, sign in, then add connections from the picker. Passwords are encrypted
+with AES-256-GCM. The key sits next to the data, so it protects backups and stolen files, not a
+compromised host.
 
-## Security Considerations
+## CLI
 
-- Store credentials securely
-- This is meant to run locally or in a trusted environment
-- Implement access controls as needed
-- Keep PHP and dependencies updated
+```bash
+php bin/cobalt schema:dump --database=mysql --host=127.0.0.1 --user=root
+```
 
-## Contributing
+Prints the introspected schema model as JSON (used by tests and handy for debugging).
 
-Contributions are welcome
+## Tests
+
+```bash
+composer test       # unit and golden SQL tests, no database needed
+composer test:db    # integration: MySQL and PostgreSQL when available
+```
+
+Integration targets default to local servers and can be overridden:
+
+- MySQL: `COBALT_TEST_HOST`, `COBALT_TEST_PORT`, `COBALT_TEST_USER`, `COBALT_TEST_PASSWORD`
+- PostgreSQL: `COBALT_TEST_PG_HOST`, `COBALT_TEST_PG_PORT`, `COBALT_TEST_PG_USER`,
+  `COBALT_TEST_PG_PASSWORD`, `COBALT_TEST_PG_DATABASE`
+
+Tests create throwaway databases and drop them afterwards.
+
+## PostgreSQL notes
+
+v1 covers the `public` schema and the database named at login; cross-database comparison needs a
+second connection and is not implemented. On some Homebrew setups `pdo_pgsql` crashes under Apache
+(an environment issue, reproducible without cobalt) — use php-fpm or reinstall PHP in that case.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+MIT — see [LICENSE](LICENSE).

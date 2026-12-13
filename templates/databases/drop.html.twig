@@ -1,0 +1,31 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Drop database') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Drop database') }}</h1>
+            <p class="muted mono">{{ catalog }}</p>
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="alert alert--error">{{ error }}</p>
+    {% endif %}
+
+    <section class="panel" style="max-width:560px">
+        <p>{{ t('This removes the database and every table in it. It cannot be undone.') }}</p>
+        <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/drop') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="form-actions">
+                <button class="btn btn--danger" type="submit">{{ t('Drop') }} {{ catalog }}</button>
+                <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

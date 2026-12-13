@@ -239,4 +239,12 @@ return [
     'Port' => 'Port',
     'Save connection' => 'Save connection',
     'Name, host and user are required.' => 'Name, host and user are required.',
+    'New database' => 'New database',
+    'Database name' => 'Database name',
+    'Create' => 'Create',
+    'Drop database' => 'Drop database',
+    'This removes the database and every table in it. It cannot be undone.' => 'This removes the database and every table in it. It cannot be undone.',
+    'Export CSV' => 'Export CSV',
+    'Created with the current credentials.' => 'Created with the current credentials.',
+    'The database name may contain letters, digits and underscores only.' => 'The database name may contain letters, digits and underscores only.',
 ];

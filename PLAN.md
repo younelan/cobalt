@@ -8,7 +8,7 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M10 extras
+**Now:** M10 remainder — import, privileges view, port old translations
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
@@ -60,7 +60,8 @@ phpMyAdmin's cookie auth does.
 | Apply a migration to a target with preview | done | M7 |
 | Postgres support | done (public schema) | M8 |
 | Cobalt accounts, several saved connections | done | M9 |
-| Export / import | after v1 | M10 |
+| Export CSV | done | M10 |
+| Import | todo | M10 |
 
 ## M0 — Bootstrap
 Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
@@ -195,7 +196,13 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] `php bin/cobalt key:generate` and `user:create --username=...`
   - Limits: no self-service signup or password reset, no roles between accounts; key beside the
     data protects files/backups, not a compromised host (as recorded earlier)
-- **M10 Extras** — export CSV / SQL, import, create / drop database, port `init.php` translations.
+- **M10 Extras** — partly done:
+  - [x] Export a table as CSV (streamed, no buffering)
+  - [x] Create / drop database, with confirmation for drop
+  - [x] Remove the pre-rewrite app; README rewritten for v1
+  - [ ] Import (CSV / SQL file upload)
+  - [ ] Privileges view and hiding actions the user cannot perform
+  - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
 
 ## v1 definition
 M0–M7 complete, MySQL only, parity checklist green.
@@ -315,6 +322,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M10 partially done. CSV export (streamed; caught and fixed a PHP 8.4 fputcsv
+  deprecation leaking into the file), create/drop database with confirmation, and the pre-rewrite
+  app deleted (its entry point, pages, classes and assets). README rewritten for v1 and VERSION
+  bumped to 1.0.0. 115 unit tests + 65 integration tests green. Remaining: import, privileges,
+  old translations, plus the Postgres follow-ups.
 - 2026-12-13 — M9 done. Account mode: cobalt users with saved connections, AES-256-GCM-encrypted
   passwords, connection picker, and a middleware gate that forces a connection before other pages.
   CLI gains `key:generate` and `user:create`. 115 unit tests + 63 integration tests, including

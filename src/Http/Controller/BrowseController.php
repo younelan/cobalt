@@ -6,6 +6,7 @@ namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Browse\TableBrowser;
 use Cobalt\Db\RowKey;
+use PDO;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 
@@ -138,6 +139,7 @@ final class BrowseController extends Controller
             'rows' => $rows,
             'has_primary_key' => $primaryKey !== [],
             'message' => $message,
+            'export_url' => $this->tableUrl($request, $catalog, $table->name) . '/export.csv',
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
@@ -162,6 +164,42 @@ final class BrowseController extends Controller
                 ),
             ),
         ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function export(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+        $quote = $server->driver()->quote(...);
+        $orderColumns = $table->primaryKeyColumns() !== [] ? $table->primaryKeyColumns() : array_slice($table->columns, 0, 1);
+        $order = implode(', ', array_map(static fn ($column): string => $quote($column->name), $orderColumns));
+        $sql = 'SELECT * FROM ' . $quote($table->schema) . '.' . $quote($table->name) . ($order !== '' ? ' ORDER BY ' . $order : '');
+        $headers = array_map(static fn ($column): string => $column->name, $table->columns);
+        $pdo = $server->pdo();
+        $filename = preg_replace('/[^A-Za-z0-9_.-]+/', '_', $table->name) . '.csv';
+
+        return Response::stream(static function () use ($pdo, $sql, $headers): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, $headers, ',', '"', '');
+            $statement = $pdo->query($sql);
+
+            while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
+                fputcsv($output, array_values($row), ',', '"', '');
+            }
+
+            fclose($output);
+        }, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
     /**

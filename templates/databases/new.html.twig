@@ -1,0 +1,32 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('New database') }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('New database') }}</h1>
+            <p class="muted">{{ t('Created with the current credentials.') }}</p>
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="alert alert--error">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ url('/databases/create') }}" class="panel" style="max-width:520px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <div class="field">
+            <label for="db-name">{{ t('Database name') }}</label>
+            <input class="input" id="db-name" name="name" value="{{ name|default('') }}" placeholder="shop" required>
+        </div>
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Create') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

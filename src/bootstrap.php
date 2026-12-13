@@ -13,6 +13,7 @@ use Cobalt\Http\Controller\ConnectionsController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
+use Cobalt\Http\Controller\DatabaseAdminController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Db\MetadataCache;
@@ -88,6 +89,7 @@ return static function (Request $request, array $config): App {
     $ddlController = new DdlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $sqlController = new SqlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $connectionsController = new ConnectionsController($auth, $view);
+    $databaseAdminController = new DatabaseAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -95,8 +97,13 @@ return static function (Request $request, array $config): App {
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
+    $router->get('/databases/new', [$databaseAdminController, 'createForm']);
+    $router->post('/databases/create', [$databaseAdminController, 'create']);
+    $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);
+    $router->post('/databases/{catalog}/drop', [$databaseAdminController, 'drop']);
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
+    $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);
     $router->get('/databases/{catalog}/{table}/row/new', [$rowController, 'create']);
     $router->post('/databases/{catalog}/{table}/row', [$rowController, 'store']);
