@@ -81,6 +81,7 @@
             <button class="icon-btn" type="button" id="erd-reset" title="{{ t('Reset layout') }}">↺</button>
         </div>
         <div class="erd-status">{{ node_count }} {{ t('tables') }} <span class="tick">·</span> {{ edge_count }} {{ t('relationships') }}</div>
+        <div class="erd-hint">{{ t('Drag to pan · Ctrl+scroll to zoom') }}</div>
         <div class="erd-viewport" id="erd-viewport">
             <div class="erd-canvas" id="erd-canvas">
                 <svg class="erd-edges" id="erd-edges"></svg>
@@ -88,6 +89,65 @@
             </div>
         </div>
     </div>
+
+    <section class="panel erd-manage">
+        <div class="panel__head"><h2>{{ t('Relationships') }} <span class="badge">{{ edge_count }}</span></h2></div>
+        {% if relationships is empty %}
+            <div class="empty">{{ t('No relationships.') }}</div>
+        {% else %}
+            <ul class="erd-rel-list">
+                {% for relationship in relationships %}
+                    <li>
+                        <span class="mono">{{ relationship.name }}</span>
+                        <span class="muted">{{ relationship.from }}({{ relationship.fromColumns|join(', ') }}) → {{ relationship.to }}({{ relationship.toColumns|join(', ') }})</span>
+                        <form method="post" action="{{ preview_url }}">
+                            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                            <input type="hidden" name="op" value="drop_foreign_key">
+                            <input type="hidden" name="table" value="{{ relationship.from }}">
+                            <input type="hidden" name="foreign_key" value="{{ relationship.name }}">
+                            <input type="hidden" name="back" value="{{ diagram_url }}">
+                            <button class="link-button danger-link" type="submit">{{ t('Delete relationship') }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <div class="panel__head"><h2>{{ t('Fields') }}</h2></div>
+        {% for node in nodes %}
+            <details class="erd-fields">
+                <summary>
+                    <span class="mono">{{ node.name }}</span>
+                    <span class="muted">{{ node.columns|length }} {{ t('columns') }}</span>
+                    <span class="erd-fields__actions">
+                        <a href="{{ node.structureUrl }}">{{ t('Structure') }}</a>
+                        <a href="{{ node.addColumnUrl }}">{{ t('Add column') }}</a>
+                    </span>
+                </summary>
+                <table class="table table--tight">
+                    <thead><tr><th>{{ t('Column') }}</th><th>{{ t('Type') }}</th><th></th></tr></thead>
+                    <tbody>
+                        {% for column in node.columns %}
+                            <tr>
+                                <td class="mono">{{ column.name }}</td>
+                                <td class="mono">{{ column.type }}</td>
+                                <td class="actions-cell">
+                                    <form method="post" action="{{ preview_url }}">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="op" value="drop_column">
+                                        <input type="hidden" name="table" value="{{ node.name }}">
+                                        <input type="hidden" name="column" value="{{ column.name }}">
+                                        <input type="hidden" name="back" value="{{ diagram_url }}">
+                                        <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        {% endfor %}
+    </section>
 {% endblock %}
 
 {% block scripts %}

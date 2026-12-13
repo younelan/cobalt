@@ -658,6 +658,48 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('fk_orders_customer', $body);
     }
 
+    public function testDiagramCanDeleteARelationshipAndListsFields(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch_parent (id INT PRIMARY KEY)');
+        $this->pdo->exec(
+            'CREATE TABLE scratch_child (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_child_parent FOREIGN KEY (pid) REFERENCES scratch_parent(id))',
+        );
+
+        $page = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/diagram',
+        ));
+        self::assertSame(200, $page->status());
+        self::assertStringContainsString('Delete relationship', $page->body());
+        self::assertStringContainsString('fk_child_parent', $page->body());
+        self::assertStringContainsString('Fields', $page->body());
+        self::assertStringContainsString('scratch_child', $page->body());
+
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'drop_foreign_key',
+                'table' => 'scratch_child',
+                'foreign_key' => 'fk_child_parent',
+                'back' => '/databases/' . $this->database . '/diagram',
+            ],
+        ));
+        self::assertSame(200, $preview->status());
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+
+        self::assertSame('0', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.referential_constraints
+             WHERE constraint_schema = '" . $this->database . "' AND table_name = 'scratch_child'",
+        )->fetchColumn());
+    }
+
     public function testDiagramAddRelationshipGoesThroughPreview(): void
     {
         $this->pdo->exec('CREATE TABLE scratch_parent (id INT PRIMARY KEY)');

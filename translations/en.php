@@ -470,4 +470,10 @@ return array (
   'Reset layout' => 'Reset layout',
   'Back to database' => 'Back to database',
   'Diagram' => 'Diagram',
+  'Relationships' => 'Relationships',
+  'No relationships.' => 'No relationships.',
+  'Delete relationship' => 'Delete relationship',
+  'Fields' => 'Fields',
+  'columns' => 'columns',
+  'Drag to pan · Ctrl+scroll to zoom' => 'Drag to pan · Ctrl+scroll to zoom',
 );

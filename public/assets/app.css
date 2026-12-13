@@ -725,3 +725,16 @@ textarea.cell-editor__input { min-height: 70px; resize: vertical; }
 .erd-add { padding: 12px 16px; margin-bottom: 12px; }
 .erd-add summary { cursor: pointer; font-weight: 600; }
 .erd-add__form { margin-top: 12px; }
+
+.erd-manage { margin-top: 16px; }
+.erd-rel-list { list-style: none; margin: 0; padding: 6px 16px; display: grid; gap: 4px; }
+.erd-rel-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(127, 127, 127, .12); font-size: 12px; }
+.erd-rel-list li form { margin-left: auto; }
+.erd-fields { padding: 6px 16px; border-top: 1px solid rgba(127, 127, 127, .1); }
+.erd-fields summary { cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.erd-fields__actions { margin-left: auto; display: flex; gap: 12px; font-size: 12px; }
+
+.erd-card__actions { display: flex; align-items: center; gap: 2px; }
+.erd-card__link { color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1; padding: 2px 4px; border-radius: 4px; }
+.erd-card__link:hover { background: rgba(127, 127, 127, .16); color: var(--text); }
+.erd-hint { position: absolute; bottom: 14px; right: 16px; z-index: 6; font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }

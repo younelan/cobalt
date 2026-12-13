@@ -63,10 +63,13 @@ final class DiagramController extends Controller
                 static fn (array $column): string => $column['name'],
                 $columns,
             );
+            $base = '/databases/' . rawurlencode($catalog) . '/' . rawurlencode($table->name);
             $nodes[] = [
                 'name' => $table->name,
                 'rows' => $table->rows,
                 'columns' => $columns,
+                'structureUrl' => $request->url($base . '/structure'),
+                'addColumnUrl' => $request->url($base . '/ddl/columns/add'),
             ];
 
             foreach ($table->foreignKeys as $key) {
@@ -105,6 +108,8 @@ final class DiagramController extends Controller
             'node_count' => count($nodes),
             'edge_count' => count($edges),
             'diagram' => $diagram,
+            'nodes' => $nodes,
+            'relationships' => $edges,
             'tables' => array_values(array_map(static fn (string $name): string => $name, array_keys($tables))),
             'table_refs' => $prefixedTables,
             'columns_by_table' => json_encode($columnsByTable, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP),

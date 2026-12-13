@@ -65,6 +65,31 @@
             list.append(row);
         });
 
+        if (table.structureUrl) {
+            const actions = document.createElement('span');
+            actions.className = 'erd-card__actions';
+            const structure = document.createElement('a');
+            structure.href = table.structureUrl;
+            structure.className = 'erd-card__link';
+            structure.title = 'Structure';
+            structure.textContent = '⋯';
+            structure.addEventListener('pointerdown', (event) => event.stopPropagation());
+            actions.append(structure);
+
+            if (table.addColumnUrl) {
+                const addColumn = document.createElement('a');
+                addColumn.href = table.addColumnUrl;
+                addColumn.className = 'erd-card__link';
+                addColumn.title = 'Add column';
+                addColumn.textContent = '＋';
+                addColumn.addEventListener('pointerdown', (event) => event.stopPropagation());
+                actions.append(addColumn);
+            }
+
+            head.append(actions);
+            head.addEventListener('dblclick', () => { location.href = table.structureUrl; });
+        }
+
         card.append(head, list);
         cards.append(card);
         cardMap[table.name] = card;
@@ -273,6 +298,14 @@
 
     viewport.addEventListener('wheel', (event) => {
         event.preventDefault();
+
+        // Trackpad/wheel scroll pans; Ctrl/Cmd + wheel zooms at the pointer.
+        if (!event.ctrlKey && !event.metaKey) {
+            pan = { x: pan.x - event.deltaX, y: pan.y - event.deltaY };
+            applyTransform();
+            return;
+        }
+
         const next = Math.max(0.3, Math.min(2, zoom + (event.deltaY < 0 ? 0.1 : -0.1)));
         const rect = viewport.getBoundingClientRect();
         const px = event.clientX - rect.left;

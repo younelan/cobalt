@@ -383,6 +383,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — ERD interaction fixes and management. Wheel/trackpad now pans the canvas; Ctrl/Cmd
+  + wheel zooms at the pointer (drag pan and zoom buttons remain). Added a Relationships panel that
+  lists every FK with a delete action (through DDL preview), a Fields panel per table with drop
+  actions plus Structure/Add column links, and per-card links/double-click to structure. Verified
+  live and with a delete-relationship integration test; 140 unit + 108 integration tests.
 - 2026-12-13 — Structure editor completed and the ERD shipped. Added editing table options
   (engine/collation/comment via preview), moving an existing column (MySQL FIRST/AFTER), and a
   visual index builder (column checkboxes, generated name when blank). Built the Schema diagram
