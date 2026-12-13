@@ -15,6 +15,7 @@ use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
 use Cobalt\Http\Controller\DatabaseAdminController;
 use Cobalt\Http\Controller\ImportController;
+use Cobalt\Http\Controller\UserController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Db\MetadataCache;
@@ -94,6 +95,7 @@ return static function (Request $request, array $config): App {
     $connectionsController = new ConnectionsController($auth, $view);
     $databaseAdminController = new DatabaseAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $importController = new ImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $userController = new UserController($auth, $view);
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -131,6 +133,13 @@ return static function (Request $request, array $config): App {
     $router->post('/connections', [$connectionsController, 'store']);
     $router->post('/connections/{id}/select', [$connectionsController, 'select']);
     $router->post('/connections/{id}/delete', [$connectionsController, 'delete']);
+    $router->get('/users', [$userController, 'index']);
+    $router->post('/users', [$userController, 'create']);
+    $router->get('/users/{name}/delete', [$userController, 'confirmDrop']);
+    $router->post('/users/{name}/drop', [$userController, 'drop']);
+    $router->post('/users/{name}/grants', [$userController, 'grants']);
+    $router->post('/users/{name}/attributes', [$userController, 'attributes']);
+    $router->get('/users/{name}', [$userController, 'show']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/results', [$compareController, 'results']);

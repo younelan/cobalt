@@ -275,6 +275,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D32** User management is driver-native: MySQL accounts are `user@host` with GRANT/REVOKE at
+  `*.*` and `db.*`; PostgreSQL users are roles with attributes and per-database privileges. Cobalt
+  never stores account passwords (it passes them to the server once) and does not manage
+  table/schema-level grants yet. Role drops revoke database grants transactionally first.
 - **D31** The compare screen uses vanilla-JS progressive enhancement (`compare.js`) for the
   dynamic behaviour the original had: results reload on database change, per-row table
   comparison and Summary/Detailed switching fetched as HTML fragments. Everything still renders
@@ -360,6 +364,15 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — User management added. A `UserAdmin` seam per driver backs a Users area: list,
+  create, drop, server-level privileges and per-database privileges. MySQL shows `SHOW GRANTS`
+  and grants/revokes global or `db.*` privileges; PostgreSQL shows role attributes and a
+  database-privilege matrix (CONNECT/CREATE/TEMPORARY via `has_database_privilege`) and edits
+  attributes with ALTER ROLE. Dropping a PostgreSQL role revokes its database grants in the same
+  transaction first, so grant-only dependencies no longer block the drop; owned objects still do,
+  with the server's message shown. Passwords are sent to the server and never stored by cobalt.
+  Verified live over Apache on both engines (create, grant, attribute change, drop) and covered by
+  MySQL and PostgreSQL integration tests. 135 unit + 87 integration tests.
 - 2026-12-13 — Compare now works on PostgreSQL schemas. Each side uses the schema selected for
   that database (falling back to `public`), shown in the header; the summary, fragments, row
   details and generated migration SQL all target those schemas. Verified live on PostgreSQL with

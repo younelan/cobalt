@@ -7,6 +7,7 @@ namespace Cobalt\Db;
 use Cobalt\Db\Driver\Ddl;
 use Cobalt\Db\Driver\Driver;
 use Cobalt\Db\Driver\Drivers;
+use Cobalt\Db\Users\UserAdmin;
 use Cobalt\Db\Driver\Introspector;
 use Cobalt\Db\Schema\Schema;
 use PDO;
@@ -163,6 +164,11 @@ final class ServerConnection
     /**
      * @return list<string>
      */
+    public function userAdmin(): UserAdmin
+    {
+        return $this->driver->userAdmin($this->pdo);
+    }
+
     public function catalogs(): array
     {
         return $this->introspector()->catalogs();

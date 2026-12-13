@@ -8,6 +8,8 @@ use Cobalt\Db\Capabilities;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\Ddl\MySqlDdl;
 use Cobalt\Db\MySqlIntrospector;
+use Cobalt\Db\Users\MySqlUserAdmin;
+use Cobalt\Db\Users\UserAdmin;
 use PDO;
 
 final class MySqlDriver implements Driver
@@ -86,6 +88,11 @@ final class MySqlDriver implements Driver
         $version = $pdo->query('SELECT VERSION()')->fetchColumn();
 
         return is_string($version) ? $version : '';
+    }
+
+    public function userAdmin(PDO $pdo): UserAdmin
+    {
+        return new MySqlUserAdmin($pdo);
     }
 
     public function currentUser(PDO $pdo): string

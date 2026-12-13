@@ -1,0 +1,70 @@
+{% extends 'shell.html.twig' %}
+{% block title %}{{ t('Users') }} — {{ app.name }}{% endblock %}
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Users') }}</h1>
+            <p class="muted">{{ users|length }} {{ t('accounts') }}</p>
+        </div>
+    </div>
+
+    {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
+    {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Create user') }}</h2></div>
+        <form method="post" action="{{ url('/users') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="user-name">{{ t('Username') }}</label>
+                    <input class="input" id="user-name" name="name" required autocomplete="off">
+                </div>
+                {% if not is_pgsql %}
+                    <div class="field">
+                        <label for="user-host">{{ t('Host') }}</label>
+                        <input class="input" id="user-host" name="host" value="%" required>
+                        <span class="hint">{{ t('% allows any host; use localhost for local only.') }}</span>
+                    </div>
+                {% endif %}
+                <div class="field">
+                    <label for="user-password">{{ t('Password') }}</label>
+                    <input class="input" id="user-password" name="password" type="password" required autocomplete="new-password">
+                    <span class="hint">{{ t('At least 8 characters. It is not stored by cobalt.') }}</span>
+                </div>
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">{{ t('Create user') }}</button></div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel__head"><h2>{{ t('Accounts') }}</h2></div>
+        {% if users is empty %}
+            <div class="empty">{{ t('No users.') }}</div>
+        {% else %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ t('User') }}</th>
+                        {% if not is_pgsql %}<th>{{ t('Host') }}</th>{% endif %}
+                        <th>{{ t('Attributes') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td><a class="mono" href="{{ url('/users/' ~ user.name|url_encode) }}{{ user.host is not null ? '?host=' ~ user.host|url_encode : '' }}">{{ user.name }}</a></td>
+                            {% if not is_pgsql %}<td class="mono">{{ user.host }}</td>{% endif %}
+                            <td>
+                                {% for attribute, enabled in user.attributes %}
+                                    {% if enabled %}<span class="badge badge--ok">{{ attribute }}</span>{% endif %}
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+{% endblock %}

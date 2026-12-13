@@ -637,3 +637,7 @@ pre {
 .comparison-details { padding: 0 16px 14px; }
 .diff-heading { margin: 16px 0 6px; font-size: 14px; }
 .table--tight td, .table--tight th { padding: 6px 8px; font-size: 13px; }
+
+.grant-list { margin: 0; padding: 8px 16px 14px; list-style: none; display: grid; gap: 6px; }
+.grant-list li { font-size: 13px; padding: 6px 8px; border-radius: 6px; background: rgba(127, 127, 127, .08); }
+.check-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 4px 0; }

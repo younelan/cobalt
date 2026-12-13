@@ -1,0 +1,25 @@
+{% extends 'shell.html.twig' %}
+{% block title %}{{ t('Drop user') }} — {{ app.name }}{% endblock %}
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+{% block content %}
+    <div class="page-head">
+        <div>
+            <p class="muted"><a href="{{ users_url }}">{{ t('Users') }}</a></p>
+            <h1>{{ t('Drop user') }}</h1>
+            <p class="mono">{{ label }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+
+    <section class="panel" style="max-width:620px">
+        <p>{{ t('This removes the account. Objects or privileges owned by it may block the drop.') }}</p>
+        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/drop') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="form-actions">
+                <button class="btn btn--danger" type="submit">{{ t('Drop') }} {{ label }}</button>
+                <a class="btn btn--ghost" href="{{ users_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

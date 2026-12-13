@@ -1,0 +1,114 @@
+{% extends 'shell.html.twig' %}
+{% block title %}{{ label }} — {{ t('Users') }}{% endblock %}
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+{% block content %}
+    <div class="page-head">
+        <div>
+            <p class="muted"><a href="{{ users_url }}">{{ t('Users') }}</a></p>
+            <h1 class="mono">{{ label }}</h1>
+            <p class="muted">
+                {% for attribute, enabled in attributes %}
+                    {% if enabled %}<span class="badge badge--ok">{{ attribute }}</span>{% endif %}
+                {% endfor %}
+            </p>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url('/users/' ~ name|url_encode ~ '/delete') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">{{ t('Drop user') }}</a>
+    </div>
+
+    {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
+    {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Grants') }}</h2></div>
+        {% if grants is empty %}
+            <div class="empty">{{ t('No grants.') }}</div>
+        {% else %}
+            <ul class="grant-list">{% for line in grants %}<li class="mono">{{ line }}</li>{% endfor %}</ul>
+        {% endif %}
+    </section>
+
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Server access') }}</h2></div>
+        {% if is_pgsql %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/attributes') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <div class="check-grid">
+                    {% for privilege in server_privileges %}
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="{{ privilege }}" {{ attributes[privilege]|default(false) ? 'checked' : '' }}>
+                            {{ privilege }}
+                        </label>
+                    {% endfor %}
+                </div>
+                <div class="form-actions"><button class="btn btn--sm" type="submit">{{ t('Save attributes') }}</button></div>
+            </form>
+        {% else %}
+            <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/grants') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="scope" value="server">
+                <div class="check-grid">
+                    {% for privilege in server_privileges %}
+                        <label class="checkline">
+                            <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
+                            {{ privilege }}
+                        </label>
+                    {% endfor %}
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn--sm" type="submit" name="action" value="grant">{{ t('Grant') }}</button>
+                    <button class="btn btn--ghost btn--sm" type="submit" name="action" value="revoke">{{ t('Revoke') }}</button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel__head"><h2>{{ t('Database access') }}</h2></div>
+        {% if matrix is not empty %}
+            <table class="table table--tight" style="margin-bottom:14px">
+                <thead>
+                    <tr>
+                        <th>{{ t('Database') }}</th>
+                        {% for privilege in database_privileges %}<th>{{ privilege }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for database, privileges in matrix %}
+                        <tr>
+                            <td class="mono">{{ database }}</td>
+                            {% for privilege, granted in privileges %}<td>{{ granted ? '✓' : '·' }}</td>{% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <form method="post" action="{{ url('/users/' ~ name|url_encode ~ '/grants') }}{{ host is not null ? '?host=' ~ host|url_encode : '' }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="scope" value="database">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="grant-database">{{ t('Database') }}</label>
+                    <select class="select" id="grant-database" name="database">
+                        {% for catalog in catalogs %}<option value="{{ catalog }}">{{ catalog }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>{{ t('Privileges') }}</label>
+                    <div class="check-grid">
+                        {% for privilege in database_privileges %}
+                            <label class="checkline">
+                                <input class="checkbox" type="checkbox" name="privileges[]" value="{{ privilege }}">
+                                {{ privilege }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn--sm" type="submit" name="action" value="grant">{{ t('Grant') }}</button>
+                <button class="btn btn--ghost btn--sm" type="submit" name="action" value="revoke">{{ t('Revoke') }}</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}
