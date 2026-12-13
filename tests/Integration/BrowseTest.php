@@ -859,6 +859,57 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('HAVING', $payload['sql']);
         self::assertCount(3, $payload['rows']);
 
+        $aliasRun = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['c' => 'customers', 'o' => 'orders'],
+                'fields' => [
+                    ['table' => 'c', 'column' => 'email', 'show' => '1'],
+                    ['table' => 'o', 'column' => 'order_no', 'show' => '1'],
+                ],
+                'joins' => [[
+                    'from' => 'o',
+                    'columns' => ['customer_id'],
+                    'to' => 'c',
+                    'toColumns' => ['id'],
+                    'type' => 'LEFT',
+                ]],
+                'limit' => 10,
+            ],
+        ));
+        self::assertSame(200, $aliasRun->status());
+        $aliasPayload = json_decode($aliasRun->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('AS `c`', $aliasPayload['sql']);
+        self::assertStringContainsString('LEFT JOIN', $aliasPayload['sql']);
+        self::assertStringContainsString('AS `o`', $aliasPayload['sql']);
+
+        $selfJoin = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run',
+            [
+                '_token' => 'tok',
+                'tables' => ['c1' => 'customers', 'c2' => 'customers'],
+                'fields' => [
+                    ['table' => 'c1', 'column' => 'email', 'show' => '1'],
+                    ['table' => 'c2', 'column' => 'email', 'show' => '1'],
+                ],
+                'joins' => [[
+                    'from' => 'c1',
+                    'columns' => ['id'],
+                    'to' => 'c2',
+                    'toColumns' => ['id'],
+                    'type' => 'INNER',
+                ]],
+                'limit' => 10,
+            ],
+        ));
+        self::assertSame(200, $selfJoin->status());
+        $selfPayload = json_decode($selfJoin->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('AS `c1`', $selfPayload['sql']);
+        self::assertStringContainsString('AS `c2`', $selfPayload['sql']);
+
         $bad = $this->app()->handle(Request::create(
             'POST',
             '/databases/' . $this->database . '/query/run',

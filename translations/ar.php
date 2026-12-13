@@ -728,4 +728,7 @@ return array (
   'destructive statements in this script.' => 'عبارات مدمِّرة في هذا السكربت.',
   'Apply to design' => 'تطبيق على التصميم',
   'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'يمكن تطبيق استعلامات SELECT البسيطة على التصميم؛ ويبقى SQL غير المدعوم ضمن SQL فقط.',
+  'Duplicate table' => 'تكرار الجدول',
+  'Duplicate the table to join it to itself.' => 'كرِّر الجدول لربطه بنفسه.',
+  'Remove table copy' => 'إزالة نسخة الجدول',
 );

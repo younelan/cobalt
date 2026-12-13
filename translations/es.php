@@ -728,4 +728,7 @@ return array (
   'destructive statements in this script.' => 'sentencias destructivas en este script.',
   'Apply to design' => 'Aplicar al diseño',
   'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'Las consultas SELECT simples se pueden aplicar de nuevo al diseño; el SQL no admitido permanece solo en SQL.',
+  'Duplicate table' => 'Duplicar tabla',
+  'Duplicate the table to join it to itself.' => 'Duplique la tabla para unirla consigo misma.',
+  'Remove table copy' => 'Quitar copia de la tabla',
 );

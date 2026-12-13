@@ -728,4 +728,7 @@ return array (
   'destructive statements in this script.' => '条破坏性语句位于此脚本中。',
   'Apply to design' => '应用到设计',
   'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => '简单的 SELECT 查询可以应用回设计；不支持的 SQL 仍仅在 SQL 中使用。',
+  'Duplicate table' => '复制表',
+  'Duplicate the table to join it to itself.' => '复制该表以将其与自身连接。',
+  'Remove table copy' => '移除表副本',
 );

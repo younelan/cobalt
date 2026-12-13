@@ -728,4 +728,7 @@ return array (
   'destructive statements in this script.' => 'विनाशकारी कथन इस स्क्रिप्ट में हैं।',
   'Apply to design' => 'डिज़ाइन पर लागू करें',
   'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'सरल SELECT क्वेरी को वापस डिज़ाइन पर लागू किया जा सकता है। असमर्थित SQL केवल SQL में ही रहता है।',
+  'Duplicate table' => 'तालिका की प्रतिलिपि बनाएँ',
+  'Duplicate the table to join it to itself.' => 'तालिका को स्वयं से जोड़ने के लिए उसकी प्रतिलिपि बनाएँ।',
+  'Remove table copy' => 'तालिका की प्रतिलिपि हटाएँ',
 );

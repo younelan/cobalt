@@ -399,12 +399,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   suggest tables, SELECT/WHERE/ON/ORDER BY/etc. suggest columns, and `alias.` resolves columns
   from the aliases in the full statement. Includes Ctrl+Space, keyboard navigation and schema
   fetching per selected database. 157 unit + 132 integration tests.
-- 2026-12-13 — Query builder round-trip parser. The SQL view can now apply a constrained
+- 2026-12-13 — Query builder round-trip and self-joins. The SQL view can now apply a constrained
   single-table or FK-joined SELECT back into Design: fields, aggregates, criteria, sort, limit and
   distinct. Expressions, subqueries, unions, non-FK joins and OFFSET are rejected as SQL-only.
-  Added unit coverage for fields/criteria/join mapping and integration coverage for the parse
-  endpoint. Also unfixed the light-sidebar gray by tinting it with the palette accent.
-  162 unit + 132 integration tests.
+  Design also supports duplicate table instances with aliases, custom field-to-field joins by drag
+  and drop, and removing a copy. The light sidebar is tinted from the palette accent instead of a
+  gray mix. 162 unit + 132 integration tests.
 - 2026-12-13 — Query builder views. Added Design / SQL / Datasheet tabs. Design builds SQL through
   a new build-only endpoint; the SQL tab runs a single read-only SELECT/WITH through a restricted
   endpoint; Datasheet shows the current result with CSV export. The SQL→Design parser is queued

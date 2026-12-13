@@ -3021,3 +3021,40 @@ html[data-theme='light'] .sidebar {
         border-right-color: color-mix(in srgb, var(--accent) 22%, var(--border));
     }
 }
+
+/* Query builder aliases and custom field-to-field joins */
+.qb-card__head { display: flex; align-items: center; gap: 6px; }
+.qb-card__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qb-card__duplicate {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+.qb-card__duplicate:hover { background: var(--accent-soft); border-color: var(--accent); }
+.qb-column[draggable='true']:hover { outline: 1px dashed var(--accent-line); outline-offset: -1px; }
+.qb-card__remove {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+.qb-card__remove:hover { background: rgba(255, 118, 140, .12); border-color: var(--danger); }

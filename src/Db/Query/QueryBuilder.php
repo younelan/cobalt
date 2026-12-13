@@ -15,6 +15,9 @@ use RuntimeException;
  */
 final class QueryBuilder
 {
+    /** @var array<string, \Cobalt\Db\Schema\Table> */
+    private array $tables = [];
+
     public function __construct(private readonly Driver $driver, private readonly Schema $schema)
     {
     }
@@ -25,27 +28,51 @@ final class QueryBuilder
      */
     public function build(array $spec): array
     {
-        $names = array_values(array_unique(array_map(
-            static fn (mixed $table): string => trim((string) $table),
-            (array) ($spec['tables'] ?? []),
-        )));
-        $names = array_values(array_filter($names));
+        $tableSpec = $spec['tables'] ?? [];
 
-        if ($names === []) {
+        if (!is_array($tableSpec) || $tableSpec === []) {
+            throw new RuntimeException('Choose at least one table.');
+        }
+
+        $tableMap = [];
+
+        if (array_is_list($tableSpec)) {
+            foreach ($tableSpec as $name) {
+                $name = trim((string) $name);
+
+                if ($name !== '') {
+                    $tableMap[$name] = $name;
+                }
+            }
+        } else {
+            foreach ($tableSpec as $alias => $name) {
+                $alias = trim((string) $alias);
+                $name = trim((string) $name);
+
+                if ($alias !== '' && $name !== '') {
+                    $tableMap[$alias] = $name;
+                }
+            }
+        }
+
+        if ($tableMap === []) {
             throw new RuntimeException('Choose at least one table.');
         }
 
         $tables = [];
 
-        foreach ($names as $name) {
+        foreach ($tableMap as $alias => $name) {
             $table = $this->schema->table($name);
 
             if ($table === null) {
                 throw new RuntimeException('Unknown table: ' . $name);
             }
 
-            $tables[$name] = $table;
+            $tables[$alias] = $table;
         }
+
+        $this->tables = $tables;
+        $names = array_keys($tables);
 
         $fields = [];
 
@@ -301,9 +328,15 @@ final class QueryBuilder
         return null;
     }
 
-    private function tableRef(string $table): string
+    private function tableRef(string $alias): string
     {
-        return $this->driver->quote($this->schema->name) . '.' . $this->driver->quote($table);
+        $table = $this->tables[$alias] ?? null;
+
+        if ($table === null) {
+            throw new RuntimeException('Unknown table alias: ' . $alias);
+        }
+
+        return $this->driver->quote($this->schema->name) . '.' . $this->driver->quote($table->name);
     }
 
     private function columnRef(string $table, string $column): string

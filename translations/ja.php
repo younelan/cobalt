@@ -728,4 +728,7 @@ return array (
   'destructive statements in this script.' => '件の破壊的なステートメントがこのスクリプトにあります。',
   'Apply to design' => '設計に適用',
   'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => '単純な SELECT クエリは設計に適用できます。サポートされていない SQL は SQL でのみ利用できます。',
+  'Duplicate table' => 'テーブルを複製',
+  'Duplicate the table to join it to itself.' => 'テーブルを複製して、それ自体と結合します。',
+  'Remove table copy' => 'テーブルのコピーを削除',
 );

@@ -12,6 +12,7 @@
     const tables = data.tables || [];
     const selected = new Set();
     const fields = [];
+    const customJoins = [];
     const list = document.getElementById('qb-table-list');
     const cards = document.getElementById('qb-cards');
     const edges = document.getElementById('qb-edges');
@@ -35,7 +36,64 @@
     let buildVersion = 0;
 
     const tableMap = {};
-    tables.forEach((table) => { tableMap[table.name] = table; });
+    tables.forEach((table) => {
+        tableMap[table.name] = { ...table, tableName: table.name };
+    });
+
+    function toast(message, tone) {
+        const element = document.createElement('div');
+        element.className = 'toast toast--' + (tone || 'ok');
+        element.textContent = message;
+        document.body.appendChild(element);
+        setTimeout(() => element.remove(), 3200);
+    }
+
+    function ensureBase(baseName) {
+        if (!tableMap[baseName]) {
+            const base = tables.find((table) => table.name === baseName);
+            tableMap[baseName] = { ...base, name: baseName, tableName: baseName };
+        }
+    }
+
+    function makeAlias(baseName) {
+        let index = 2;
+        let alias = baseName + '_' + index;
+
+        while (tableMap[alias] || selected.has(alias)) {
+            index++;
+            alias = baseName + '_' + index;
+        }
+
+        const base = tables.find((table) => table.name === baseName);
+        tableMap[alias] = { ...base, name: alias, tableName: baseName };
+
+        return alias;
+    }
+
+    function selectedAliasesFor(baseName) {
+        return Array.from(selected).filter((alias) => tableMap[alias]?.tableName === baseName);
+    }
+
+    function removeAlias(alias) {
+        selected.delete(alias);
+        fields.splice(0, fields.length, ...fields.filter((field) => field.table !== alias));
+
+        for (let index = customJoins.length - 1; index >= 0; index--) {
+            if (customJoins[index].from === alias || customJoins[index].to === alias) {
+                delete joinTypes[customJoins[index].key];
+                customJoins.splice(index, 1);
+            }
+        }
+
+        delete tableMap[alias];
+    }
+
+    function addDuplicate(baseName) {
+        const alias = makeAlias(baseName);
+        selected.add(alias);
+        renderAll();
+        return alias;
+    }
 
     function columnOptions() {
         const options = [];
@@ -57,17 +115,15 @@
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.className = 'checkbox';
-            checkbox.checked = selected.has(table.name);
+            checkbox.checked = selectedAliasesFor(table.name).length > 0;
             checkbox.addEventListener('change', () => {
                 if (checkbox.checked) {
-                    selected.add(table.name);
-                } else {
-                    selected.delete(table.name);
-                    for (let i = fields.length - 1; i >= 0; i--) {
-                        if (fields[i].table === table.name) {
-                            fields.splice(i, 1);
-                        }
+                    if (selectedAliasesFor(table.name).length === 0) {
+                        ensureBase(table.name);
+                        selected.add(table.name);
                     }
+                } else {
+                    selectedAliasesFor(table.name).forEach((alias) => removeAlias(alias));
                 }
                 renderAll();
             });
@@ -99,7 +155,36 @@
 
             const head = document.createElement('div');
             head.className = 'qb-card__head';
-            head.textContent = name;
+            const title = document.createElement('span');
+            title.className = 'qb-card__title';
+            title.textContent = name === table.tableName ? name : name + ' · ' + table.tableName;
+            const duplicate = document.createElement('button');
+            duplicate.type = 'button';
+            duplicate.className = 'qb-card__duplicate';
+            duplicate.title = __c('Duplicate table');
+            duplicate.setAttribute('aria-label', __c('Duplicate table'));
+            duplicate.textContent = '＋';
+            duplicate.addEventListener('click', (event) => {
+                event.stopPropagation();
+                addDuplicate(table.tableName);
+            });
+
+            if (name !== table.tableName) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'qb-card__remove';
+                remove.title = __c('Remove table copy');
+                remove.setAttribute('aria-label', __c('Remove table copy'));
+                remove.textContent = '×';
+                remove.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    removeAlias(name);
+                    renderAll();
+                });
+                head.append(title, remove, duplicate);
+            } else {
+                head.append(title, duplicate);
+            }
             card.append(head);
 
             (table?.columns || []).forEach((column) => {
@@ -122,6 +207,27 @@
                     event.dataTransfer.effectAllowed = 'copy';
                     event.dataTransfer.setData('application/x-cobalt-field', JSON.stringify({ table: name, column: column.name }));
                 });
+                row.addEventListener('dragover', (event) => {
+                    if (event.dataTransfer.types.includes('application/x-cobalt-field')) {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'link';
+                    }
+                });
+                row.addEventListener('drop', (event) => {
+                    const raw = event.dataTransfer.getData('application/x-cobalt-field');
+                    if (!raw) {
+                        return;
+                    }
+                    event.preventDefault();
+                    try {
+                        const source = JSON.parse(raw);
+                        if (source.table !== name) {
+                            addCustomJoin(source, { table: name, column: column.name });
+                        } else {
+                            toast(__c('Duplicate the table to join it to itself.'), 'error');
+                        }
+                    } catch (ignored) {}
+                });
                 card.append(row);
             });
 
@@ -136,26 +242,25 @@
 
     function drawJoins(positions) {
         edges.innerHTML = '';
+        const joins = computeJoins();
         edges.setAttribute('width', String(Math.max(600, selected.size * (cardWidth + 50) + 200)));
         edges.setAttribute('height', '240');
-        selected.forEach((name) => {
-            const table = tableMap[name];
 
-            (table?.fks || []).forEach((fk) => {
-                if (!selected.has(fk.to) || !positions[name] || !positions[fk.to]) {
-                    return;
-                }
-                const from = positions[name];
-                const to = positions[fk.to];
-                const x1 = from.x + cardWidth;
-                const y1 = from.y + 40;
-                const x2 = to.x;
-                const y2 = to.y + 40;
-                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + 70) + ' ' + y1 + ', ' + (x2 - 70) + ' ' + y2 + ', ' + x2 + ' ' + y2);
-                path.setAttribute('class', 'qb-edge');
-                edges.append(path);
-            });
+        joins.forEach((join) => {
+            if (!positions[join.from] || !positions[join.to]) {
+                return;
+            }
+
+            const from = positions[join.from];
+            const to = positions[join.to];
+            const x1 = from.x + cardWidth;
+            const y1 = from.y + 40;
+            const x2 = to.x;
+            const y2 = to.y + 40;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + 70) + ' ' + y1 + ', ' + (x2 - 70) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+            path.setAttribute('class', 'qb-edge');
+            edges.append(path);
         });
     }
 
@@ -255,21 +360,29 @@
 
     function computeJoins() {
         const joins = [];
+        const customPairs = new Set();
+        customJoins.forEach((join) => {
+            customPairs.add(join.from + '|' + join.to);
+            customPairs.add(join.to + '|' + join.from);
+            joins.push({ ...join, type: joinTypes[join.key] || join.type || 'INNER' });
+        });
 
         selected.forEach((name) => {
             const table = tableMap[name];
 
             (table?.fks || []).forEach((fk) => {
-                if (!selected.has(fk.to)) {
+                const target = selectedAliasesFor(fk.to).find((alias) => alias !== name);
+
+                if (!target || customPairs.has(name + '|' + target)) {
                     return;
                 }
 
-                const key = name + '|' + fk.name + '|' + fk.to;
+                const key = name + '|' + fk.name + '|' + target;
                 joins.push({
                     key: key,
                     from: name,
                     columns: fk.columns,
-                    to: fk.to,
+                    to: target,
                     toColumns: fk.toColumns,
                     type: joinTypes[key] || 'INNER',
                 });
@@ -277,6 +390,32 @@
         });
 
         return joins;
+    }
+
+    function addCustomJoin(source, target) {
+        if (!source?.table || !source?.column || !target?.table || !target?.column || source.table === target.table) {
+            return;
+        }
+
+        const key = 'custom|' + source.table + '|' + source.column + '|' + target.table + '|' + target.column;
+
+        if (customJoins.some((join) => (
+            (join.from === source.table && join.to === target.table)
+            || (join.from === target.table && join.to === source.table)
+        ))) {
+            return;
+        }
+
+        customJoins.push({
+            from: source.table,
+            columns: [source.column],
+            to: target.table,
+            toColumns: [target.column],
+            type: 'INNER',
+            key: key,
+        });
+        joinTypes[key] = 'INNER';
+        renderAll();
     }
 
     function renderJoins() {
@@ -331,7 +470,7 @@
     function buildPayload() {
         const body = new URLSearchParams();
         body.set('_token', root.dataset.csrf);
-        selected.forEach((name) => body.append('tables[]', name));
+        selected.forEach((alias) => body.set('tables[' + alias + ']', tableMap[alias].tableName));
         fields.forEach((field, index) => {
             body.set('fields[' + index + '][table]', field.table);
             body.set('fields[' + index + '][column]', field.column);
@@ -519,7 +658,11 @@
 
         const spec = payload.spec || {};
         selected.clear();
-        (spec.tables || []).forEach((table) => selected.add(table));
+        customJoins.length = 0;
+        (spec.tables || []).forEach((table) => {
+            ensureBase(table);
+            selected.add(table);
+        });
         fields.length = 0;
         (spec.fields || []).forEach((field) => fields.push({
             table: field.table,
@@ -570,8 +713,13 @@
     }
 
     function snapshot() {
+        const aliases = {};
+        selected.forEach((alias) => { aliases[alias] = tableMap[alias]?.tableName || alias; });
+
         return {
             selected: Array.from(selected),
+            aliases,
+            customJoins: customJoins.map((join) => ({ ...join })),
             fields: fields.map((field) => ({ ...field })),
             joins: { ...joinTypes },
             match: document.getElementById('qb-match').value,
@@ -598,9 +746,25 @@
             return;
         }
         selected.clear();
-        query.selected.forEach((table) => selected.add(table));
+        Object.keys(tableMap).forEach((alias) => {
+            if (!tables.some((table) => table.name === alias)) {
+                delete tableMap[alias];
+            }
+        });
+        query.selected.forEach((alias) => {
+            const base = query.aliases?.[alias] || alias;
+            if (!tableMap[alias]) {
+                const table = tables.find((candidate) => candidate.name === base);
+                if (table) {
+                    tableMap[alias] = { ...table, name: alias, tableName: base };
+                }
+            }
+            selected.add(alias);
+        });
         fields.length = 0;
         query.fields.forEach((field) => fields.push({ aggregate: '', ...field }));
+        customJoins.length = 0;
+        (query.customJoins || []).forEach((join) => customJoins.push({ ...join }));
         Object.keys(joinTypes).forEach((key) => { delete joinTypes[key]; });
         Object.assign(joinTypes, query.joins || {});
         document.getElementById('qb-match').value = query.match || 'all';
