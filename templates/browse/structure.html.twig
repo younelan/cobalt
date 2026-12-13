@@ -25,9 +25,11 @@
                 <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Browse') }}</a>
                 <a class="tab is-active" href="{{ current_url }}">{{ t('Structure') }}</a>
             </div>
-            <a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>
+            {% if can_alter %}
+                <a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
+                <a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>
+                <a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>
+            {% endif %}
         </div>
     </div>
 
@@ -64,6 +66,7 @@
                         </td>
                         <td class="muted">{{ column.comment }}</td>
                         <td class="actions-cell">
+                            {% if can_alter %}
                             <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/ddl/column/' ~ column.name|url_encode ~ '/edit') }}">{{ t('Edit') }}</a>
                             <form method="post" action="{{ preview_url }}" class="link-form">
                                 <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
@@ -73,6 +76,7 @@
                                 <input type="hidden" name="back" value="{{ current_url }}">
                                 <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
@@ -100,6 +104,7 @@
                         <td class="mono">{{ index.type }}</td>
                         <td class="mono">{{ index.columnNames|join(', ') }}</td>
                         <td class="actions-cell">
+                            {% if can_alter %}
                             <form method="post" action="{{ preview_url }}" class="link-form">
                                 <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
                                 <input type="hidden" name="op" value="drop_index">
@@ -108,6 +113,7 @@
                                 <input type="hidden" name="back" value="{{ current_url }}">
                                 <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
@@ -140,6 +146,7 @@
                             <td class="muted">{{ key.onDelete }}</td>
                             <td class="muted">{{ key.onUpdate }}</td>
                             <td class="actions-cell">
+                                {% if can_alter %}
                                 <form method="post" action="{{ preview_url }}" class="link-form">
                                     <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
                                     <input type="hidden" name="op" value="drop_foreign_key">
@@ -148,6 +155,7 @@
                                     <input type="hidden" name="back" value="{{ current_url }}">
                                     <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
                                 </form>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

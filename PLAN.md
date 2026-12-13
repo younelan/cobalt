@@ -202,8 +202,8 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Remove the pre-rewrite app; README rewritten for v1
   - [x] Import CSV (header names the columns, single transaction, row-level error reporting)
   - [x] Privileges: MySQL `SHOW GRANTS` parsed per database/table; the grid hides Insert and
-        row Edit/Delete when the user lacks them (PostgreSQL privileges and structure-page DDL
-        buttons are still pending)
+        row Edit/Delete, and the structure page hides column/index/FK controls, when the user
+        lacks the privilege (PostgreSQL privileges still pending)
   - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
 
 ## v1 definition
@@ -327,6 +327,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M10: structure-page DDL controls are now privilege-gated too. Verified again with
+  a temporary read-only MySQL user: no Add column/index/foreign-key buttons and no drop forms
+  rendered. 119 unit tests + 67 integration tests.
 - 2026-12-13 — M10: privilege awareness for MySQL. `SHOW GRANTS` is parsed into global/database/
   table rules; the grid hides Insert and Edit/Delete when the user lacks them. Verified with a
   temporary read-only user: login worked, the grid rendered, and no write affordances appeared.

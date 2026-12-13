@@ -225,6 +225,7 @@ final class BrowseController extends Controller
             'table' => $table,
             'size' => self::bytes($table->bytes),
             'message' => ($request->query['msg'] ?? null) === 'changed' ? 'Schema changed.' : null,
+            'can_alter' => $server->privileges()?->allows('ALTER', $catalog, $table->name) ?? true,
             'current_url' => $base . '/structure',
             'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),
             'add_column_url' => $base . '/ddl/column/add',
