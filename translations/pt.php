@@ -747,4 +747,5 @@ return array (
   'Views, routines & triggers' => 'Vistas, rotinas e gatilhos',
   'No matching tables.' => 'Nenhuma tabela correspondente.',
   'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'As vistas são consultas guardadas; as rotinas são procedimentos/funções armazenados; os gatilhos e eventos são executados automaticamente.',
+  'Query type' => 'Tipo de consulta',
 );

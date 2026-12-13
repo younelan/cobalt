@@ -72,6 +72,18 @@
         });
     }
 
+    const builder = document.getElementById('sql-builder');
+    if (builder && editor) {
+        builder.addEventListener('click', (event) => {
+            const sql = editor.value.trim();
+
+            if (sql !== '') {
+                event.preventDefault();
+                location.href = builder.dataset.base + '?sql=' + encodeURIComponent(sql);
+            }
+        });
+    }
+
     const last = document.getElementById('sql-last');
     if (last && editor) {
         last.addEventListener('click', () => {

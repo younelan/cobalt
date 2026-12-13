@@ -61,6 +61,9 @@ final class QueryBuilderController extends Controller
             'catalog' => $catalog,
             'schema_name' => $schema->name,
             'builder_data' => $data,
+            'query_type' => (string) ($request->query['type'] ?? 'select'),
+            'draft_sql' => (string) ($request->query['sql'] ?? ''),
+            'console_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
             'run_url' => $request->url($base . '/query/run'),
             'build_url' => $request->url($base . '/query/build'),
             'run_sql_url' => $request->url($base . '/query/run-sql'),
@@ -124,38 +127,76 @@ final class QueryBuilderController extends Controller
         $sql = trim((string) ($request->post['sql'] ?? ''));
         $statements = (new SqlScriptParser())->parse($sql);
 
-        if (count($statements) !== 1 || preg_match('/^\s*select\b/i', $statements[0]) !== 1) {
-            return Response::json(['ok' => false, 'message' => 'The SQL view only runs a single read-only SELECT.'], 422);
+        if ($statements === []) {
+            return Response::json(['ok' => false, 'message' => 'Enter a statement.'], 422);
         }
 
-        if (preg_match('/\binto\b/i', $statements[0]) === 1) {
-            return Response::json(['ok' => false, 'message' => 'The SQL view does not allow SELECT ... INTO.'], 422);
+        if (count($statements) > 50) {
+            return Response::json(['ok' => false, 'message' => 'Run at most 50 statements at once.'], 422);
         }
 
         if ($server->driver()->key() === 'mysql') {
             $server->pdo()->exec('USE ' . $server->driver()->quote($catalog));
         }
 
-        $result = (new SqlRunner($server->pdo()))->run($statements[0]);
+        $sets = [];
+        $runner = new SqlRunner($server->pdo());
+        $ok = true;
+        $message = null;
 
-        if ($result->error !== null) {
-            return Response::json(['ok' => false, 'message' => $result->error], 422);
+        foreach ($statements as $index => $statement) {
+            $entry = [
+                'sql' => $statement,
+                'columns' => [],
+                'rows' => [],
+                'affected' => 0,
+                'count' => 0,
+                'truncated' => false,
+                'error' => null,
+            ];
+
+            if (preg_match('/^\s*select\b/i', $statement) !== 1) {
+                $entry['error'] = 'The SQL view currently runs SELECT statements only.';
+            } elseif (preg_match('/\binto\b/i', $statement) === 1) {
+                $entry['error'] = 'SELECT ... INTO is not allowed here.';
+            } else {
+                $result = $runner->run($statement);
+
+                if ($result->error !== null) {
+                    $entry['error'] = $result->error;
+                } else {
+                    foreach ($result->rows as $row) {
+                        $entry['rows'][] = array_combine($result->columns, $row) ?: [];
+                    }
+
+                    $entry['columns'] = $result->columns;
+                    $entry['affected'] = $result->affected;
+                    $entry['count'] = count($entry['rows']);
+                    $entry['truncated'] = $result->truncated;
+                }
+            }
+
+            $sets[] = $entry;
+
+            if ($entry['error'] !== null) {
+                $ok = false;
+                $message = 'Statement ' . ($index + 1) . ': ' . $entry['error'];
+                break;
+            }
         }
 
-        $rows = [];
-
-        foreach ($result->rows as $row) {
-            $rows[] = array_combine($result->columns, $row) ?: [];
-        }
+        $first = $sets[0];
 
         return Response::json([
-            'ok' => true,
-            'sql' => $statements[0],
-            'columns' => $result->columns,
-            'rows' => $rows,
-            'count' => count($rows),
-            'truncated' => $result->truncated,
-        ]);
+            'ok' => $ok,
+            'sql' => $sql,
+            'message' => $message,
+            'sets' => $sets,
+            'columns' => $first['columns'],
+            'rows' => $first['rows'],
+            'count' => $first['count'],
+            'truncated' => $first['truncated'],
+        ], $ok || count($statements) > 1 ? 200 : 422);
     }
 
     public function run(Request $request, array $params = []): Response

@@ -747,4 +747,5 @@ return array (
   'Views, routines & triggers' => 'Vues, routines et déclencheurs',
   'No matching tables.' => 'Aucune table correspondante.',
   'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'Les vues sont des requêtes enregistrées ; les routines sont des procédures/fonctions stockées ; les déclencheurs et événements s’exécutent automatiquement.',
+  'Query type' => 'Type de requête',
 );

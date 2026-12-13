@@ -798,6 +798,19 @@ final class BrowseTest extends TestCase
         $sqlPayload = json_decode($sqlRun->body(), true, 512, JSON_THROW_ON_ERROR);
         self::assertTrue($sqlPayload['ok']);
         self::assertCount(3, $sqlPayload['rows']);
+        self::assertCount(1, $sqlPayload['sets']);
+
+        $multiSql = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/run-sql',
+            ['_token' => 'tok', 'sql' => 'SELECT email FROM customers ORDER BY id; SELECT order_no FROM orders ORDER BY order_no'],
+        ));
+        self::assertSame(200, $multiSql->status());
+        $multiPayload = json_decode($multiSql->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($multiPayload['ok'], $multiSql->body());
+        self::assertCount(2, $multiPayload['sets']);
+        self::assertCount(3, $multiPayload['sets'][0]['rows']);
+        self::assertCount(3, $multiPayload['sets'][1]['rows']);
 
         $blockedSql = $this->app()->handle(Request::create(
             'POST',

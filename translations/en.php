@@ -747,4 +747,5 @@ return array (
   'Views, routines & triggers' => 'Views, routines & triggers',
   'No matching tables.' => 'No matching tables.',
   'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.',
+  'Query type' => 'Query type',
 );

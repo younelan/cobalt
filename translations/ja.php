@@ -747,4 +747,5 @@ return array (
   'Views, routines & triggers' => 'ビュー、ルーチン、トリガー',
   'No matching tables.' => '一致するテーブルはありません。',
   'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'ビューは保存されたクエリ、ルーチンはストアドプロシージャ/関数、トリガーとイベントは自動的に実行されます。',
+  'Query type' => 'クエリの種類',
 );

@@ -15,7 +15,7 @@
             <p class="muted">{{ t('Pick tables, then click or drag fields into the grid and run.') }}</p>
         </div>
         <div class="head-actions">
-            <a class="btn btn--ghost btn--sm" href="{{ sql_url }}">{{ t('SQL console') }}</a>
+            <a class="btn btn--ghost btn--sm" id="qb-console-link" data-base="{{ console_url }}" href="{{ sql_url }}">{{ t('SQL console') }}</a>
             <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
         </div>
     </div>
@@ -26,11 +26,22 @@
          data-run-sql-url="{{ run_sql_url }}"
          data-parse-url="{{ parse_url }}"
          data-schema-url="{{ schema_url }}"
+         data-draft-sql="{{ draft_sql }}"
+         data-console-url="{{ console_url }}"
          data-csrf="{{ csrf_token() }}">
-        <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
-            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-qb-view="design">{{ t('Design') }}</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="sql">{{ t('SQL') }}</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="datasheet">{{ t('Datasheet') }}</button>
+        <div class="qb-mode-bar">
+            <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
+                <button class="tab is-active" type="button" role="tab" aria-selected="true" data-qb-view="design">{{ t('Design') }}</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="sql">{{ t('SQL') }}</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-qb-view="datasheet">{{ t('Datasheet') }}</button>
+            </div>
+            <label class="qb-type-select">
+                <span>{{ t('Query type') }}</span>
+                <select class="select select--sm" id="qb-query-type">
+                    <option value="select" selected>{{ t('Select') }}</option>
+                    <option value="console">{{ t('SQL console') }}</option>
+                </select>
+            </label>
         </div>
 
         <div class="qb-design-view" id="qb-design-view">
@@ -119,6 +130,7 @@
                 </div>
                 <p class="hint">{{ t('Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.') }}</p>
                 <p class="alert alert--error" id="qb-sql-error" hidden></p>
+                <div class="qb-sql-sets" id="qb-sql-sets" hidden></div>
                 <div class="sql-editor-wrap qb-sql-wrap">
                     <pre class="sql-highlight" aria-hidden="true"><code></code></pre>
                     <textarea class="input input--area sql-editor qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false" data-schema-url="{{ schema_url }}"></textarea>

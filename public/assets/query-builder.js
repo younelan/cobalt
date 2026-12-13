@@ -28,6 +28,8 @@
     const errorBox = document.getElementById('qb-error');
     const results = document.getElementById('qb-results');
     const rowCount = document.getElementById('qb-row-count');
+    const sqlSets = document.getElementById('qb-sql-sets');
+    const typeSelect = document.getElementById('qb-query-type');
     const viewTabs = Array.from(document.querySelectorAll('[data-qb-view]'));
     const cardWidth = 210;
     const joinTypes = {};
@@ -891,17 +893,116 @@
         renderResult(payload);
     }
 
+    function resultTable(columns, rows) {
+        const table = document.createElement('table');
+        table.className = 'table table--tight';
+        const head = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        columns.forEach((column) => {
+            const th = document.createElement('th');
+            th.textContent = column;
+            headRow.append(th);
+        });
+        head.append(headRow);
+        table.append(head);
+        const body = document.createElement('tbody');
+
+        if (rows.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = Math.max(1, columns.length);
+            td.className = 'empty';
+            td.textContent = __c('No rows.');
+            tr.append(td);
+            body.append(tr);
+        }
+
+        rows.forEach((row) => {
+            const tr = document.createElement('tr');
+            columns.forEach((column) => {
+                const value = row[column];
+                const td = document.createElement('td');
+                td.textContent = value === null ? __c('NULL') : String(value);
+                td.className = value === null ? 'cell--null' : '';
+                tr.append(td);
+            });
+            body.append(tr);
+        });
+
+        table.append(body);
+
+        return table;
+    }
+
+    function renderSqlSets(payload) {
+        if (!sqlSets) {
+            return;
+        }
+
+        sqlSets.replaceChildren();
+        sqlSets.hidden = false;
+        const tabs = document.createElement('div');
+        tabs.className = 'tabs qb-sql-set-tabs';
+        const panes = document.createElement('div');
+        const sets = payload.sets || [];
+        lastPayload = payload;
+
+        sets.forEach((set, index) => {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'tab' + (index === 0 ? ' is-active' : '');
+            tab.textContent = '#' + (index + 1);
+            const pane = document.createElement('div');
+            pane.className = 'qb-sql-set';
+            pane.hidden = index !== 0;
+            const meta = document.createElement('p');
+            meta.className = 'hint';
+            meta.textContent = set.affected
+                ? String(set.affected) + ' ' + __c('rows affected')
+                : String(set.count || 0) + ' ' + __c('rows') + (set.truncated ? ' · ' + __c('Showing the first 500 rows.') : '');
+            pane.append(meta);
+
+            if (set.error) {
+                const error = document.createElement('p');
+                error.className = 'alert alert--error';
+                error.textContent = '#' + (index + 1) + ': ' + set.error;
+                pane.append(error);
+            } else {
+                pane.append(resultTable(set.columns || [], set.rows || []));
+            }
+
+            tab.addEventListener('click', () => {
+                tabs.querySelectorAll('.tab').forEach((item) => item.classList.toggle('is-active', item === tab));
+                panes.querySelectorAll('.qb-sql-set').forEach((item) => { item.hidden = item !== pane; });
+            });
+            tabs.append(tab);
+            panes.append(pane);
+        });
+
+        sqlSets.append(tabs, panes);
+
+        if (!payload.ok && payload.message) {
+            sqlError.textContent = payload.message;
+            sqlError.hidden = false;
+        }
+    }
+
     async function runSql() {
         const body = new URLSearchParams();
         body.set('_token', root.dataset.csrf);
         body.set('sql', sqlText.value);
         const payload = await postJson(root.dataset.runSqlUrl, body);
         sqlError.hidden = true;
+        sqlError.textContent = '';
+
+        if (payload.sets) {
+            renderSqlSets(payload);
+            return;
+        }
 
         if (!payload.ok) {
             sqlError.textContent = payload.message || __c('Query failed.');
             sqlError.hidden = false;
-            showView('sql');
             return;
         }
 
@@ -1141,6 +1242,22 @@
         }
     });
 
+    typeSelect?.addEventListener('change', () => {
+        if (typeSelect.value === 'console') {
+            const suffix = sqlText.value.trim() !== '' ? '&sql=' + encodeURIComponent(sqlText.value) : '';
+            location.href = root.dataset.consoleUrl + suffix;
+        }
+    });
+
+    document.getElementById('qb-console-link')?.addEventListener('click', (event) => {
+        const sql = sqlText.value.trim();
+
+        if (sql !== '') {
+            event.preventDefault();
+            location.href = root.dataset.consoleUrl + '&sql=' + encodeURIComponent(sql);
+        }
+    });
+
     document.getElementById('qb-run')?.addEventListener('click', runDesign);
     document.getElementById('qb-run-datasheet')?.addEventListener('click', runDesign);
     document.getElementById('qb-run-sql')?.addEventListener('click', runSql);
@@ -1160,4 +1277,12 @@
     showView('design');
     renderSaved();
     renderAll();
+
+    const draft = root.dataset.draftSql || '';
+    if (draft.trim() !== '') {
+        setSqlText(draft);
+        sqlDirty = true;
+        builtRevision = designRevision;
+        showView('sql');
+    }
 })();

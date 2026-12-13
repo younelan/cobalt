@@ -187,6 +187,9 @@ final class SqlController extends Controller
             'history' => $_SESSION[self::HISTORY_KEY] ?? [],
             'editable' => $data['editable'] ?? null,
             'last_sql' => $_SESSION['sql_last'] ?? '',
+            'builder_url' => ($data['database'] ?? '') !== ''
+                ? $request->url('/databases/' . rawurlencode((string) $data['database']) . '/query')
+                : null,
         ]));
     }
 

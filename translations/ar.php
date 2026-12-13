@@ -747,4 +747,5 @@ return array (
   'Views, routines & triggers' => 'العروض والإجراءات والمشغلات',
   'No matching tables.' => 'لا توجد جداول مطابقة.',
   'Views are saved queries; routines are stored procedures/functions; triggers and events run automatically.' => 'العروض استعلامات محفوظة؛ والإجراءات إجراءات مخزنة/دوال؛ والمشغلات والأحداث تعمل تلقائيًا.',
+  'Query type' => 'نوع الاستعلام',
 );

@@ -28,6 +28,12 @@ final class QueryBuilder
      */
     public function build(array $spec): array
     {
+        $type = (string) ($spec['type'] ?? QueryType::SELECT);
+
+        if (!QueryType::designable($type)) {
+            throw new RuntimeException('The visual design supports SELECT queries only.');
+        }
+
         $tableSpec = $spec['tables'] ?? [];
 
         if (!is_array($tableSpec) || $tableSpec === []) {

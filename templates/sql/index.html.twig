@@ -10,6 +10,11 @@
             <h1>{{ t('SQL console') }}</h1>
             <p class="muted">{{ t('Runs exactly what you type, with your database credentials.') }}</p>
         </div>
+        {% if builder_url %}
+            <div class="head-actions">
+                <a class="btn btn--ghost btn--sm" id="sql-builder" href="{{ builder_url }}" data-base="{{ builder_url }}">{{ t('Query builder') }}</a>
+            </div>
+        {% endif %}
     </div>
 
     {% if error %}<p class="alert alert--error">{{ t(error) }}</p>{% endif %}
