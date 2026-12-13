@@ -143,6 +143,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/query/build', [$queryBuilderController, 'build']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
     $router->post('/databases/{catalog}/query/run-sql', [$queryBuilderController, 'runSql']);
+    $router->post('/databases/{catalog}/query/parse', [$queryBuilderController, 'parse']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/copy', [$databaseAdminController, 'copyForm']);
     $router->post('/databases/{catalog}/copy', [$databaseAdminController, 'copy']);

@@ -3000,3 +3000,24 @@ html[data-theme='light'] .sidebar .server-card {
 }
 .qb { align-items: stretch; }
 .qb-view { width: 100%; }
+
+/* Light sidebar: darker than content, but tinted by the palette accent instead of gray. */
+html[data-theme='light'] .sidebar {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg) 88%, var(--accent-strong) 12%) 0%,
+        color-mix(in srgb, var(--bg) 94%, var(--accent-strong) 6%) 100%
+    );
+    border-right-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+    box-shadow: inset -1px 0 0 color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) .sidebar {
+        background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--bg) 88%, var(--accent-strong) 12%) 0%,
+            color-mix(in srgb, var(--bg) 94%, var(--accent-strong) 6%) 100%
+        );
+        border-right-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+    }
+}

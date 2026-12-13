@@ -726,4 +726,6 @@ return array (
   'This statement contains a destructive operation.' => 'このステートメントには破壊的な操作が含まれています。',
   'Object:' => 'オブジェクト:',
   'destructive statements in this script.' => '件の破壊的なステートメントがこのスクリプトにあります。',
+  'Apply to design' => '設計に適用',
+  'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => '単純な SELECT クエリは設計に適用できます。サポートされていない SQL は SQL でのみ利用できます。',
 );

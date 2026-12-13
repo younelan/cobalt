@@ -726,4 +726,6 @@ return array (
   'This statement contains a destructive operation.' => 'Esta sentencia contiene una operación destructiva.',
   'Object:' => 'Objeto:',
   'destructive statements in this script.' => 'sentencias destructivas en este script.',
+  'Apply to design' => 'Aplicar al diseño',
+  'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'Las consultas SELECT simples se pueden aplicar de nuevo al diseño; el SQL no admitido permanece solo en SQL.',
 );

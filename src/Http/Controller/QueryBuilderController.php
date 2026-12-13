@@ -6,6 +6,7 @@ namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Import\SqlScriptParser;
 use Cobalt\Db\Query\QueryBuilder;
+use Cobalt\Db\Query\QueryBuilderParser;
 use Cobalt\Db\Sql\SqlRunner;
 use Cobalt\Db\Schema\Schema;
 use Cobalt\Http\Request;
@@ -63,6 +64,7 @@ final class QueryBuilderController extends Controller
             'run_url' => $request->url($base . '/query/run'),
             'build_url' => $request->url($base . '/query/build'),
             'run_sql_url' => $request->url($base . '/query/run-sql'),
+            'parse_url' => $request->url($base . '/query/parse'),
             'database_url' => $request->url($base),
             'sql_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
         ]));
@@ -87,6 +89,28 @@ final class QueryBuilderController extends Controller
         }
     }
 
+    public function parse(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $sql = (string) ($request->post['sql'] ?? '');
+
+        try {
+            $schema = $this->querySchema($server, $catalog);
+            $spec = (new QueryBuilderParser($schema))->parse($sql);
+            $normalized = (new QueryBuilder($server->driver(), $schema))->build($spec);
+
+            return Response::json(['ok' => true, 'spec' => $spec, 'sql' => $normalized['sql']]);
+        } catch (Throwable $failed) {
+            return Response::json(['ok' => false, 'message' => $failed->getMessage()], 422);
+        }
+    }
+
     public function runSql(Request $request, array $params = []): Response
     {
         $resolved = $this->resolveDatabase($request, $params);
@@ -99,8 +123,12 @@ final class QueryBuilderController extends Controller
         $sql = trim((string) ($request->post['sql'] ?? ''));
         $statements = (new SqlScriptParser())->parse($sql);
 
-        if (count($statements) !== 1 || preg_match('/^\s*(select|with)\b/i', $statements[0]) !== 1) {
-            return Response::json(['ok' => false, 'message' => 'The SQL view only runs a single SELECT or WITH statement.'], 422);
+        if (count($statements) !== 1 || preg_match('/^\s*select\b/i', $statements[0]) !== 1) {
+            return Response::json(['ok' => false, 'message' => 'The SQL view only runs a single read-only SELECT.'], 422);
+        }
+
+        if (preg_match('/\binto\b/i', $statements[0]) === 1) {
+            return Response::json(['ok' => false, 'message' => 'The SQL view does not allow SELECT ... INTO.'], 422);
         }
 
         if ($server->driver()->key() === 'mysql') {

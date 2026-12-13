@@ -24,6 +24,7 @@
          data-run-url="{{ run_url }}"
          data-build-url="{{ build_url }}"
          data-run-sql-url="{{ run_sql_url }}"
+         data-parse-url="{{ parse_url }}"
          data-csrf="{{ csrf_token() }}">
         <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
             <button class="tab is-active" type="button" role="tab" aria-selected="true" data-qb-view="design">{{ t('Design') }}</button>
@@ -104,11 +105,12 @@
                     <h2>{{ t('SQL') }}</h2>
                     <span class="head-actions">
                         <button class="btn btn--ghost btn--sm" type="button" id="qb-refresh-sql">{{ t('Refresh from design') }}</button>
+                        <button class="btn btn--ghost btn--sm" type="button" id="qb-apply-sql">{{ t('Apply to design') }}</button>
                         <button class="btn btn--ghost btn--sm" type="button" id="qb-copy">{{ t('Copy SQL') }}</button>
                         <button class="btn btn--sm" type="button" id="qb-run-sql">{{ t('Run SQL') }}</button>
                     </span>
                 </div>
-                <p class="hint">{{ t('SQL edits run here; mapping them back to Design comes next.') }}</p>
+                <p class="hint">{{ t('Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.') }}</p>
                 <textarea class="input input--area qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false"></textarea>
                 <p class="alert alert--error" id="qb-sql-error" hidden></p>
             </section>

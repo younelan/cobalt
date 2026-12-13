@@ -28,8 +28,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Visual query builder**: pick tables, drag fields into an Access-style grid, auto-joins from
   foreign keys with editable INNER/LEFT/RIGHT types, aggregates (COUNT/SUM/AVG/MIN/MAX with
   GROUP BY/HAVING), DISTINCT, criteria, sorting, saved queries, SQL copy and CSV export. Design,
-  SQL and Datasheet views can be switched without leaving the builder; the SQL view runs read-only
-  SELECTs (SQL→Design round-tripping is the next step).
+  SQL and Datasheet views can be switched without leaving the builder. The SQL view runs read-only
+  SELECTs and can apply the supported SELECT subset back into Design; unsupported SQL stays
+  SQL-only.
 - **SQL console** with syntax highlighting, schema-backed autocomplete (tables after FROM/JOIN,
   columns after SELECT/WHERE and alias-dot completion), results above the editor, inline editing
   for simple single-table SELECTs, last-query recall, timings and session history. Destructive

@@ -726,4 +726,6 @@ return array (
   'This statement contains a destructive operation.' => 'इस कथन में एक विनाशकारी क्रिया है।',
   'Object:' => 'ऑब्जेक्ट:',
   'destructive statements in this script.' => 'विनाशकारी कथन इस स्क्रिप्ट में हैं।',
+  'Apply to design' => 'डिज़ाइन पर लागू करें',
+  'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'सरल SELECT क्वेरी को वापस डिज़ाइन पर लागू किया जा सकता है। असमर्थित SQL केवल SQL में ही रहता है।',
 );

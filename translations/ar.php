@@ -726,4 +726,6 @@ return array (
   'This statement contains a destructive operation.' => 'تحتوي هذه العبارة على عملية مدمِّرة.',
   'Object:' => 'الكائن:',
   'destructive statements in this script.' => 'عبارات مدمِّرة في هذا السكربت.',
+  'Apply to design' => 'تطبيق على التصميم',
+  'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => 'يمكن تطبيق استعلامات SELECT البسيطة على التصميم؛ ويبقى SQL غير المدعوم ضمن SQL فقط.',
 );

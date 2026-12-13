@@ -770,6 +770,24 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('SELECT', $built['sql']);
         self::assertSame(['customers.email'], $built['columns']);
 
+        $parsed = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/parse',
+            ['_token' => 'tok', 'sql' => $built['sql']],
+        ));
+        self::assertSame(200, $parsed->status());
+        $parsedPayload = json_decode($parsed->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($parsedPayload['ok']);
+        self::assertSame(['customers'], $parsedPayload['spec']['tables']);
+        self::assertSame('email', $parsedPayload['spec']['fields'][0]['column']);
+
+        $unsupported = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/query/parse',
+            ['_token' => 'tok', 'sql' => 'UPDATE customers SET email = \'x\''],
+        ));
+        self::assertSame(422, $unsupported->status());
+
         $sqlRun = $this->app()->handle(Request::create(
             'POST',
             '/databases/' . $this->database . '/query/run-sql',

@@ -32,6 +32,7 @@
     let lastPayload = null;
     let currentView = 'design';
     let sqlDirty = false;
+    let buildVersion = 0;
 
     const tableMap = {};
     tables.forEach((table) => { tableMap[table.name] = table; });
@@ -386,7 +387,20 @@
     }
 
     async function buildSql() {
+        const version = ++buildVersion;
+
+        if (selected.size === 0) {
+            sqlError.textContent = __c('Choose at least one table.');
+            sqlError.hidden = false;
+            return;
+        }
+
         const payload = await postJson(root.dataset.buildUrl, buildPayload());
+
+        if (version !== buildVersion) {
+            return;
+        }
+
         sqlError.hidden = true;
 
         if (!payload.ok) {
@@ -488,6 +502,45 @@
 
         showView('datasheet');
         renderResult(payload);
+    }
+
+    async function applySqlToDesign() {
+        const body = new URLSearchParams();
+        body.set('_token', root.dataset.csrf);
+        body.set('sql', sqlText.value);
+        const payload = await postJson(root.dataset.parseUrl, body);
+        sqlError.hidden = true;
+
+        if (!payload.ok) {
+            sqlError.textContent = payload.message || __c('Query failed.');
+            sqlError.hidden = false;
+            return;
+        }
+
+        const spec = payload.spec || {};
+        selected.clear();
+        (spec.tables || []).forEach((table) => selected.add(table));
+        fields.length = 0;
+        (spec.fields || []).forEach((field) => fields.push({
+            table: field.table,
+            column: field.column,
+            aggregate: field.aggregate || '',
+            show: Boolean(field.show),
+            sort: field.sort || '',
+            criteria: field.criteria || '',
+        }));
+        Object.keys(joinTypes).forEach((key) => { delete joinTypes[key]; });
+        (spec.joins || []).forEach((join) => {
+            if (join.key) {
+                joinTypes[join.key] = join.type || 'INNER';
+            }
+        });
+        document.getElementById('qb-match').value = spec.match || 'all';
+        document.getElementById('qb-limit').value = spec.limit || '500';
+        document.getElementById('qb-distinct').checked = Boolean(spec.distinct);
+        sqlDirty = false;
+        renderAll();
+        showView('design');
     }
 
     function savedQueries() {
@@ -619,7 +672,8 @@
     document.getElementById('qb-run-datasheet')?.addEventListener('click', runDesign);
     document.getElementById('qb-run-sql')?.addEventListener('click', runSql);
     document.getElementById('qb-refresh-sql')?.addEventListener('click', buildSql);
-    sqlText?.addEventListener('input', () => { sqlDirty = true; });
+    document.getElementById('qb-apply-sql')?.addEventListener('click', applySqlToDesign);
+    sqlText?.addEventListener('input', () => { sqlDirty = true; buildVersion++; sqlError.hidden = true; });
     viewTabs.forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.qbView)));
     showView('design');
     renderSaved();

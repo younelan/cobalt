@@ -726,4 +726,6 @@ return array (
   'This statement contains a destructive operation.' => '此语句包含破坏性操作。',
   'Object:' => '对象：',
   'destructive statements in this script.' => '条破坏性语句位于此脚本中。',
+  'Apply to design' => '应用到设计',
+  'Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.' => '简单的 SELECT 查询可以应用回设计；不支持的 SQL 仍仅在 SQL 中使用。',
 );
