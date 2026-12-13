@@ -89,7 +89,7 @@ final class PostgresTest extends TestCase
     {
         $server = $this->server();
 
-        self::assertSame([$this->database], $server->catalogs());
+        self::assertContains($this->database, $server->catalogs());
         self::assertTrue($server->capabilities()->ddlInTransaction);
 
         $schema = $server->schema($this->database);

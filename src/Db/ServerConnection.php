@@ -44,6 +44,26 @@ final class ServerConnection
         return new self($pdo, $credentials, $driver, $cache);
     }
 
+    private ?string $currentCatalog = null;
+
+    /**
+     * A connection to another catalog. MySQL uses one connection for all databases; PostgreSQL
+     * needs a new connection per database.
+     */
+    public function forCatalog(string $catalog): self
+    {
+        if ($this->driver->key() !== 'pgsql' || $this->currentCatalog() === $catalog) {
+            return $this;
+        }
+
+        return self::open($this->credentials->withDatabase($catalog), $this->cache);
+    }
+
+    private function currentCatalog(): string
+    {
+        return $this->currentCatalog ??= (string) $this->pdo->query('SELECT current_database()')->fetchColumn();
+    }
+
     public function pdo(): PDO
     {
         return $this->pdo;

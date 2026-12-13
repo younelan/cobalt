@@ -184,7 +184,9 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Quoting, login engine + database selection, capabilities, PG error mapping
   - [x] Browser/CRUD/DDL/console driver-aware; `PostgresTest` covers introspection, CRUD and
         HTTP DDL
-  - [ ] Public schema only for now; one database per connection (no cross-database compare)
+  - [x] A blank database connects to `postgres`; every connectable database is listed, and
+        selecting one reconnects to it (PostgreSQL needs one connection per database)
+  - [ ] Public schema only for now; cross-database compare still needs a second connection
   - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
         three-line probe). CLI and PHPUnit are fine, so this is an environment fault — needs
         `php`/Apache reinstalled or php-fpm before PG can be exercised from the GUI here.
@@ -327,6 +329,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL database field is optional: blank connects to `postgres`, the database
+  list comes from `pg_database`, and browsing another database reconnects automatically
+  (`forCatalog`). Verified from CLI: 5 catalogs listed, target database browsed. Apache still
+  can't exercise this until the local `pdo_pgsql` crash is fixed.
 - 2026-12-13 — M10: structure-page DDL controls are now privilege-gated too. Verified again with
   a temporary read-only MySQL user: no Add column/index/foreign-key buttons and no drop forms
   rendered. 119 unit tests + 67 integration tests.

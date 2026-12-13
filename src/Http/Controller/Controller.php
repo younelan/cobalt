@@ -89,7 +89,8 @@ abstract class Controller
             throw new HttpException(404, 'Unknown database');
         }
 
-        return [$server, $catalog];
+        // PostgreSQL needs to reconnect when browsing anything but the current database.
+        return [$server->forCatalog($catalog), $catalog];
     }
 
     /**

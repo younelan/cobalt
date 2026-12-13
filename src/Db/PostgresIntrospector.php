@@ -32,19 +32,20 @@ final class PostgresIntrospector implements Introspector
 
     public function catalogs(): array
     {
-        $database = $this->pdo->query('SELECT current_database()')->fetchColumn();
+        $statement = $this->pdo->query(
+            "SELECT datname FROM pg_database
+             WHERE datallowconn AND NOT datistemplate
+             ORDER BY datname",
+        );
 
-        return is_string($database) && $database !== '' ? [$database] : [];
+        return array_values(array_map(
+            static fn (array $row): string => (string) $row['datname'],
+            $statement->fetchAll(),
+        ));
     }
 
     public function databases(): array
     {
-        $catalogs = $this->catalogs();
-
-        if ($catalogs === []) {
-            return [];
-        }
-
         $stats = $this->pdo->query(
             "SELECT COUNT(*) AS tables,
                     COALESCE(SUM(pg_total_relation_size(c.oid)), 0) AS bytes
@@ -53,11 +54,30 @@ final class PostgresIntrospector implements Introspector
              WHERE c.relkind = 'r' AND n.nspname = 'public'",
         )->fetch();
 
-        return [[
-            'name' => $catalogs[0],
-            'tables' => (int) ($stats['tables'] ?? 0),
-            'bytes' => (int) ($stats['bytes'] ?? 0),
-        ]];
+        $databases = [];
+
+        foreach ($this->pdo->query(
+            'SELECT datname, pg_database_size(datname) AS bytes FROM pg_database
+             WHERE datallowconn AND NOT datistemplate ORDER BY datname',
+        )->fetchAll() as $row) {
+            $databases[] = [
+                'name' => (string) $row['datname'],
+                'tables' => 0,
+                'bytes' => (int) $row['bytes'],
+            ];
+        }
+
+        // Only the connected database can report table counts without reconnecting.
+        $current = (string) $this->pdo->query('SELECT current_database()')->fetchColumn();
+
+        foreach ($databases as $index => $database) {
+            if ($database['name'] === $current) {
+                $databases[$index]['tables'] = (int) ($stats['tables'] ?? 0);
+                $databases[$index]['bytes'] = (int) ($stats['bytes'] ?? 0);
+            }
+        }
+
+        return $databases;
     }
 
     public function schema(string $catalog): Schema

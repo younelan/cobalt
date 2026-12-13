@@ -25,7 +25,8 @@ final class PostgresDriver implements Driver
 
     public function dsn(Credentials $credentials): string
     {
-        $database = $credentials->database;
+        // A blank database connects to a maintenance database so the list can be browsed.
+        $database = $credentials->database ?? 'postgres';
 
         return sprintf(
             'pgsql:host=%s;port=%d%s',

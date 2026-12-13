@@ -93,6 +93,11 @@ final class DatabaseAdminController extends Controller
 
         [$server, $catalog] = $resolved;
 
+        if ($server->driver()->key() === 'pgsql') {
+            // PostgreSQL cannot drop the database it is connected to.
+            $server = $server->forCatalog('postgres');
+        }
+
         try {
             $server->pdo()->exec('DROP DATABASE ' . $server->driver()->quote($catalog));
         } catch (PDOException $failed) {

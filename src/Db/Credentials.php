@@ -100,6 +100,11 @@ final class Credentials
         );
     }
 
+    public function withDatabase(?string $database): self
+    {
+        return new self($this->host, $this->port, $this->username, $this->password, $this->driver, $database);
+    }
+
     public function serverLabel(): string
     {
         return $this->port === self::DEFAULT_PORT
