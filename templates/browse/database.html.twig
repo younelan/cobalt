@@ -44,13 +44,38 @@
         </form>
     {% endif %}
 
+    {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
+
     {% if tables is empty %}
         <div class="empty">{{ t('No tables.') }}</div>
     {% else %}
+        <form method="post" action="{{ bulk_url }}" id="table-bulk" class="table-bulk-form">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="table-bulk-bar">
+                <span><strong id="table-bulk-count">0</strong> {{ t('selected') }}</span>
+                <select class="select select--sm" name="action" id="table-bulk-action" aria-label="{{ t('Bulk action') }}">
+                    <option value="">{{ t('Choose action') }}</option>
+                    <option value="empty">{{ t('Empty') }}</option>
+                    <option value="drop">{{ t('Drop') }}</option>
+                    {% if not is_pgsql %}
+                        <option value="copy">{{ t('Copy') }}</option>
+                        <option value="move">{{ t('Move') }}</option>
+                    {% endif %}
+                </select>
+                <select class="select select--sm" name="target" id="table-bulk-target" aria-label="{{ t('Target database') }}">
+                    <option value="">{{ t('Target database') }}</option>
+                    {% for target in target_databases %}<option value="{{ target }}">{{ target }}</option>{% endfor %}
+                </select>
+                <label class="checkline"><input class="checkbox" type="checkbox" name="include_data" value="1" checked> {{ t('Include data') }}</label>
+                <button class="btn btn--sm" type="submit">{{ t('Continue') }}</button>
+                <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>{{ t('Clear') }}</button>
+            </div>
+            <p class="hint table-bulk-hint">{{ t('Selected actions are confirmed with a warning on the next screen.') }}{% if is_pgsql %} {{ t('Copy and move are currently MySQL-only.') }}{% endif %}</p>
         <div class="grid-wrap">
         <table class="table">
             <thead>
                 <tr>
+                    <th class="col-select"><input class="checkbox" type="checkbox" id="table-select-all" aria-label="{{ t('Select all') }}"></th>
                     <th><a class="sort-link" href="{{ sort_urls.name }}">{{ t('Table') }}{% if sort == 'name' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
                     <th><a class="sort-link" href="{{ sort_urls.engine }}">{{ t('Engine') }}{% if sort == 'engine' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
                     <th class="num"><a class="sort-link" href="{{ sort_urls.rows }}">{{ t('Rows') }}{% if sort == 'rows' %} <span>{{ direction == 'asc' ? '↑' : '↓' }}</span>{% endif %}</a></th>
@@ -61,6 +86,7 @@
             <tbody>
                 {% for table in tables %}
                     <tr>
+                        <td class="col-select"><input class="checkbox table-select" type="checkbox" name="tables[]" value="{{ table.name }}" aria-label="{{ table.name }}"></td>
                         <td class="mono">
                             <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ table.name }}</a>
                         </td>
@@ -73,5 +99,10 @@
             </tbody>
         </table>
         </div>
+        </form>
     {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/table-bulk.js?v={{ assets_version }}" defer></script>
 {% endblock %}

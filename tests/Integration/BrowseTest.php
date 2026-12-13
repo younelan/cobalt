@@ -927,6 +927,128 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Technical details', $error->body());
     }
 
+    public function testBulkTableDropAndCopy(): void
+    {
+        $this->pdo->exec('CREATE TABLE bulk_source (id INT PRIMARY KEY, label VARCHAR(20))');
+        $this->pdo->exec("INSERT INTO bulk_source VALUES (1, 'one'), (2, 'two')");
+        $this->pdo->exec('CREATE TABLE bulk_copy (id INT PRIMARY KEY, label VARCHAR(20))');
+        $this->pdo->exec("INSERT INTO bulk_copy VALUES (1, 'one')");
+        $this->pdo->exec('CREATE TABLE bulk_move (id INT PRIMARY KEY)');
+
+        $listing = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database,
+        ));
+        self::assertSame(200, $listing->status());
+        self::assertStringContainsString('id="table-bulk"', $listing->body());
+        self::assertStringContainsString('name="tables[]"', $listing->body());
+
+        $confirm = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/tables/bulk',
+            [
+                '_token' => 'tok',
+                'action' => 'drop',
+                'tables' => ['bulk_source'],
+            ],
+        ));
+        self::assertSame(200, $confirm->status());
+        self::assertStringContainsString('This permanently deletes', $confirm->body());
+        self::assertStringContainsString('I understand this action cannot be undone.', $confirm->body());
+        self::assertSame('1', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'bulk_source'",
+        )->fetchColumn());
+
+        $apply = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/tables/bulk/apply',
+            [
+                '_token' => 'tok',
+                'action' => 'drop',
+                'tables' => ['bulk_source'],
+                'confirm' => '1',
+            ],
+        ));
+        self::assertSame(302, $apply->status());
+        self::assertSame('0', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'bulk_source'",
+        )->fetchColumn());
+
+        $target = 'cobalt_bulk_' . bin2hex(random_bytes(4));
+        $this->pdo->exec('CREATE DATABASE `' . $target . '`');
+
+        try {
+            $copyConfirm = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk',
+                [
+                    '_token' => 'tok',
+                    'action' => 'copy',
+                    'target' => $target,
+                    'include_data' => '1',
+                    'tables' => ['bulk_copy'],
+                ],
+            ));
+            self::assertSame(200, $copyConfirm->status());
+            self::assertStringContainsString('This copies the selected tables', $copyConfirm->body());
+            self::assertStringContainsString($target, $copyConfirm->body());
+
+            $copyApply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk/apply',
+                [
+                    '_token' => 'tok',
+                    'action' => 'copy',
+                    'target' => $target,
+                    'include_data' => '1',
+                    'tables' => ['bulk_copy'],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(302, $copyApply->status());
+            self::assertSame('1', (string) $this->pdo->query('SELECT COUNT(*) FROM `' . $target . '`.bulk_copy')->fetchColumn());
+            self::assertSame('one', (string) $this->pdo->query('SELECT label FROM `' . $target . '`.bulk_copy WHERE id = 1')->fetchColumn());
+
+            $moveConfirm = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk',
+                [
+                    '_token' => 'tok',
+                    'action' => 'move',
+                    'target' => $target,
+                    'tables' => ['bulk_move'],
+                ],
+            ));
+            self::assertSame(200, $moveConfirm->status());
+            self::assertStringContainsString('This moves the selected tables', $moveConfirm->body());
+
+            $moveApply = $this->app()->handle(Request::create(
+                'POST',
+                '/databases/' . $this->database . '/tables/bulk/apply',
+                [
+                    '_token' => 'tok',
+                    'action' => 'move',
+                    'target' => $target,
+                    'tables' => ['bulk_move'],
+                    'confirm' => '1',
+                ],
+            ));
+            self::assertSame(302, $moveApply->status());
+            self::assertSame('0', (string) $this->pdo->query(
+                "SELECT COUNT(*) FROM information_schema.tables
+                 WHERE table_schema = '" . $this->database . "' AND table_name = 'bulk_move'",
+            )->fetchColumn());
+            self::assertSame('1', (string) $this->pdo->query(
+                "SELECT COUNT(*) FROM information_schema.tables
+                 WHERE table_schema = '" . $target . "' AND table_name = 'bulk_move'",
+            )->fetchColumn());
+        } finally {
+            $this->pdo->exec('DROP DATABASE IF EXISTS `' . $target . '`');
+        }
+    }
+
     public function testWelcomeDashboardRendersPersonalOverview(): void
     {
         $response = $this->app()->handle(Request::create('GET', '/'));

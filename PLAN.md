@@ -11,7 +11,7 @@ Last updated: 2026-12-13
 **Now:** complete — M0–M10 implemented and verified, plus post-v1 editor/ERD/query/tree/server work.
 **Remaining backlog (phpMyAdmin parity):**
 - Partition management.
-- Multi-table selection with bulk export/drop.
+- Multi-table bulk export (empty/drop/copy/move are implemented).
 - Process termination in the Server screen.
 **Deferred by decision, not unfinished:**
 - PostgreSQL comparison works on one schema (the selected one) at a time; per-schema pairing across
@@ -390,6 +390,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Bulk table actions. The database table list now has checkboxes, select-all and a
+  bulk bar for Empty, Drop, Copy and Move. Every action goes through a confirmation page listing the
+  tables, target database and a warning; destructive actions require an explicit acknowledgement.
+  Copy/move are MySQL-native (CREATE TABLE LIKE + INSERT SELECT, RENAME TABLE) and disabled on
+  PostgreSQL pending a cross-database implementation; empty/drop work on both. 153 unit + 120
+  integration tests.
 - 2026-12-13 — Welcome dashboard. Replaced the four-block home page with a connection hero,
   quick actions, database/table/size stats, recent/favorite database lists, storage-share bars for
   the largest databases and quick-tool cards. 153 unit + 119 integration tests.

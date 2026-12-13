@@ -1,0 +1,68 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Confirm bulk action') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    {% set action_label = state.action == 'drop' ? t('Drop selected tables') : (state.action == 'empty' ? t('Empty selected tables') : (state.action == 'copy' ? t('Copy selected tables') : t('Move selected tables'))) %}
+    {% set warning = state.action == 'drop'
+        ? t('This permanently deletes the selected tables and all their data.')
+        : (state.action == 'empty'
+            ? t('This removes all rows from the selected tables; their structure remains.')
+            : (state.action == 'copy'
+                ? t('This copies the selected tables and their data to the target database.')
+                : t('This moves the selected tables to the target database.'))) %}
+
+    <div class="crumbs">
+        <a href="{{ back_url }}">{{ t('Back to database') }}</a>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <p class="muted mono">{{ catalog }}</p>
+            <h1>{{ action_label }}</h1>
+            <p class="muted">{{ state.tables|length }} {{ t('tables') }}{% if state.target %} → <span class="mono">{{ state.target }}</span>{% endif %}</p>
+        </div>
+    </div>
+
+    {% if state.error %}
+        <p class="alert alert--error">{{ t(state.error) }}</p>
+    {% endif %}
+
+    <section class="panel bulk-confirm-panel">
+        <div class="bulk-confirm-warning">
+            <span class="bulk-confirm-icon" aria-hidden="true">!</span>
+            <div>
+                <h2>{{ t('Please review this carefully') }}</h2>
+                <p>{{ warning }}</p>
+                {% if state.action == 'copy' %}<p class="muted">{{ t('Tables with the same name in the target database will not be overwritten.') }}</p>{% endif %}
+                {% if state.action == 'move' %}<p class="muted">{{ t('Foreign keys or application queries referencing these tables may need updating.') }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="bulk-table-list">
+            {% for table in state.tables %}
+                <span class="mono">{{ table }}</span>
+            {% endfor %}
+        </div>
+
+        <form method="post" action="{{ apply_url }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="{{ state.action }}">
+            <input type="hidden" name="target" value="{{ state.target }}">
+            <input type="hidden" name="include_data" value="{{ state.include_data ? '1' : '0' }}">
+            {% for table in state.tables %}
+                <input type="hidden" name="tables[]" value="{{ table }}">
+            {% endfor %}
+            <label class="checkline bulk-confirm-check">
+                <input class="checkbox" type="checkbox" name="confirm" value="1" required>
+                {{ t('I understand this action cannot be undone.') }}
+            </label>
+            <div class="form-actions">
+                <button class="btn btn--danger" type="submit">{{ action_label }}</button>
+                <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

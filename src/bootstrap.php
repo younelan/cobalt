@@ -25,6 +25,7 @@ use Cobalt\Http\Controller\ObjectEditorController;
 use Cobalt\Http\Controller\ObjectsController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Http\Controller\TableAdminController;
+use Cobalt\Http\Controller\TableBulkController;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Middleware\AuthMiddleware;
@@ -109,6 +110,7 @@ return static function (Request $request, array $config): App {
     $userController = new UserController($auth, $view);
     $gridController = new GridController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $tableAdminController = new TableAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $tableBulkController = new TableBulkController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $diagramController = new DiagramController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $queryBuilderController = new QueryBuilderController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $serverController = new ServerController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
@@ -127,6 +129,8 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/diagram', [$diagramController, 'index']);
     $router->get('/databases/{catalog}/query', [$queryBuilderController, 'index']);
     $router->get('/databases/{catalog}/objects', [$objectsController, 'index']);
+    $router->post('/databases/{catalog}/tables/bulk', [$tableBulkController, 'confirm']);
+    $router->post('/databases/{catalog}/tables/bulk/apply', [$tableBulkController, 'apply']);
     $router->get('/databases/{catalog}/objects/new/{type}', [$objectEditorController, 'form']);
     $router->get('/databases/{catalog}/objects/{type}/{name}/edit', [$objectEditorController, 'form']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);

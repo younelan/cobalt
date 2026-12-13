@@ -79,6 +79,16 @@ final class BrowseController extends Controller
             $sortUrls[$field] = $request->url('/databases/' . rawurlencode($catalog) . '?' . http_build_query($params));
         }
 
+        $targetDatabases = array_values(array_diff(array_column($server->databases(), 'name'), [$catalog]));
+        sort($targetDatabases);
+        $message = match ((string) ($request->query['msg'] ?? '')) {
+            'bulk_emptied' => 'Selected tables emptied.',
+            'bulk_dropped' => 'Selected tables dropped.',
+            'bulk_copied' => 'Selected tables copied.',
+            'bulk_moved' => 'Selected tables moved.',
+            default => null,
+        };
+
         return Response::html($this->view->render('browse/database.html.twig', [
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
@@ -90,6 +100,10 @@ final class BrowseController extends Controller
             'sort_urls' => $sortUrls,
             'schema_list' => $schemaList,
             'current_schema' => $currentSchema,
+            'bulk_url' => $request->url('/databases/' . rawurlencode($catalog) . '/tables/bulk'),
+            'target_databases' => $targetDatabases,
+            'is_pgsql' => $server->driver()->key() === 'pgsql',
+            'message' => $message,
         ]));
     }
 
