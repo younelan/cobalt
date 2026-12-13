@@ -69,15 +69,15 @@ final class TableDiff
         }
 
         if ($add > 0) {
-            $changes[] = ['label' => $add . ' ' . $noun . ($add === 1 ? '' : 's') . ' to add', 'tone' => 'ok'];
+            $changes[] = ['label' => $add . ' ' . $noun . ($add === 1 ? '' : 's') . ' to add', 'key' => '{count} ' . $noun . '(s) to add', 'count' => $add, 'tone' => 'ok'];
         }
 
         if ($remove > 0) {
-            $changes[] = ['label' => $remove . ' ' . $noun . ($remove === 1 ? '' : 's') . ' to remove', 'tone' => 'danger'];
+            $changes[] = ['label' => $remove . ' ' . $noun . ($remove === 1 ? '' : 's') . ' to remove', 'key' => '{count} ' . $noun . '(s) to remove', 'count' => $remove, 'tone' => 'danger'];
         }
 
         if ($changed > 0) {
-            $changes[] = ['label' => $changed . ' ' . $noun . ($changed === 1 ? '' : 's') . ' changed', 'tone' => 'warn'];
+            $changes[] = ['label' => $changed . ' ' . $noun . ($changed === 1 ? '' : 's') . ' changed', 'key' => '{count} ' . $noun . '(s) changed', 'count' => $changed, 'tone' => 'warn'];
         }
     }
 }

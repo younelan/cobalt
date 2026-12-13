@@ -38,7 +38,7 @@
         {% else %}
             <div class="diff-overview">
                 {% for change in table.changes %}
-                    <span class="badge badge--{{ change.tone }}">{{ change.label }}</span>
+                    <span class="badge badge--{{ change.tone }}">{{ change.key is defined ? t(change.key, {'count': change.count}) : t(change.label) }}</span>
                 {% endfor %}
             </div>
         {% endif %}

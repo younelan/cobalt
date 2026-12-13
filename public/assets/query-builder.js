@@ -68,7 +68,7 @@
             name.textContent = table.name;
             const count = document.createElement('span');
             count.className = 'muted';
-            count.textContent = (table.columns || []).length + ' columns';
+            count.textContent = (table.columns || []).length + ' ' + __c('columns');
             label.append(checkbox, name, count);
             li.append(label);
             list.append(li);
@@ -239,7 +239,7 @@
             const td = document.createElement('td');
             td.colSpan = 6;
             td.className = 'empty';
-            td.textContent = 'Click a column in a table above, or press Add field.';
+            td.textContent = __c('Click a column in a table above, or press Add field.');
             tr.append(td);
             rows.append(tr);
         }
@@ -284,8 +284,8 @@
             const empty = document.createElement('div');
             empty.className = 'empty';
             empty.textContent = selected.size > 1
-                ? 'No foreign key between the selected tables: they will be combined with CROSS JOIN.'
-                : 'Select more than one related table to see joins.';
+                ? __c('No foreign key between the selected tables: they will be combined with CROSS JOIN.')
+                : __c('Select more than one related table to see joins.');
             container.append(empty);
             return;
         }
@@ -361,7 +361,7 @@
         }
 
         if (!payload.ok) {
-            errorBox.textContent = payload.message || 'Query failed.';
+            errorBox.textContent = payload.message || __c('Query failed.');
             errorBox.hidden = false;
             results.innerHTML = '';
             return;
@@ -385,7 +385,7 @@
             const td = document.createElement('td');
             td.colSpan = payload.columns.length;
             td.className = 'empty';
-            td.textContent = 'No rows.';
+            td.textContent = __c('No rows.');
             tr.append(td);
             tbody.append(tr);
         }
@@ -395,7 +395,7 @@
             payload.columns.forEach((column) => {
                 const td = document.createElement('td');
                 const value = row[column];
-                td.textContent = value === null ? 'NULL' : String(value);
+                td.textContent = value === null ? __c('NULL') : String(value);
                 td.className = value === null ? 'cell--null' : '';
                 tr.append(td);
             });
@@ -420,7 +420,7 @@
             return;
         }
         const current = select.value;
-        select.innerHTML = '<option value="">Saved queries</option>';
+        select.innerHTML = '<option value="">' + __c('Saved queries') + '</option>';
         savedQueries().forEach((query) => {
             const option = document.createElement('option');
             option.value = query.name;
@@ -444,7 +444,7 @@
     }
 
     document.getElementById('qb-save')?.addEventListener('click', () => {
-        const name = prompt('Query name');
+        const name = prompt(__c('Query name'));
         if (!name) {
             return;
         }

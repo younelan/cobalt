@@ -80,7 +80,7 @@
             const structure = document.createElement('a');
             structure.href = table.structureUrl;
             structure.className = 'erd-card__link';
-            structure.title = 'Structure';
+            structure.title = __c('Structure');
             structure.textContent = '⋯';
             structure.addEventListener('pointerdown', (event) => event.stopPropagation());
             actions.append(structure);
@@ -89,7 +89,7 @@
                 const addColumn = document.createElement('a');
                 addColumn.href = table.addColumnUrl;
                 addColumn.className = 'erd-card__link';
-                addColumn.title = 'Add column';
+                addColumn.title = __c('Add column');
                 addColumn.textContent = '＋';
                 addColumn.addEventListener('pointerdown', (event) => event.stopPropagation());
                 actions.append(addColumn);

@@ -60,17 +60,17 @@
         try {
             return await response.json();
         } catch (error) {
-            return { ok: false, message: 'Unexpected response from the server.' };
+            return { ok: false, message: __c('Unexpected response from the server.') };
         }
     }
 
     async function payload(keys, url) {
         const result = await post(url, { keys });
         if (!result.ok) {
-            toast(result.message || 'The operation failed.', 'error');
+            toast(result.message || __c('The operation failed.'), 'error');
             return;
         }
-        toast(result.count + ' row(s) updated.');
+        toast(__c('{count} row(s) updated.', {count: result.count}));
         location.reload();
     }
 
@@ -99,7 +99,7 @@
             if (keys.length === 0) {
                 return;
             }
-            if (action === 'delete' && !confirm('Delete ' + keys.length + ' selected row(s)?')) {
+            if (action === 'delete' && !confirm(__c('Delete {count} selected row(s)?', {count: keys.length}))) {
                 return;
             }
             payload(keys, action === 'delete' ? bulkDeleteUrl : bulkDuplicateUrl);
@@ -205,12 +205,12 @@
             if (useDefault) { body.use_default = '1'; }
             const result = await post(cellUrl, body);
             if (!result.ok) {
-                error.textContent = result.message || 'Could not save.';
+                error.textContent = result.message || __c('Could not save.');
                 error.hidden = false;
                 return;
             }
             updateCell(cell, result);
-            toast('Saved.');
+            toast(__c('Saved.'));
         };
 
         const makeButton = (label, title, handler, className) => {
@@ -224,16 +224,16 @@
         };
 
         actions.append(
-            makeButton('✓', 'Save', () => save(false, false), 'mini-btn--primary'),
-            makeButton('✕', 'Cancel', () => { cell.innerHTML = original; cell.classList.remove('is-editing'); }),
+            makeButton('✓', __c('Save'), () => save(false, false), 'mini-btn--primary'),
+            makeButton('✕', __c('Cancel'), () => { cell.innerHTML = original; cell.classList.remove('is-editing'); }),
         );
 
         if (cell.dataset.nullable === '1') {
-            actions.append(makeButton('NULL', 'Set NULL', () => save(true, false)));
+            actions.append(makeButton(__c('NULL'), __c('Set NULL'), () => save(true, false)));
         }
 
         if (cell.dataset.hasDefault === '1') {
-            actions.append(makeButton('DEF', 'Use default', () => save(false, true)));
+            actions.append(makeButton(__c('DEF'), __c('Use default'), () => save(false, true)));
         }
 
         editor.append(field, actions, error);

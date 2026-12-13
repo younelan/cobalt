@@ -383,6 +383,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Complete translation pass. The eight non-English catalogs went from 59–90 stale
+  comparison-tool keys to all 557 current UI keys each, with placeholders preserved. Added missing
+  source strings (sidebar, query builder, schema diagram, user account/table detail labels, row and
+  schema messages), moved JavaScript labels through a shared `cobalt-i18n` map, translated dynamic
+  compare change labels, and set `<html lang>`/`dir` per locale. A catalog parity test now enforces
+  key completeness, no empty values, and placeholder preservation. 147 unit + 110 integration tests.
 - 2026-12-13 — Final UI overhaul. The light theme’s sidebar is now genuinely light (ice gradient,
   blue icon tiles, cobalt active pill) instead of an inverted rail, so the whole chrome switches
   with the theme. Added a split login hero, a dark SQL editor in both themes, Inter/system typography

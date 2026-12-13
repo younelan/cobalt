@@ -1,6 +1,6 @@
 <!doctype html>
 {% set active_theme = theme() %}
-<html lang="en"{% if active_theme %} data-theme="{{ active_theme }}"{% endif %}>
+<html lang="{{ locale() }}" dir="{{ locale() == 'ar' ? 'rtl' : 'ltr' }}"{% if active_theme %} data-theme="{{ active_theme }}"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,34 @@
 </head>
 <body data-base="{{ base_path }}">
     {% block body %}{% endblock %}
+    <script type="application/json" id="cobalt-i18n">{{ {
+        'Unexpected response from the server.': t('Unexpected response from the server.'),
+        'The operation failed.': t('The operation failed.'),
+        '{count} row(s) updated.': t('{count} row(s) updated.'),
+        'Delete {count} selected row(s)?': t('Delete {count} selected row(s)?'),
+        'Could not save.': t('Could not save.'),
+        'Saved.': t('Saved.'),
+        'Save': t('Save'),
+        'Cancel': t('Cancel'),
+        'Delete': t('Delete'),
+        'NULL': t('NULL'),
+        'Set NULL': t('Set NULL'),
+        'DEF': t('DEF'),
+        'Use default': t('Use default'),
+        'Structure': t('Structure'),
+        'Add column': t('Add column'),
+        'columns': t('columns'),
+        'Click a column in a table above, or press Add field.': t('Click a column in a table above, or press Add field.'),
+        'Query failed.': t('Query failed.'),
+        'No rows.': t('No rows.'),
+        'No foreign key between the selected tables: they will be combined with CROSS JOIN.': t('No foreign key between the selected tables: they will be combined with CROSS JOIN.'),
+        'Select more than one related table to see joins.': t('Select more than one related table to see joins.'),
+        'Query name': t('Query name'),
+        'Saved queries': t('Saved queries'),
+        'Could not load the comparison.': t('Could not load the comparison.'),
+        'Loading…': t('Loading…')
+    }|json_encode|raw }}</script>
+    <script src="{{ assets }}/i18n.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

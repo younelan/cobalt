@@ -819,6 +819,31 @@ final class BrowseTest extends TestCase
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
     }
 
+    public function testLocaleSwitchesUiAndJavaScriptStrings(): void
+    {
+        $_COOKIE['cobalt_locale'] = 'fr';
+
+        try {
+            $response = $this->app()->handle(Request::create(
+                'GET',
+                '/databases/' . $this->database . '/orders',
+            ));
+        } finally {
+            unset($_COOKIE['cobalt_locale']);
+        }
+
+        self::assertSame(200, $response->status());
+        $body = $response->body();
+        self::assertStringContainsString('lang="fr"', $body);
+        self::assertStringContainsString('Bases de données', $body);
+        self::assertStringContainsString('Se déconnecter', $body);
+        self::assertStringContainsString('cobalt-i18n', $body);
+        self::assertSame(1, preg_match('/<script type="application\/json" id="cobalt-i18n">(.*?)<\/script>/s', $body, $matches));
+        $strings = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('Enregistrer', $strings['Save']);
+        self::assertSame('Structure', $strings['Structure']);
+    }
+
     public function testUnknownTableIs404(): void
     {
         $response = $this->app()->handle(Request::create(

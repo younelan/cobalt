@@ -27,7 +27,7 @@
             return;
         }
 
-        container.innerHTML = '<div class="empty">' + (container.dataset.loading || 'Loading…') + '</div>';
+        container.innerHTML = '<div class="empty">' + (container.dataset.loading || __c('Loading…')) + '</div>';
 
         try {
             const response = await fetch(resultsUrl(), { headers: { 'X-Requested-With': 'fetch' } });
@@ -38,7 +38,7 @@
                 localStorage.setItem('cobalt_compare_right', right.value);
             } catch (ignored) {}
         } catch (error) {
-            container.innerHTML = '<p class="alert alert--error">' + (container.dataset.error || 'Could not load the comparison.') + '</p>';
+            container.innerHTML = '<p class="alert alert--error">' + (container.dataset.error || __c('Could not load the comparison.')) + '</p>';
         }
     }
 
