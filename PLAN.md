@@ -792,3 +792,7 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — Clicking the Design tab from an edited SQL view now applies the SQL automatically
   (same constrained parser as Apply to design); unsupported SQL stays on the SQL tab with its
   error. This removes the extra Apply click for normal round-tripping.
+- 2026-12-13 — Query builder join line visibility. Applying SQL rendered the join row while the
+  Design pane was still hidden; card/field bounding boxes were zero, so the SVG path was drawn at
+  0,0. The canvas is now redrawn after Design becomes visible, so custom/FK join edges render
+  between the actual fields.

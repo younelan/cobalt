@@ -774,6 +774,10 @@
             tab.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
+        if (view === 'design') {
+            renderCanvas();
+        }
+
         if (view === 'sql' && (!sqlDirty || sqlText.value.trim() === '' || builtRevision !== designRevision)) {
             buildSql();
         }
