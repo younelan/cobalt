@@ -68,6 +68,18 @@ final class CompareController extends Controller
             $server->forCatalog($right)->schema($right),
         );
 
+        $lists = ['missing_in_source' => [], 'missing_in_target' => [], 'mismatched' => []];
+
+        foreach ($diff->tables as $table) {
+            if ($table->status === \Cobalt\Db\Compare\TableDiff::MISSING_LEFT) {
+                $lists['missing_in_source'][] = $table->name;
+            } elseif ($table->status === \Cobalt\Db\Compare\TableDiff::MISSING_RIGHT) {
+                $lists['missing_in_target'][] = $table->name;
+            } elseif ($table->status === \Cobalt\Db\Compare\TableDiff::DIFFERENT) {
+                $lists['mismatched'][] = $table->name;
+            }
+        }
+
         return Response::html($this->view->render('compare/summary.html.twig', [
             'server' => $this->serverInfo($server),
             'catalogs' => $this->catalogs($server),
@@ -76,6 +88,11 @@ final class CompareController extends Controller
             'right' => $right,
             'tables' => $diff->tables,
             'counts' => $diff->counts(),
+            'lists' => $lists,
+            'totals' => [
+                'source' => count($diff->left->tables),
+                'target' => count($diff->right->tables),
+            ],
             'message' => ($request->query['msg'] ?? null) === 'applied' ? 'Migration applied.' : null,
         ]));
     }

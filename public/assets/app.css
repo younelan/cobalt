@@ -610,3 +610,17 @@ pre {
 
 .schema-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .schema-bar label { color: var(--muted); }
+
+.diff-overview { padding: 4px 16px 12px; }
+.diff-overview p { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.diff-overview a { margin-right: 2px; }
+
+.diff-row td { background: rgba(127,127,127,.05); }
+.inline-details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.diff-panel { padding: 10px 4px 4px; display: grid; gap: 8px; }
+.diff-line { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: start; }
+.diff-title { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.diff-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.diff-item { font-family: var(--mono, monospace); font-size: 12px; padding: 2px 6px; border-radius: 6px; background: rgba(127,127,127,.10); }
+.diff-item--danger { color: #d9534f; }
+.diff-item--warn { color: #b8860b; }

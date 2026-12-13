@@ -303,4 +303,10 @@ return array (
   'Host and optional port, e.g. localhost:3306 for MySQL or localhost:5432 for PostgreSQL.' => 'Host and optional port, e.g. localhost:3306 for MySQL or localhost:5432 for PostgreSQL.',
   'Schema' => 'Schema',
   'Switch' => 'Switch',
+  'Summary of differences' => 'Summary of differences',
+  'View details' => 'View details',
+  'No differences.' => 'No differences.',
+  'Structure mismatches' => 'Structure mismatches',
+  'No structural differences.' => 'No structural differences.',
+  'Show differences' => 'Show differences',
 );

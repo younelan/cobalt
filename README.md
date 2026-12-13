@@ -11,8 +11,10 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   widgets, readable duplicate-key / foreign-key / not-null errors.
 - **Schema changes** (create table, columns, indexes, foreign keys) always show the SQL first and
   apply from a single-use token.
-- **Compare** two databases and **apply the migration** to the target, with destructive statements
-  called out.
+- **Compare** two databases: named missing/structure-mismatch lists, per-table change badges and an
+  expandable list of concrete differences (`type: int → bigint`, index/FK changes), plus a detail
+  page and migration preview. **Apply the migration** to the target, destructive statements called
+  out.
 - **SQL console** with timings and session history.
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved

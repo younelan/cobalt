@@ -65,7 +65,11 @@ final class CompareFlowTest extends TestCase
         $response = $this->app()->handle(Request::create('GET', '/compare/mysql/information_schema'));
 
         self::assertSame(200, $response->status());
-        self::assertStringContainsString('columns_priv', $response->body());
+        $body = $response->body();
+        self::assertStringContainsString('columns_priv', $body);
+        self::assertStringContainsString('Summary of differences', $body);
+        self::assertStringContainsString('Missing in target', $body);
+        self::assertStringContainsString('Show differences', $body);
     }
 
     public function testDetailShowsColumnsForATable(): void
@@ -73,6 +77,7 @@ final class CompareFlowTest extends TestCase
         $response = $this->app()->handle(Request::create('GET', '/compare/mysql/mysql/columns_priv'));
 
         self::assertSame(200, $response->status());
+        self::assertStringContainsString('Summary of differences', $response->body());
         self::assertStringContainsString('Columns', $response->body());
         self::assertStringContainsString('Column_name', $response->body());
     }

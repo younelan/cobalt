@@ -31,6 +31,19 @@
         <span class="badge {{ table.status == 'identical' ? 'badge--ok' : 'badge--warn' }}">{{ status_labels[table.status] }}</span>
     </div>
 
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Summary of differences') }}</h2></div>
+        {% if table.changes is empty %}
+            <div class="empty">{{ t('No structural differences.') }}</div>
+        {% else %}
+            <div class="diff-overview">
+                {% for change in table.changes %}
+                    <span class="badge badge--{{ change.tone }}">{{ change.label }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
     <form method="get" action="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ table.name|url_encode) }}" class="compare-bar panel" style="margin-bottom:16px">
         <div class="field">
             <label for="with">{{ t('Compare with table') }}</label>
@@ -58,13 +71,13 @@
                 {% for column in table.columns %}
                     <tr>
                         <td class="mono">{{ column.name }}</td>
-                        <td class="mono">{{ column.left ? column.left.rawType ~ (column.left.nullable ? '' : ' NOT NULL') : '—' }}</td>
-                        <td class="mono">{{ column.right ? column.right.rawType ~ (column.right.nullable ? '' : ' NOT NULL') : '—' }}</td>
+                        <td class="mono">{{ column.left ? column.left.rawType ~ (column.left.nullable ? '' : ' NOT NULL') ~ (column.left.default is not null ? ' DEFAULT ' ~ column.left.default : '') : '—' }}</td>
+                        <td class="mono">{{ column.right ? column.right.rawType ~ (column.right.nullable ? '' : ' NOT NULL') ~ (column.right.default is not null ? ' DEFAULT ' ~ column.right.default : '') : '—' }}</td>
                         <td>
                             <span class="badge {{ status_classes[column.status] }}">{{ status_labels[column.status] }}</span>
-                            {% if column.differences is not empty %}
+                            {% if column.details() is not empty %}
                                 <ul class="diff-list">
-                                    {% for difference in column.differences %}
+                                    {% for difference in column.details() %}
                                         <li>{{ difference }}</li>
                                     {% endfor %}
                                 </ul>
@@ -91,7 +104,10 @@
                             <td class="mono">{{ index.name }}</td>
                             <td class="mono">{{ index.left ? index.left.columnNames|join(', ') : '—' }}</td>
                             <td class="mono">{{ index.right ? index.right.columnNames|join(', ') : '—' }}</td>
-                            <td><span class="badge {{ status_classes[index.status] }}">{{ status_labels[index.status] }}</span></td>
+                            <td>
+                                <span class="badge {{ status_classes[index.status] }}">{{ status_labels[index.status] }}</span>
+                                {% if index.details() is not empty %}<ul class="diff-list">{% for difference in index.details() %}<li>{{ difference }}</li>{% endfor %}</ul>{% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -114,7 +130,10 @@
                             <td class="mono">{{ key.name }}</td>
                             <td class="mono">{{ key.left ? key.left.referencedTable ~ '(' ~ key.left.referencedColumns|join(', ') ~ ')' : '—' }}</td>
                             <td class="mono">{{ key.right ? key.right.referencedTable ~ '(' ~ key.right.referencedColumns|join(', ') ~ ')' : '—' }}</td>
-                            <td><span class="badge {{ status_classes[key.status] }}">{{ status_labels[key.status] }}</span></td>
+                            <td>
+                                <span class="badge {{ status_classes[key.status] }}">{{ status_labels[key.status] }}</span>
+                                {% if key.details() is not empty %}<ul class="diff-list">{% for difference in key.details() %}<li>{{ difference }}</li>{% endfor %}</ul>{% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

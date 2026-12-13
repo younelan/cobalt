@@ -24,4 +24,23 @@ final class IndexDiff
         public readonly array $differences = [],
     ) {
     }
+
+    /**
+     * @return list<string>
+     */
+    public function details(): array
+    {
+        $details = [];
+
+        foreach ($this->differences as $difference) {
+            $details[] = match ($difference) {
+                'unique' => 'unique: ' . ($this->left?->unique ? 'YES' : 'NO') . ' → ' . ($this->right?->unique ? 'YES' : 'NO'),
+                'type' => 'type: ' . ($this->left?->type ?? '?') . ' → ' . ($this->right?->type ?? '?'),
+                'columns' => 'columns: ' . implode(', ', $this->left?->columnNames ?? []) . ' → ' . implode(', ', $this->right?->columnNames ?? []),
+                default => $difference,
+            };
+        }
+
+        return $details;
+    }
 }

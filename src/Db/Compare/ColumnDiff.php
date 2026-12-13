@@ -24,4 +24,37 @@ final class ColumnDiff
         public readonly array $differences = [],
     ) {
     }
+
+    /**
+     * Human-readable difference lines with actual values.
+     *
+     * @return list<string>
+     */
+    public function details(): array
+    {
+        $details = [];
+
+        foreach ($this->differences as $difference) {
+            $details[] = match ($difference) {
+                'type' => 'type: ' . ($this->left?->rawType ?? '?') . ' → ' . ($this->right?->rawType ?? '?'),
+                'nullable' => 'nullable: ' . self::yesNo($this->left?->nullable) . ' → ' . self::yesNo($this->right?->nullable),
+                'default' => 'default: ' . self::value($this->left?->default) . ' → ' . self::value($this->right?->default),
+                'auto_increment' => 'auto increment: ' . self::yesNo($this->left?->autoIncrement) . ' → ' . self::yesNo($this->right?->autoIncrement),
+                'generated' => 'generated: ' . self::yesNo($this->left?->generated) . ' → ' . self::yesNo($this->right?->generated),
+                default => $difference,
+            };
+        }
+
+        return $details;
+    }
+
+    private static function yesNo(?bool $value): string
+    {
+        return $value === true ? 'YES' : 'NO';
+    }
+
+    private static function value(?string $value): string
+    {
+        return $value === null ? 'NULL' : $value;
+    }
 }

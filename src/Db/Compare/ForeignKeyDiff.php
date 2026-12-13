@@ -24,4 +24,29 @@ final class ForeignKeyDiff
         public readonly array $differences = [],
     ) {
     }
+
+    /**
+     * @return list<string>
+     */
+    public function details(): array
+    {
+        $details = [];
+
+        foreach ($this->differences as $difference) {
+            $details[] = match ($difference) {
+                'columns' => 'columns: ' . implode(', ', $this->left?->columns ?? []) . ' → ' . implode(', ', $this->right?->columns ?? []),
+                'reference' => 'references: ' . self::reference($this->left) . ' → ' . self::reference($this->right),
+                'on_delete' => 'on delete: ' . ($this->left?->onDelete ?? '?') . ' → ' . ($this->right?->onDelete ?? '?'),
+                'on_update' => 'on update: ' . ($this->left?->onUpdate ?? '?') . ' → ' . ($this->right?->onUpdate ?? '?'),
+                default => $difference,
+            };
+        }
+
+        return $details;
+    }
+
+    private static function reference(?\Cobalt\Db\Schema\ForeignKey $key): string
+    {
+        return $key === null ? '?' : $key->referencedTable . '(' . implode(', ', $key->referencedColumns) . ')';
+    }
 }

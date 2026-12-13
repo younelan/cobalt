@@ -25,6 +25,7 @@
             <h1>{{ t('Compare databases') }}</h1>
             <p class="muted">
                 {{ t('Make') }} <span class="mono">{{ right }}</span> {{ t('match') }} <span class="mono">{{ left }}</span>
+                · {{ totals.source }} {{ t('tables') }} → {{ totals.target }} {{ t('tables') }}
             </p>
         </div>
     </div>
@@ -53,6 +54,40 @@
         <div class="stat"><span class="stat__value">{{ counts.missing_right }}</span><span class="stat__label">{{ t('Missing in target') }}</span></div>
     </div>
 
+    <section class="panel" style="margin-bottom:16px">
+        <div class="panel__head"><h2>{{ t('Summary of differences') }}</h2></div>
+        {% if lists.missing_in_target is empty and lists.missing_in_source is empty and lists.mismatched is empty %}
+            <div class="empty">{{ t('No differences.') }}</div>
+        {% else %}
+            <div class="diff-overview">
+                {% if lists.missing_in_target is not empty %}
+                    <p>
+                        <span class="badge badge--danger">{{ t('Missing in target') }}</span>
+                        {% for name in lists.missing_in_target %}
+                            <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                {% endif %}
+                {% if lists.missing_in_source is not empty %}
+                    <p>
+                        <span class="badge badge--danger">{{ t('Missing in source') }}</span>
+                        {% for name in lists.missing_in_source %}
+                            <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                {% endif %}
+                {% if lists.mismatched is not empty %}
+                    <p>
+                        <span class="badge badge--warn">{{ t('Structure mismatches') }}</span>
+                        {% for name in lists.mismatched %}
+                            <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+
     <form method="post" action="{{ url('/compare/sql') }}">
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
         <input type="hidden" name="left" value="{{ left }}">
@@ -67,6 +102,7 @@
                     <th class="num">{{ t('Columns') }}</th>
                     <th class="num">{{ t('Indexes') }}</th>
                     <th class="num">{{ t('Foreign keys') }}</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -80,11 +116,29 @@
                         <td class="mono">
                             <a href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ table.name }}</a>
                         </td>
-                        <td><span class="badge {{ status_classes[table.status] }}">{{ status_labels[table.status] }}</span></td>
+                        <td>
+                            <span class="badge {{ status_classes[table.status] }}">{{ status_labels[table.status] }}</span>
+                            {% for change in table.changes %}
+                                <span class="badge badge--{{ change.tone }}">{{ change.label }}</span>
+                            {% endfor %}
+                        </td>
                         <td class="num mono">{{ table.columns|length }}</td>
                         <td class="num mono">{{ table.indexes|length }}</td>
                         <td class="num mono">{{ table.foreignKeys|length }}</td>
+                        <td class="actions-cell">
+                            <a class="btn btn--ghost btn--sm" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('View details') }}</a>
+                        </td>
                     </tr>
+                    {% if table.status != 'identical' %}
+                        <tr class="diff-row">
+                            <td colspan="7">
+                                <details class="inline-details">
+                                    <summary>{{ t('Show differences') }} ({{ table.changes()|length }})</summary>
+                                    {% include 'compare/_table_diff.html.twig' with {table: table} %}
+                                </details>
+                            </td>
+                        </tr>
+                    {% endif %}
                 {% endfor %}
             </tbody>
         </table>

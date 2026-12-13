@@ -355,6 +355,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Compare page brought up to the original's information density. The summary now
+  names missing/mismatched tables, each differing row carries change badges and an inline
+  expandable list of the actual differences, and column/index/FK differences show real old→new
+  values (e.g. `type: int → bigint`, `nullable: YES → NO`, `default: NULL → 'x'`). Verified over
+  Apache with two purpose-built databases; 135 unit + 80 integration tests. No JavaScript was
+  added: expansion uses native `<details>`, consistent with the server-rendered design.
 - 2026-12-13 — PostgreSQL schemas supported. Non-system namespaces are enumerated; the database
   page offers a schema selector; browse, structure, row CRUD, export, import and DDL resolve tables
   in the selected schema, and new tables go there. Verified over Apache with a demo database:
