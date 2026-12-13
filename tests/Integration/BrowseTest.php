@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cobalt\Tests\Integration;
+
+use Cobalt\App;
+use Cobalt\Db\Browse\TableBrowser;
+use Cobalt\Db\ConnectionFailed;
+use Cobalt\Db\Credentials;
+use Cobalt\Db\ServerConnection;
+use Cobalt\Http\Request;
+use PDO;
+use PDOException;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A throwaway database with fixture tables and rows. Tests the browser directly and through
+ * the HTTP routes in one place.
+ */
+final class BrowseTest extends TestCase
+{
+    private ?PDO $pdo = null;
+    private string $database = '';
+
+    protected function setUp(): void
+    {
+        $this->database = 'cobalt_test_' . bin2hex(random_bytes(4));
+
+        try {
+            $this->pdo = new PDO(
+                sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $this->host(), $this->port()),
+                $this->user(),
+                $this->password(),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false],
+            );
+            ServerConnection::open($this->credentials());
+        } catch (PDOException|ConnectionFailed $e) {
+            self::markTestSkipped('No MySQL for integration tests: ' . $e->getMessage());
+        }
+
+        $this->pdo->exec('CREATE DATABASE `' . $this->database . '` CHARACTER SET utf8mb4');
+        $this->pdo->exec('USE `' . $this->database . '`');
+
+        foreach ($this->fixtureStatements() as $statement) {
+            $this->pdo->exec($statement);
+        }
+
+        $this->pdo->exec(<<<'SQL'
+            INSERT INTO customers (email, name, is_active, avatar) VALUES
+                ('a@example.com', 'Alice', 1, X'DEADBEEF'),
+                ('b@example.com', 'Bob', 0, NULL),
+                ('c@example.com', NULL, 1, NULL)
+            SQL);
+        $this->pdo->exec(<<<'SQL'
+            INSERT INTO orders (customer_id, order_no, total, status, note) VALUES
+                (1, 'A-1', 10.50, 'paid', 'hello'),
+                (1, 'A-2', 0.00, 'draft', NULL),
+                (2, 'B-1', 5.00, 'cancelled', '')
+            SQL);
+
+        $_SESSION = [
+            'cobalt_credentials' => $this->credentials()->toSession(),
+            '_csrf' => 'tok',
+        ];
+        $_COOKIE = [];
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->pdo !== null && $this->database !== '') {
+            $this->pdo->exec('DROP DATABASE IF EXISTS `' . $this->database . '`');
+        }
+    }
+
+    public function testCountAndPaging(): void
+    {
+        $browser = $this->browser('customers');
+
+        self::assertSame(3, $browser->count(null, '', false));
+
+        $firstPage = $browser->rows(2, 0, null, 'asc', null, '', false);
+        $secondPage = $browser->rows(2, 2, null, 'asc', null, '', false);
+
+        self::assertCount(2, $firstPage);
+        self::assertCount(1, $secondPage);
+        self::assertSame('a@example.com', $firstPage[0]['raw']['email']);
+        self::assertSame('c@example.com', $secondPage[0]['raw']['email']);
+    }
+
+    public function testContainsAndExactFilters(): void
+    {
+        $browser = $this->browser('customers');
+
+        self::assertSame(1, $browser->count('name', 'lic', false));
+        self::assertSame(1, $browser->count('email', 'b@example.com', true));
+        self::assertSame(0, $browser->count('email', 'b@example', true));
+        self::assertSame(1, $browser->count('email', 'b@example', false));
+        self::assertSame(0, $browser->count('email', '%', false));
+    }
+
+    public function testSortingDescending(): void
+    {
+        $rows = $this->browser('customers')->rows(3, 0, 'email', 'desc', null, '', false);
+
+        self::assertSame('c@example.com', $rows[0]['raw']['email']);
+    }
+
+    public function testCellsAreFormattedPerFamily(): void
+    {
+        $rows = $this->browser('customers')->rows(3, 0, null, 'asc', null, '', false);
+        // Alice: active true, avatar binary
+        self::assertSame('true', $rows[0]['cells'][3]['text']);
+        self::assertSame('[binary 4 B]', $rows[0]['cells'][6]['text']);
+        // Third row: name is NULL
+        self::assertSame('NULL', $rows[2]['cells'][2]['text']);
+        self::assertSame('cell--null', $rows[2]['cells'][2]['class']);
+    }
+
+    public function testEmptyStringIsDistinctFromNullInOrders(): void
+    {
+        $rows = $this->browser('orders')->rows(3, 0, null, 'asc', null, '', false);
+
+        self::assertSame("''", $rows[2]['cells'][4]['text']);
+        self::assertSame('NULL', $rows[1]['cells'][4]['text']);
+    }
+
+    public function testCompositePrimaryKeyTableBrowsesInKeyOrder(): void
+    {
+        $rows = $this->browser('orders')->rows(3, 0, null, 'asc', null, '', false);
+
+        self::assertSame('1', (string) $rows[0]['raw']['customer_id']);
+        self::assertSame('A-1', $rows[0]['raw']['order_no']);
+        self::assertSame('1', (string) $rows[1]['raw']['customer_id']);
+        self::assertSame('A-2', $rows[1]['raw']['order_no']);
+    }
+
+    public function testDatabasePageListsTables(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/databases/' . $this->database));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('customers', $response->body());
+        self::assertStringContainsString('orders', $response->body());
+    }
+
+    public function testGridPageRendersRows(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/databases/' . $this->database . '/customers'));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('a@example.com', $response->body());
+        self::assertStringContainsString('Alice', $response->body());
+        self::assertStringContainsString('cell--null', $response->body());
+    }
+
+    public function testGridFiltersAndSortsThroughTheUrl(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers?col=email&q=b@example.com&exact=1',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('b@example.com', $response->body());
+        self::assertStringNotContainsString('a@example.com', $response->body());
+
+        $sorted = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers?sort=email&dir=desc',
+        ));
+        $body = $sorted->body();
+
+        self::assertLessThan(strpos($body, 'a@example.com'), strpos($body, 'c@example.com'));
+    }
+
+    public function testStructurePageShowsColumnsAndIndexes(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers/structure',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('int unsigned', $response->body());
+        self::assertStringContainsString('uniq_email', $response->body());
+        self::assertStringContainsString('auto_increment', $response->body());
+    }
+
+    public function testUnknownTableIs404(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/no_such_table',
+        ));
+
+        self::assertSame(404, $response->status());
+    }
+
+    private function browser(string $table): TableBrowser
+    {
+        $server = ServerConnection::open($this->credentials());
+        $model = $server->schema($this->database)->table($table);
+        self::assertNotNull($model);
+
+        return new TableBrowser($server->pdo(), $model);
+    }
+
+    private function app(): App
+    {
+        /** @var array<string, mixed> $config */
+        $config = require dirname(__DIR__, 2) . '/config/config.php';
+        $config['debug'] = true;
+
+        /** @var callable(Request, array<string, mixed>): App $factory */
+        $factory = require dirname(__DIR__, 2) . '/src/bootstrap.php';
+
+        return $factory(Request::create('GET', '/'), $config);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function fixtureStatements(): array
+    {
+        $sql = (string) file_get_contents(dirname(__DIR__) . '/fixtures/schema.sql');
+
+        return array_values(array_filter(
+            array_map('trim', explode(';', $sql)),
+            static fn (string $statement): bool => $statement !== '',
+        ));
+    }
+
+    private function credentials(): Credentials
+    {
+        return new Credentials($this->host(), $this->port(), $this->user(), $this->password());
+    }
+
+    private function host(): string
+    {
+        return (string) (getenv('COBALT_TEST_HOST') ?: '127.0.0.1');
+    }
+
+    private function port(): int
+    {
+        return (int) (getenv('COBALT_TEST_PORT') ?: 3306);
+    }
+
+    private function user(): string
+    {
+        return (string) (getenv('COBALT_TEST_USER') ?: 'root');
+    }
+
+    private function password(): string
+    {
+        return (string) (getenv('COBALT_TEST_PASSWORD') ?: '');
+    }
+}

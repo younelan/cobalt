@@ -4,21 +4,12 @@ declare(strict_types=1);
 
 namespace Cobalt\Http\Controller;
 
-use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\ServerConnection;
-use Cobalt\Http\Auth;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
-use Cobalt\View\View;
 
-final class DatabaseController
+final class DatabaseController extends Controller
 {
-    public function __construct(
-        private readonly Auth $auth,
-        private readonly View $view,
-    ) {
-    }
-
     public function index(Request $request): Response
     {
         $server = $this->connect($request);
@@ -57,24 +48,6 @@ final class DatabaseController
         ]));
     }
 
-    private function connect(Request $request): ServerConnection|Response
-    {
-        $credentials = $this->auth->credentials();
-
-        if ($credentials === null) {
-            return Response::redirect($request->url('/login'));
-        }
-
-        try {
-            return ServerConnection::open($credentials);
-        } catch (ConnectionFailed $failed) {
-            // The credentials are no longer usable: drop them and explain on the login page.
-            $this->auth->logout();
-
-            return Response::redirect($request->url('/login') . '?error=' . rawurlencode($failed->reason));
-        }
-    }
-
     /**
      * @return list<array{name: string, tables: int, size: string, bytes: int}>
      */
@@ -92,18 +65,6 @@ final class DatabaseController
         }
 
         return $databases;
-    }
-
-    /**
-     * @return array{label: string, user: string, version: string}
-     */
-    private function serverInfo(ServerConnection $server): array
-    {
-        return [
-            'label' => $server->credentials->serverLabel(),
-            'user' => $server->currentUser(),
-            'version' => $server->version(),
-        ];
     }
 
     private static function bytes(int $bytes): string

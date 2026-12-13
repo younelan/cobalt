@@ -1,0 +1,95 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ table.name }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <span class="mono">{{ table.name }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1 class="mono">{{ table.name }}</h1>
+            <p class="muted">
+                {{ total }} {{ t('rows') }}{% if filtered %} · {{ t('filtered') }}{% endif %}
+            </p>
+        </div>
+        <div class="tabs">
+            <a class="tab is-active" href="{{ base_url }}">{{ t('Browse') }}</a>
+            <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
+        </div>
+    </div>
+
+    <form method="get" action="{{ base_url }}" class="panel filter-bar">
+        <select class="select" name="col">
+            <option value="">{{ t('Any column') }}</option>
+            {% for column in columns %}
+                <option value="{{ column.name }}" {{ col == column.name ? 'selected' : '' }}>{{ column.name }}</option>
+            {% endfor %}
+        </select>
+        <input class="input" name="q" value="{{ q }}" placeholder="{{ t('Filter rows') }}">
+        <label class="check">
+            <input class="checkbox" type="checkbox" name="exact" value="1" {{ exact ? 'checked' : '' }}>
+            {{ t('Exact') }}
+        </label>
+        <input type="hidden" name="size" value="{{ size }}">
+        <button class="btn btn--sm" type="submit">{{ t('Apply') }}</button>
+        {% if filtered or q != '' %}
+            <a class="btn btn--ghost btn--sm" href="{{ base_url }}">{{ t('Clear') }}</a>
+        {% endif %}
+    </form>
+
+    <div class="grid-wrap">
+        <table class="table table--grid">
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                        <th>
+                            <a href="{{ sort_urls[column.name] }}">
+                                {{ column.name }}{% if sort == column.name %} {{ dir == 'asc' ? '↑' : '↓' }}{% endif %}
+                            </a>
+                            <span class="col-type">{{ column.rawType }}</span>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        {% for cell in row.cells %}
+                            <td class="{{ cell.class }}"{% if cell.title != '' %} title="{{ cell.title }}"{% endif %}>{{ cell.text }}</td>
+                        {% endfor %}
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="{{ columns|length }}"><div class="empty">{{ t('No rows.') }}</div></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pager">
+        <span class="muted">{{ first }}–{{ last }} {{ t('of') }} {{ total }}</span>
+        <span class="spacer"></span>
+        <span class="muted">{{ t('Rows per page') }}</span>
+        {% for option, option_url in size_urls %}
+            <a class="page-size {{ option == size ? 'is-active' : '' }}" href="{{ option_url }}">{{ option }}</a>
+        {% endfor %}
+        {% if prev_url %}
+            <a class="btn btn--ghost btn--sm" href="{{ prev_url }}">{{ t('Previous') }}</a>
+        {% endif %}
+        <span class="muted">{{ t('Page') }} {{ page }} / {{ pages }}</span>
+        {% if next_url %}
+            <a class="btn btn--ghost btn--sm" href="{{ next_url }}">{{ t('Next') }}</a>
+        {% endif %}
+    </div>
+{% endblock %}

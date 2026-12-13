@@ -1,0 +1,55 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ catalog }} — {{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <span class="mono">{{ catalog }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1 class="mono">{{ catalog }}</h1>
+            <p class="muted">{{ tables|length }} {{ t('of') }} {{ total }} {{ t('tables') }}</p>
+        </div>
+        <form method="get" action="{{ url('/databases/' ~ catalog|url_encode) }}" class="inline-form">
+            <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
+            <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
+        </form>
+    </div>
+
+    {% if tables is empty %}
+        <div class="empty">{{ t('No tables.') }}</div>
+    {% else %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ t('Table') }}</th>
+                    <th>{{ t('Engine') }}</th>
+                    <th class="num">{{ t('Rows') }}</th>
+                    <th class="num">{{ t('Size') }}</th>
+                    <th>{{ t('Comment') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for table in tables %}
+                    <tr>
+                        <td class="mono">
+                            <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ table.name }}</a>
+                        </td>
+                        <td class="muted">{{ table.engine }}</td>
+                        <td class="num mono">{{ table.rows }}</td>
+                        <td class="num mono">{{ table.size }}</td>
+                        <td class="muted">{{ table.comment }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

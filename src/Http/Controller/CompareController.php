@@ -6,28 +6,14 @@ namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Compare\SchemaComparator;
 use Cobalt\Db\Compare\SchemaDiff;
-use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\Ddl\MigrationPlanner;
-use Cobalt\Db\MetadataCache;
 use Cobalt\Db\ServerConnection;
-use Cobalt\Http\Auth;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
-use Cobalt\View\View;
 
-final class CompareController
+final class CompareController extends Controller
 {
-    /** @var list<string>|null */
-    private ?array $catalogs = null;
-
-    public function __construct(
-        private readonly Auth $auth,
-        private readonly View $view,
-        private readonly MetadataCache $cache,
-    ) {
-    }
-
     public function index(Request $request): Response
     {
         $server = $this->connect($request);
@@ -169,23 +155,6 @@ final class CompareController
         ]));
     }
 
-    private function connect(Request $request): ServerConnection|Response
-    {
-        $credentials = $this->auth->credentials();
-
-        if ($credentials === null) {
-            return Response::redirect($request->url('/login'));
-        }
-
-        try {
-            return ServerConnection::open($credentials, $this->cache);
-        } catch (ConnectionFailed $failed) {
-            $this->auth->logout();
-
-            return Response::redirect($request->url('/login') . '?error=' . rawurlencode($failed->reason));
-        }
-    }
-
     /**
      * @param array<string, string> $params
      * @return array{0: string, 1: string}
@@ -201,26 +170,6 @@ final class CompareController
         }
 
         return [$left, $right];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function catalogs(ServerConnection $server): array
-    {
-        return $this->catalogs ??= $server->introspector()->catalogs();
-    }
-
-    /**
-     * @return array{label: string, user: string, version: string}
-     */
-    private function serverInfo(ServerConnection $server): array
-    {
-        return [
-            'label' => $server->credentials->serverLabel(),
-            'user' => $server->currentUser(),
-            'version' => $server->version(),
-        ];
     }
 
     private function comparePath(string $left, string $right): string

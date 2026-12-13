@@ -28,7 +28,9 @@
             <tbody>
                 {% for database in databases %}
                     <tr>
-                        <td class="mono">{{ database.name }}</td>
+                        <td class="mono">
+                            <a href="{{ url('/databases/' ~ database.name|url_encode) }}">{{ database.name }}</a>
+                        </td>
                         <td class="num mono">{{ database.tables }}</td>
                         <td class="num mono">{{ database.size }}</td>
                     </tr>

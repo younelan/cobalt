@@ -5,6 +5,7 @@ CREATE TABLE customers (
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     profile JSON DEFAULT NULL,
+    avatar BLOB DEFAULT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

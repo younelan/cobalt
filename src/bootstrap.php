@@ -8,6 +8,7 @@ use Cobalt\App;
 use Cobalt\Http\Auth;
 use Cobalt\Http\Controller\AuthController;
 use Cobalt\Http\Controller\CompareController;
+use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Http\HttpException;
@@ -70,6 +71,7 @@ return static function (Request $request, array $config): App {
     $authController = new AuthController($auth, $view);
     $databaseController = new DatabaseController($auth, $view);
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $browseController = new BrowseController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -77,6 +79,9 @@ return static function (Request $request, array $config): App {
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/databases', [$databaseController, 'index']);
+    $router->get('/databases/{catalog}', [$browseController, 'database']);
+    $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
+    $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);

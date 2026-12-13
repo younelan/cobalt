@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M3 — browse (database → tables → rows)
-**Next:** M4 — row CRUD
+**Now:** M4 — row CRUD
+**Next:** M5 — DDL forms
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -49,8 +49,8 @@ phpMyAdmin's cookie auth does.
 | Log in with DB credentials | done | M1 |
 | List databases (name, table count, size) | done | M1 |
 | List tables inside a database | todo | M3 |
-| View table structure (columns, indexes, FKs) | todo | M3 |
-| Browse rows (page, sort, filter) | todo | M3 |
+| View table structure (columns, indexes, FKs) | done | M3 |
+| Browse rows (page, sort, filter) | done | M3 |
 | Insert / edit / delete row | todo | M4 |
 | Create / alter / drop table, column, index | todo | M5 |
 | Run arbitrary SQL | todo | M6 |
@@ -119,13 +119,14 @@ The model every screen is generated from. ~2–3 sessions.
   `mysql` (38 tables) and exits 1 on a bad password
 
 ## M3 — Browse
-- [ ] Database → table list page
-- [ ] Table structure page: columns, indexes, FKs
-- [ ] Grid: quoted identifiers, page by primary key, page size
-- [ ] Sort by column, filter (contains / equals)
-- [ ] Cell rendering per family: NULL vs `''`, blobs truncated, json, dates
-- [ ] Pagination + total count
-- Verify: browse three fixture tables, including one with a composite PK
+- [x] Database → table list page, filterable by name
+- [x] Table structure page: columns, indexes, FKs
+- [x] Grid: identifiers quoted from the model, deterministic order by primary key, page size 25/50/100
+- [x] Sort by column (click header, asc/desc), filter contains or exact on a chosen column
+- [x] Cell rendering per family: NULL vs `''`, binary summarised, booleans, numbers, dates
+- [x] Pagination + total count
+- Verify: browsed a 38-row demo table through the real app — filter, sort, page 2, structure —
+  plus integration tests over the fixture's composite-key `orders` table
 
 ## M4 — Row CRUD
 - [ ] Insert form generated from column metadata
@@ -220,6 +221,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D20** Grid paging uses `LIMIT/OFFSET` with a deterministic primary-key order and the primary key
+  appended as a tiebreaker. Keyset paging is deferred until a real table is slow enough to justify
+  it; correctness (no duplicated rows across pages) comes from the order, not from the cursor.
 - **D19** Diff direction is always source (left) → target (right). Generated statements are shown,
   never executed, and destructive ones (`DROP TABLE`, `DROP COLUMN`, `DROP INDEX`) are flagged so
   M7 can require confirmation.
@@ -260,6 +264,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M3 done. Browse: database → table list (filterable), table grid with sortable headers,
+  contains/exact filter, 25/50/100 page sizes, total counts and structure page (columns, indexes,
+  FKs). Verified against a 38-row demo database (created and dropped): filter, sort, page 2 of 38
+  and structure all correct. 84 unit tests + 29 integration tests. Notes: OFFSET paging with
+  primary-key ordering (D20); binary cells are summarised rather than hex-dumped.
 - 2026-12-13 — navigation fixes after review. Landing page is a Welcome dashboard (server, totals,
   largest databases, actions) instead of a raw database list; the sidebar is a grouped nav
   (Home / Databases / Compare) with icons, an active marker and Disconnect pinned to the bottom;
