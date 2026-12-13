@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Getting started · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html" class="is-active">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#1-sign-in">1. Sign in</a><a href="#2-find-your-way-around">2. Find your way around</a><a href="#3-open-a-database">3. Open a database</a><a href="#4-open-a-table">4. Open a table</a><a href="#5-your-first-safe-look">5. Your first safe look</a><a href="#6-when-you-are-ready-to-change-something">6. When you are ready to change something</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Getting started</div>
+      
+      <article>
+        <h1 id="getting-started">Getting started</h1>
+<p>This page takes you from the login screen to your first table.</p>
+<h2 id="1-sign-in">1. Sign in</h2>
+<p>Your administrator chooses one of two sign-in modes:</p>
+<ul><li><strong>Direct mode</strong> — you enter the database host, port, username and password. Cobalt keeps those credentials only for the current browser session.</li><li><strong>Account mode</strong> — you sign in with a Cobalt username and password, then choose a saved connection. An administrator creates the account for you.</li></ul>
+<p>If the connection form is shown, fill in:</p>
+<ul><li><strong>Host</strong> — usually <code>localhost</code>, <code>127.0.0.1</code>, or a server name.</li><li><strong>Port</strong> — <code>3306</code> for MySQL/MariaDB, <code>5432</code> for PostgreSQL.</li><li><strong>Database</strong> — optional on some servers; you can choose it after connecting.</li><li><strong>Username</strong> and <strong>Password</strong> — the database account, not your computer login.</li></ul>
+<p>Then choose <strong>Connect</strong>.</p>
+<blockquote><p>If the connection fails, check the host, port and password first. The <a href="troubleshooting.html">troubleshooting guide</a> lists the usual causes.</p></blockquote>
+<h2 id="2-find-your-way-around">2. Find your way around</h2>
+<p>After connecting, the left sidebar is your main map:</p>
+<ul><li><strong>Home</strong> — a short overview of the server.</li><li><strong>Databases</strong> — the list of databases you can open.</li><li><strong>Compare</strong> — compare two databases.</li><li><strong>Users</strong> — database accounts and permissions.</li><li><strong>Server</strong> — status and server-level information.</li><li><strong>SQL</strong> — run SQL directly.</li></ul>
+<p>The top bar shows the Cobalt version and the interface language. The <strong>EN</strong> button switches language; your choice is remembered.</p>
+<figure><img src="images/home.jpg" alt="Cobalt home screen" loading="lazy"><figcaption>Cobalt home screen</figcaption></figure>
+<h2 id="3-open-a-database">3. Open a database</h2>
+<ol><li>Click <strong>Databases</strong> in the sidebar.</li><li>Click a database name.</li><li>You will see its tables.</li><li>Click a table name to browse its rows.</li></ol>
+<p>The database page can show more than tables on PostgreSQL: use the <strong>schema</strong> selector when your database has more than one schema. On MySQL, the database is also the schema.</p>
+<h2 id="4-open-a-table">4. Open a table</h2>
+<p>On the table page you will usually see:</p>
+<ul><li><strong>Browse</strong> — the rows in a grid.</li><li><strong>Structure</strong> — columns, indexes and foreign keys.</li><li><strong>Export</strong> — save the data in a file.</li><li>Other actions, depending on your permissions.</li></ul>
+<p>Start with <strong>Structure</strong> if you want to understand the table without changing any data. Start with <strong>Browse</strong> if you want to look at the records.</p>
+<h2 id="5-your-first-safe-look">5. Your first safe look</h2>
+<p>Try this:</p>
+<ol><li>Open a small table.</li><li>Click <strong>Structure</strong>.</li><li>Read the column names and types.</li><li>Look at the <strong>Indexes</strong> and <strong>Foreign keys</strong> sections.</li><li>Go back to <strong>Browse</strong> and change the page size or sort a column.</li></ol>
+<p>None of those steps changes the database.</p>
+<h2 id="6-when-you-are-ready-to-change-something">6. When you are ready to change something</h2>
+<p>Cobalt asks for confirmation before destructive changes. Schema changes show the exact SQL first and use a one-time confirmation. Read the preview, then confirm only if it matches what you expect.</p>
+<blockquote><p>Looking is safe. Applying a change is not always reversible. Export important data before a large change.</p></blockquote>
+<p>Next: <a href="browsing-and-editing.html">Browsing and editing</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="index.html">← Home</a><a href="browsing-and-editing.html">Browsing and editing →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

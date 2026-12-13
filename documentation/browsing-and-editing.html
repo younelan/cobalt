@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Browsing and editing · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html" class="is-active">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#browse-rows">Browse rows</a><a href="#edit-one-cell">Edit one cell</a><a href="#select-rows-for-bulk-work">Select rows for bulk work</a><a href="#duplicate-a-row">Duplicate a row</a><a href="#understand-the-structure">Understand the structure</a><a href="#change-a-table">Change a table</a><a href="#add-several-columns-at-once">Add several columns at once</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Browsing and editing</div>
+      
+      <article>
+        <h1 id="browsing-and-editing">Browsing and editing</h1>
+<p>This guide covers everyday table work: reading rows, editing a cell, filtering, and understanding a table's structure.</p>
+<figure><img src="images/browse.jpg" alt="Browsing a table" loading="lazy"><figcaption>Browsing a table</figcaption></figure>
+<h2 id="browse-rows">Browse rows</h2>
+<ol><li>Open a database.</li><li>Click a table.</li><li>The <strong>Browse</strong> tab shows one page of rows.</li></ol>
+<p>You can:</p>
+<ul><li>Change the page size.</li><li>Sort by clicking a column heading.</li><li>Move between pages.</li><li>Filter or search the table, depending on the table page controls.</li></ul>
+<p>The grid shows the real stored values. <code>NULL</code> means "no value"; it is different from an empty string.</p>
+<h2 id="edit-one-cell">Edit one cell</h2>
+<ol><li>Click the cell you want to change.</li><li>Cobalt opens an editor suited to the column type.</li><li>For nullable columns, use the <strong>NULL</strong> control when you mean "no value".</li><li>For columns with a default, use the <strong>default</strong> control to let the database choose.</li><li>Save the edit.</li></ol>
+<p>Cobalt reports readable errors for common problems, such as:</p>
+<ul><li>duplicate primary keys,</li><li>a value that breaks a foreign-key link,</li><li>a required column left empty,</li><li>a value that is too long or has the wrong type.</li></ul>
+<p>If an edit fails, the database was not changed. Correct the value and try again.</p>
+<h2 id="select-rows-for-bulk-work">Select rows for bulk work</h2>
+<p>Use the row checkboxes to select several rows, then choose a bulk action such as duplicate or delete. The action applies to the selected rows only.</p>
+<blockquote><p>Deleting rows cannot be undone unless you have a backup. Check the selection count before you confirm.</p></blockquote>
+<h2 id="duplicate-a-row">Duplicate a row</h2>
+<p>Use the row's duplicate action. Cobalt copies the values into a new row. You usually need to change the primary key or another unique value before saving.</p>
+<h2 id="understand-the-structure">Understand the structure</h2>
+<p>Open the <strong>Structure</strong> tab to see:</p>
+<ul><li><strong>Columns</strong> — name, type, nullability, default, comments and key badges.</li><li><strong>Indexes</strong> — which columns are indexed and whether the index is unique.</li><li><strong>Foreign keys</strong> — which table and columns a relationship points to.</li></ul>
+<figure><img src="images/structure.jpg" alt="Table structure" loading="lazy"><figcaption>Table structure</figcaption></figure>
+<p>The structure view is the safest place to check what a column really stores before you edit data.</p>
+<h2 id="change-a-table">Change a table</h2>
+<p>From the structure workspace you can, when your account has permission:</p>
+<ul><li>add one or several columns;</li><li>rename or change a table;</li><li>add or drop indexes;</li><li>add or drop foreign keys;</li><li>empty, truncate, optimize, analyze, vacuum or drop a table.</li></ul>
+<p>Every schema change shows a SQL preview. Read it before confirming.</p>
+<blockquote><p><strong>Drop</strong>, <strong>truncate</strong> and <strong>empty</strong> are destructive. They can remove data or the whole table. Export first if the data matters.</p></blockquote>
+<h2 id="add-several-columns-at-once">Add several columns at once</h2>
+<p>The add-column editor lets you add multiple rows before applying. Each row has a name, type, nullable/default settings and optional comment. Custom types such as <code>varchar(20)</code> or <code>decimal(10,2)</code> are accepted. On MySQL you can also choose where the new columns go: first, or after a named column.</p>
+<p>Next: <a href="compare-and-harmonize.html">Compare and harmonize</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="getting-started.html">← Getting started</a><a href="compare-and-harmonize.html">Compare and harmonize →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Troubleshooting · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html" class="is-active">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#i-cannot-connect">I cannot connect</a><a href="#postgresql-i-do-not-see-my-tables">PostgreSQL: I do not see my tables</a><a href="#i-was-disconnected">I was disconnected</a><a href="#a-table-or-database-is-missing">A table or database is missing</a><a href="#my-change-failed">My change failed</a><a href="#a-destructive-action-asks-for-confirmation">A destructive action asks for confirmation</a><a href="#i-lost-a-query-draft">I lost a query draft</a><a href="#the-interface-is-in-the-wrong-language">The interface is in the wrong language</a><a href="#everything-looks-slow">Everything looks slow</a><a href="#still-stuck">Still stuck?</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Troubleshooting</div>
+      
+      <article>
+        <h1 id="troubleshooting">Troubleshooting</h1>
+<h2 id="i-cannot-connect">I cannot connect</h2>
+<p>Check these in order:</p>
+<ol><li><strong>Host and port</strong> — <code>127.0.0.1:3306</code> for MySQL/MariaDB, <code>127.0.0.1:5432</code> for PostgreSQL.</li><li><strong>Username and password</strong> — a database account, not your computer login.</li><li><strong>Server is running</strong> — ask the person who runs the database.</li><li><strong>Network access</strong> — a firewall or VPN may block the port.</li><li><strong>PHP extensions</strong> — <code>pdo_mysql</code> and/or <code>pdo_pgsql</code> must be installed.</li></ol>
+<p>If you use account mode, check that the saved connection still has the right host and password.</p>
+<h2 id="postgresql-i-do-not-see-my-tables">PostgreSQL: I do not see my tables</h2>
+<p>PostgreSQL databases contain schemas. Use the <strong>schema</strong> selector on the database page. Cobalt remembers the schema per database. A link can also include <code>?schema=name</code>.</p>
+<p>The compare page compares one schema on each side; the selected schema is shown in the header.</p>
+<h2 id="i-was-disconnected">I was disconnected</h2>
+<p>In direct mode, Cobalt keeps database credentials only for the browser session. If the session expires or the server restarts, sign in again. In account mode, your Cobalt session may have expired; sign in again and choose the saved connection.</p>
+<h2 id="a-table-or-database-is-missing">A table or database is missing</h2>
+<ul><li>Check that you are connected to the right server and database.</li><li>On PostgreSQL, check the selected schema.</li><li>Your database account may not have permission to see the object.</li><li>Use the filter on the database page to clear a search.</li></ul>
+<h2 id="my-change-failed">My change failed</h2>
+<p>Cobalt shows the database's error message. Common causes:</p>
+<ul><li>a duplicate primary key or unique value;</li><li>a foreign key pointing to a row that does not exist;</li><li>a required column left empty;</li><li>a value of the wrong type or too long;</li><li>the database account lacks permission.</li></ul>
+<p>The failed change was not applied. Correct the value and try again.</p>
+<h2 id="a-destructive-action-asks-for-confirmation">A destructive action asks for confirmation</h2>
+<p>This is intentional. Read the SQL or the object list before confirming. If you are not sure, cancel, export the data, and ask someone to review the change.</p>
+<h2 id="i-lost-a-query-draft">I lost a query draft</h2>
+<p>Drafts are saved per database in the browser. They can be lost if you clear browser storage, use another browser, or work in a private window. Copy important SQL into a file as well.</p>
+<h2 id="the-interface-is-in-the-wrong-language">The interface is in the wrong language</h2>
+<p>Use the language button in the top bar. Cobalt remembers the choice in a cookie. Missing translations fall back to English.</p>
+<h2 id="everything-looks-slow">Everything looks slow</h2>
+<ul><li>Add a <code>LIMIT</code> to exploratory queries.</li><li>Use <strong>Check query</strong> in the query builder to inspect the plan.</li><li>Compare large schemas one selected group of tables at a time.</li><li>Export and import large data sets instead of copying many rows through the compare wizard.</li></ul>
+<h2 id="still-stuck">Still stuck?</h2>
+<p>Write down:</p>
+<ol><li>what you clicked,</li><li>the exact error message,</li><li>the database type and version,</li><li>whether you were comparing, editing, importing or running SQL.</li></ol>
+<p>That information makes it much easier for someone to help.</p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="users-and-permissions.html">← Users and permissions</a><span></span></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

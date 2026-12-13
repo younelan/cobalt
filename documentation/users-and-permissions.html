@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Users and permissions · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html" class="is-active">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#what-you-can-see">What you can see</a><a href="#create-an-account">Create an account</a><a href="#edit-privileges">Edit privileges</a><a href="#account-settings">Account settings</a><a href="#cobalt-accounts-vs-database-accounts">Cobalt accounts vs database accounts</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Users and permissions</div>
+      
+      <article>
+        <h1 id="users-and-permissions">Users and permissions</h1>
+<p>The <strong>Users</strong> page lists database accounts and roles. What you can change depends on the database account Cobalt is connected with.</p>
+<figure><img src="images/users.jpg" alt="Users and privileges" loading="lazy"><figcaption>Users and privileges</figcaption></figure>
+<h2 id="what-you-can-see">What you can see</h2>
+<p>For each account you can inspect:</p>
+<ul><li>its name and host (MySQL),</li><li>whether it is locked,</li><li>password expiry and connection limits,</li><li>role membership,</li><li>privileges at the server, database, schema, table and column level.</li></ul>
+<p>Cobalt reads privileges from the database's grant tables or access control list. It does not merely show the text of <code>SHOW GRANTS</code>.</p>
+<h2 id="create-an-account">Create an account</h2>
+<ol><li>Click <strong>Users</strong>.</li><li>Choose <strong>Create user</strong>.</li><li>Enter the account name and password.</li><li>Choose the initial privileges.</li><li>On MySQL you can optionally create and grant a database at the same time.</li><li>Confirm.</li></ol>
+<p>The password is sent to the database server. Cobalt does not store it.</p>
+<blockquote><p>Use a strong, unique password. A database account with broad privileges can read or destroy every database it can reach.</p></blockquote>
+<h2 id="edit-privileges">Edit privileges</h2>
+<p>Privileges are checkboxes grouped by level:</p>
+<ul><li><strong>Global/server</strong></li><li><strong>Database</strong></li><li><strong>Schema</strong> (PostgreSQL)</li><li><strong>Table</strong></li><li><strong>Column</strong></li></ul>
+<p>Changing a checkbox updates the account's privileges. Use <strong>Grant all</strong> or <strong>Revoke all</strong> with care; both affect a whole level.</p>
+<h2 id="account-settings">Account settings</h2>
+<p>Use the account menu to:</p>
+<ul><li>change the password,</li><li>lock or unlock the account,</li><li>set password expiry,</li><li>set connection or resource limits,</li><li>manage role membership,</li><li>on PostgreSQL, review objects the role owns.</li></ul>
+<h2 id="cobalt-accounts-vs-database-accounts">Cobalt accounts vs database accounts</h2>
+<p>These are different:</p>
+<ul><li>A <strong>Cobalt account</strong> signs you in to Cobalt in account mode.</li><li>A <strong>database account</strong> is what Cobalt uses to talk to MySQL or PostgreSQL.</li></ul>
+<p>The <strong>Users</strong> page manages database accounts. Cobalt accounts are created from the command line by an administrator.</p>
+<p>Next: <a href="troubleshooting.html">Troubleshooting</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="import-and-export.html">← Import and export</a><a href="troubleshooting.html">Troubleshooting →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

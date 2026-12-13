@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Query builder · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html" class="is-active">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#the-four-steps">The four steps</a><a href="#choose-a-query-type">Choose a query type</a><a href="#add-tables">Add tables</a><a href="#add-fields">Add fields</a><a href="#joins">Joins</a><a href="#filter-rows">Filter rows</a><a href="#summarize">Summarize</a><a href="#calculated-fields">Calculated fields</a><a href="#design-sql-and-datasheet">Design, SQL and Datasheet</a><a href="#run-the-query">Run the query</a><a href="#undo-redo-and-drafts">Undo, redo and drafts</a><a href="#change-queries-are-different">Change queries are different</a><a href="#beginner-recipes">Beginner recipes</a><a href="#if-something-goes-wrong">If something goes wrong</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Query builder</div>
+      
+      <article>
+        <h1 id="query-builder">Query builder</h1>
+<p>The query builder lets you create a query by choosing tables and fields instead of writing SQL. You can open the generated SQL at any time, and simple Select queries can be brought back from SQL into the designer.</p>
+<p>Use it when you want to look at data, filter it, group it, or prepare a safe change without remembering SQL syntax.</p>
+<figure><img src="images/query-types.jpg" alt="Query types in the Query workspace" loading="lazy"><figcaption>Query types in the Query workspace</figcaption></figure>
+<h2 id="the-four-steps">The four steps</h2>
+<p>Cobalt asks for the same four things every time:</p>
+<ol><li><strong>Type</strong> — what kind of query do you want?</li><li><strong>Database</strong> — which database should it run against?</li><li><strong>Query</strong> — which tables, fields and conditions?</li><li><strong>Result</strong> — run it and read the answer.</li></ol>
+<p>Start with <strong>Select</strong>. It only reads data.</p>
+<h2 id="choose-a-query-type">Choose a query type</h2>
+<p>The types are grouped by what they do:</p>
+<div class="table-wrap"><table><thead><tr><th>Group</th><th>Types</th><th>Use it for</th></tr></thead><tbody><tr><td><strong>Read &amp; analyse</strong></td><td>Select, Crosstab, Find Duplicates, Find Unmatched, Union</td><td>Answers without changing data</td></tr><tr><td><strong>Change data</strong></td><td>Insert, Append, Update, Delete, Make Table</td><td>Adding, changing or removing rows</td></tr><tr><td><strong>Advanced</strong></td><td>Pass-Through, SQL/Console</td><td>Writing SQL directly</td></tr></tbody></table></div>
+<p>Quick descriptions:</p>
+<ul><li><strong>Select</strong> — choose tables and fields, filter and sort, then view the rows.</li><li><strong>Crosstab</strong> — summarise rows against columns, with totals.</li><li><strong>Find Duplicates</strong> — find rows that share the same values in chosen fields.</li><li><strong>Find Unmatched</strong> — find rows with no match in another table.</li><li><strong>Union</strong> — combine two or more Select results.</li><li><strong>Insert</strong> — add a row by filling in values.</li><li><strong>Append</strong> — copy rows from one table into another.</li><li><strong>Update</strong> — change values in existing rows.</li><li><strong>Delete</strong> — remove rows from one table.</li><li><strong>Make Table</strong> — create a new table from a query result.</li><li><strong>Pass-Through</strong> — send database-specific SQL directly.</li><li><strong>SQL/Console</strong> — paste SELECT, INSERT, UPDATE, DELETE or DDL.</li></ul>
+<p>The type cards show a <strong>Guided</strong>, <strong>SQL</strong> or <strong>Console</strong> badge. Guided types build the query visually. SQL and Console types start from the SQL editor.</p>
+<h2 id="add-tables">Add tables</h2>
+<p>In the Design view:</p>
+<ol><li>Open <strong>Add a table</strong> in the Tables panel.</li><li>Choose a table.</li><li>Choose another table if you need data from both.</li></ol>
+<p>The table cards show their columns and types. You can:</p>
+<ul><li>move a table left or right;</li><li>duplicate it for a self-join;</li><li>remove it with <strong>×</strong>;</li><li>add a field by clicking the column (or its <strong>+</strong> control).</li></ul>
+<p>If you choose the same table twice, Cobalt gives the copy an alias such as <code>citations_2</code>.</p>
+<h2 id="add-fields">Add fields</h2>
+<p>Each field you add appears in the field grid below the designer. In the grid you can:</p>
+<ul><li>choose the field;</li><li>set an aggregate;</li><li>choose ascending or descending sort;</li><li>choose whether the field is shown;</li><li>remove the field.</li></ul>
+<p>Use <strong>Add field</strong> if you prefer choosing from a list instead of clicking the table card.</p>
+<figure><img src="images/query-builder.jpg" alt="Query builder with a table selected" loading="lazy"><figcaption>Query builder with a table selected</figcaption></figure>
+<h2 id="joins">Joins</h2>
+<p>If two tables are connected by a foreign key, Cobalt can create the join for you.</p>
+<p>Choose the join type:</p>
+<ul><li><strong>INNER</strong> — only rows that match on both sides.</li><li><strong>LEFT</strong> — keep all rows from the left table, even when there is no match.</li><li><strong>RIGHT</strong> — keep all rows from the right table.</li></ul>
+<p>For a relationship the database does not know about, use the join dialog or edit the SQL directly. A custom join stays represented in the designer where possible.</p>
+<p>If the selected tables have no foreign-key relationship, Cobalt warns you that they will be combined with a <strong>CROSS JOIN</strong>. That can produce a very large result; check the row count before running it.</p>
+<h2 id="filter-rows">Filter rows</h2>
+<p>Use filters to answer a specific question instead of loading a whole table.</p>
+<ol><li>Open <strong>Filters</strong>.</li><li>Choose <strong>Add filter</strong>.</li><li>Pick a field, an operator and a value.</li><li>Choose whether <strong>all</strong> conditions must be true or <strong>any</strong> one can be true.</li><li>Add a group when you need parentheses-like logic.</li></ol>
+<p>The <strong>Advanced criteria</strong> option is there for a raw condition when the controls cannot express what you need.</p>
+<p>Examples:</p>
+<ul><li><code>created_at</code> is after <code>2025-01-01</code></li><li><code>email</code> contains <code>@example.com</code></li><li><code>status</code> is not <code>archived</code></li><li><code>name</code> is empty (NULL)</li></ul>
+<h2 id="summarize">Summarize</h2>
+<p>Open <strong>Summarize</strong> to turn rows into totals:</p>
+<ul><li>group by one or more fields;</li><li>count rows;</li><li>count non-empty values;</li><li>sum, average, minimum or maximum a numeric field.</li></ul>
+<p>For example, group by <code>owner_id</code> and count rows to get "how many records each owner has".</p>
+<h2 id="calculated-fields">Calculated fields</h2>
+<p>Calculated fields create a new column in the result. The guided options are:</p>
+<ul><li><strong>Join text together</strong> — combine two fields or add a prefix.</li><li><strong>Round a number</strong> — round to a chosen number of decimal places.</li><li><strong>Show a label based on a condition</strong> — for example, "Active" or "Inactive".</li></ul>
+<p>Use the SQL view for anything more advanced.</p>
+<h2 id="design-sql-and-datasheet">Design, SQL and Datasheet</h2>
+<ul><li><strong>Design</strong> — the visual editor.</li><li><strong>SQL</strong> — the generated statement. You can edit it and run it from here.</li><li><strong>Datasheet</strong> — the rows returned by the query.</li></ul>
+<p>Design changes refresh the SQL. To go the other way, paste a supported Select into the SQL view and choose <strong>Open in designer</strong>. If Cobalt cannot parse it, the SQL remains usable in the SQL view.</p>
+<p>The SQL view detects the statement type and asks before running a write. A parse failure never silently changes your query; Cobalt offers to stay in SQL.</p>
+<h2 id="run-the-query">Run the query</h2>
+<p>Click <strong>Run query</strong>. The result count and rows appear in the Datasheet.</p>
+<p>For a simple single-table Select, result cells can be edited in place when the query supports it. This is a convenience for small corrections; a multi-table query may be read-only.</p>
+<p>Use <strong>Check query</strong> to run an EXPLAIN and see the database plan before running something heavy.</p>
+<h2 id="undo-redo-and-drafts">Undo, redo and drafts</h2>
+<ul><li>Use <strong>Undo</strong> and <strong>Redo</strong> for designer changes.</li><li>Keyboard shortcuts are available for common actions.</li><li>Drafts save automatically per database.</li><li>Leaving with unsaved work warns you.</li><li>On return, Cobalt offers to restore or discard the saved draft.</li></ul>
+<p>Drafts live in the browser. Copy important SQL into a file if you need a permanent record.</p>
+<h2 id="change-queries-are-different">Change queries are different</h2>
+<p>Insert, Update, Delete and Append can change real data. Cobalt shows a preview or generated statement first. Read it, then confirm.</p>
+<p>Before running an Update or Delete:</p>
+<ol><li>Add a filter so only the intended rows match.</li><li>Run the same conditions as a Select first.</li><li>Check the preview and the affected row count.</li><li>Take a backup if the data matters.</li></ol>
+<p><strong>Make Table</strong> creates a new table. <strong>Append</strong> writes into an existing table. Both are harder to undo than a Select.</p>
+<h2 id="beginner-recipes">Beginner recipes</h2>
+<p>Try these in a test database:</p>
+<p><strong>Show the newest records</strong></p>
+<ol><li>Choose <strong>Select</strong>.</li><li>Add the table and the fields you want.</li><li>Add a sort on <code>created_at</code>, descending.</li><li>Run the query.</li></ol>
+<p><strong>Count records per group</strong></p>
+<ol><li>Choose <strong>Select</strong>.</li><li>Add the grouping field.</li><li>Open <strong>Summarize</strong> and group by that field.</li><li>Choose <strong>Count rows</strong>.</li><li>Run the query.</li></ol>
+<p><strong>Find duplicate emails</strong></p>
+<ol><li>Choose <strong>Find Duplicates</strong>.</li><li>Pick the table and the email field.</li><li>Run the query and review the duplicate groups.</li></ol>
+<p><strong>Update one row safely</strong></p>
+<ol><li>Choose <strong>Update</strong>.</li><li>Pick the table.</li><li>Set the new value.</li><li>Add a filter that identifies exactly one row.</li><li>Preview the action and confirm it.</li></ol>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>A table is missing</strong> — check the selected database and PostgreSQL schema.</li><li><strong>No rows</strong> — remove filters, check NULL values, or try a simpler Select.</li><li><strong>SQL cannot be parsed</strong> — keep working in SQL; the designer only supports a subset.</li><li><strong>The result is huge</strong> — add filters or choose fewer fields.</li><li><strong>A write is blocked</strong> — read the confirmation; the statement may be classified as destructive.</li></ul>
+<p>Next: <a href="sql-console.html">SQL console</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="compare-and-harmonize.html">← Compare and harmonize</a><a href="sql-console.html">SQL console →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

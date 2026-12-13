@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Compare and harmonize · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html" class="is-active">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#compare-two-databases">Compare two databases</a><a href="#read-the-differences">Read the differences</a><a href="#fix-selected-tables">Fix selected tables</a><a href="#tables-that-exist-on-only-one-side">Tables that exist on only one side</a><a href="#review-before-applying">Review before applying</a><a href="#if-something-looks-wrong">If something looks wrong</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Compare and harmonize</div>
+      
+      <article>
+        <h1 id="compare-and-harmonize">Compare and harmonize</h1>
+<p>Compare helps you answer two questions:</p>
+<ol><li>How are these two databases different?</li><li>Which differences do I want to fix?</li></ol>
+<p>Cobalt calls the database on the left the <strong>source</strong> and the one on the right the <strong>target</strong>. The usual goal is "make the target match the source", but you can choose the opposite direction for individual changes.</p>
+<figure><img src="images/compare.jpg" alt="Compare results" loading="lazy"><figcaption>Compare results</figcaption></figure>
+<h2 id="compare-two-databases">Compare two databases</h2>
+<ol><li>Click <strong>Compare</strong> in the sidebar.</li><li>Choose a <strong>Source</strong> database.</li><li>Choose a <strong>Target</strong> database.</li><li>Click <strong>Compare</strong>.</li></ol>
+<p>The results update without reloading the page. The source and target names stay visible at the top and on every result row.</p>
+<p>The summary shows:</p>
+<ul><li>how many tables each database has,</li><li>how many are identical,</li><li>how many are missing from the source,</li><li>how many are missing from the target.</li></ul>
+<h2 id="read-the-differences">Read the differences</h2>
+<p>Each table row has a status:</p>
+<ul><li><strong>Identical</strong> — no differences found.</li><li><strong>Missing in source</strong> — the table exists only in the target.</li><li><strong>Missing in target</strong> — the table exists only in the source.</li><li><strong>Structure mismatch</strong> — both sides have the table, but something differs.</li></ul>
+<p>The comparison uses the original color coding:</p>
+<ul><li><strong>Red</strong> pills — missing columns or foreign keys.</li><li><strong>Amber</strong> pills — changed columns.</li><li><strong>Blue</strong> pills — indexes.</li></ul>
+<p>Icons and labels distinguish a <strong>column</strong>, an <strong>index</strong> and a <strong>foreign key</strong>. A key icon marks a foreign key. The pills also show which database an item belongs to.</p>
+<p>Use <strong>Summary</strong> for the short list and <strong>Detailed</strong> for complete column, index and foreign-key tables.</p>
+<h2 id="fix-selected-tables">Fix selected tables</h2>
+<ol><li>Tick the tables you want to work on.</li><li>Click <strong>Fix selected</strong>.</li><li>The wizard opens on <strong>What to fix</strong>.</li></ol>
+<h3 id="what-to-fix">What to fix</h3>
+<p>Only categories that apply to the selected tables are shown:</p>
+<ul><li>Missing tables</li><li>Missing columns</li><li>Column differences</li><li>Missing indexes</li><li>Index differences</li><li>Missing foreign keys</li><li>Foreign key differences</li></ul>
+<p>Each category shows how many items it contains. Uncheck a category you do not want to touch. For example, unchecking the index categories hides index-only work and skips tables that only have index differences.</p>
+<h3 id="one-table-at-a-time">One table at a time</h3>
+<p>Click <strong>Next</strong> after choosing the categories. The wizard shows one table per screen. Every item of the chosen kinds is listed with:</p>
+<ul><li>its type icon and name,</li><li>the source and target values,</li><li>a status such as <strong>Changed</strong>, <strong>Only in source</strong> or <strong>Only in target</strong>,</li><li>a direction choice.</li></ul>
+<p>The choices mean:</p>
+<ul><li><strong>Add to target</strong> — the source version wins and is created on the target.</li><li><strong>Remove from source</strong> — the target version wins and the source copy is removed.</li><li><strong>Use source version</strong> — change the target to match the source.</li><li><strong>Use target version</strong> — change the source to match the target.</li><li><strong>Skip</strong> — leave this item alone.</li></ul>
+<p>Use <strong>Back</strong> and <strong>Next</strong> to move through the tables. <strong>Review changes</strong> builds the preview.</p>
+<figure><img src="images/fix-what-to-fix.jpg" alt="Choosing what to fix" loading="lazy"><figcaption>Choosing what to fix</figcaption></figure>
+<figure><img src="images/fix-table.jpg" alt="Fixing one table" loading="lazy"><figcaption>Fixing one table</figcaption></figure>
+<h2 id="tables-that-exist-on-only-one-side">Tables that exist on only one side</h2>
+<p>For a missing table you can choose to:</p>
+<ul><li>copy only the table definition,</li><li>copy the definition and all rows,</li><li>delete the table from the side where it is extra.</li></ul>
+<p>Copying rows is useful for a small lookup table. For large tables, use an export and import instead, or plan a maintenance window.</p>
+<h2 id="review-before-applying">Review before applying</h2>
+<p>The preview lists the actions you chose and groups the generated SQL under:</p>
+<ul><li><strong>Run on source</strong></li><li><strong>Run on target</strong></li></ul>
+<p>Data copies are listed separately. Destructive statements are flagged.</p>
+<p>Read the preview carefully, then click <strong>Harmonize</strong>. Cobalt applies each statement to the correct database.</p>
+<blockquote><p><strong>Schema changes are immediately applied.</strong> MySQL DDL cannot always be rolled back automatically. Test on a copy of the database first when the data matters.</p></blockquote>
+<h2 id="if-something-looks-wrong">If something looks wrong</h2>
+<ul><li>Check the source and target labels at the top.</li><li>Open <strong>Detailed</strong> for the table.</li><li>Remember that an index with a different name is still a different index to Cobalt.</li><li>Use <strong>Fix selected</strong> only for the tables you are ready to change.</li></ul>
+<p>Next: <a href="query-builder.html">Query builder</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="browsing-and-editing.html">← Browsing and editing</a><a href="query-builder.html">Query builder →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

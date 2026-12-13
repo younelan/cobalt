@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Import and export · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html" class="is-active">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#export-a-database-or-table">Export a database or table</a><a href="#import-sql">Import SQL</a><a href="#import-sqlite">Import SQLite</a><a href="#copy-move-empty-and-drop-tables">Copy, move, empty and drop tables</a><a href="#a-safe-backup-habit">A safe backup habit</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Import and export</div>
+      
+      <article>
+        <h1 id="import-and-export">Import and export</h1>
+<p>Use export before a risky change, to move data between servers, or to keep a copy.</p>
+<h2 id="export-a-database-or-table">Export a database or table</h2>
+<p>Open a database or table and choose <strong>Export</strong>. Depending on the page, you can create:</p>
+<ul><li>a <strong>SQL dump</strong> — schema and data, ready to restore;</li><li>a <strong>zipped CSV archive</strong> — one CSV per table for spreadsheets;</li><li>a <strong>SQLite database</strong> — a portable single-file copy.</li></ul>
+<p>Choose the format you need, then download the file. For a full backup, use the SQL format and keep the file somewhere safe.</p>
+<h2 id="import-sql">Import SQL</h2>
+<ol><li>Open the database that should receive the data.</li><li>Choose <strong>Import</strong>.</li><li>Select a <code>.sql</code> file.</li><li>Review the statement preview.</li><li>Confirm the import.</li></ol>
+<p>The preview shows the statements before they run. Check the target database name at the top; importing into the wrong database is a common mistake.</p>
+<blockquote><p>A SQL file can contain <code>DROP</code> or <code>DELETE</code> statements. Read the preview, and restore only files you trust.</p></blockquote>
+<h2 id="import-sqlite">Import SQLite</h2>
+<p>Choose a SQLite file, then review the tables and rows Cobalt found. Select what you want to import and confirm. Cobalt creates the tables or inserts the rows into existing tables where the structure allows it.</p>
+<h2 id="copy-move-empty-and-drop-tables">Copy, move, empty and drop tables</h2>
+<p>Database pages and table lists offer bulk actions:</p>
+<ul><li><strong>Copy</strong> — create a copy, including PostgreSQL cross-database copy.</li><li><strong>Move</strong> — copy and then remove the original; review the confirmation.</li><li><strong>Empty</strong> — remove all rows but keep the table.</li><li><strong>Drop</strong> — remove the table completely.</li></ul>
+<p>Destructive bulk actions show which tables will be affected.</p>
+<blockquote><p>If a copy fails halfway, Cobalt reports the partial result. Check what was created before retrying.</p></blockquote>
+<h2 id="a-safe-backup-habit">A safe backup habit</h2>
+<p>Before a schema change or a large import:</p>
+<ol><li>Export the database as SQL.</li><li>Store the file outside the web server.</li><li>Test the restore on a small copy if the data is important.</li></ol>
+<p>Next: <a href="users-and-permissions.html">Users and permissions</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="sql-console.html">← SQL console</a><a href="users-and-permissions.html">Users and permissions →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

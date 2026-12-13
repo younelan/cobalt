@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Home · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="is-home">
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html" class="is-active">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#guides">Guides</a><a href="#the-words-you-will-see">The words you will see</a><a href="#a-safe-way-to-learn">A safe way to learn</a><a href="#cobalt-version">Cobalt version</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / Home</div>
+      <section class="docs-hero"><span class="hero-logo" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span><span class="hero-kicker">Cobalt 0.5 · beginner handbook</span><h1>Cobalt documentation</h1><p>Welcome to Cobalt. These guides are written for people who are new to database tools as well as for experienced users who want a quick reminder.</p><div class="hero-actions"><a class="is-primary" href="getting-started.html">Start here</a><a href="#guides">Browse the guides</a></div><div class="hero-stats"><span>8 guides</span><span>Beginner friendly</span><span>HTML</span></div></section>
+      <article>
+        
+<p>Cobalt lets you look at databases, edit data, change tables, compare two databases, run queries, and import or export data from a web browser. You do not need to know SQL to do most everyday work.</p>
+<blockquote><p><strong>New here?</strong> Read <a href="getting-started.html">Getting started</a> first. It explains the screen, the words Cobalt uses, and the safest way to explore.</p></blockquote>
+<h2 id="guides">Guides</h2>
+<div class="table-wrap guide-grid"><table><thead><tr><th>Guide</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="getting-started.html">Getting started</a></td><td>Sign in, choose a database, understand the layout, learn the basic words</td></tr><tr><td><a href="browsing-and-editing.html">Browsing and editing</a></td><td>Open tables, edit rows, sort and filter, inspect columns, indexes and foreign keys</td></tr><tr><td><a href="compare-and-harmonize.html">Compare and harmonize</a></td><td>Compare two databases, choose fixes, preview the SQL and apply changes</td></tr><tr><td><a href="query-builder.html">Query builder</a></td><td>Build a query without writing SQL, use filters and summaries, run it</td></tr><tr><td><a href="sql-console.html">SQL console</a></td><td>Run SQL, use autocomplete, read results and handle destructive statements</td></tr><tr><td><a href="import-and-export.html">Import and export</a></td><td>Back up a database, export CSV, restore SQL, copy or move tables</td></tr><tr><td><a href="users-and-permissions.html">Users and permissions</a></td><td>Create accounts, read grants, change passwords and roles</td></tr><tr><td><a href="troubleshooting.html">Troubleshooting</a></td><td>Fix common connection, PostgreSQL, permission and safety problems</td></tr></tbody></table></div>
+<h2 id="the-words-you-will-see">The words you will see</h2>
+<ul><li><strong>Server</strong> — the computer running MySQL/MariaDB or PostgreSQL.</li><li><strong>Database</strong> — a container for related tables. One server can hold many databases.</li><li><strong>Table</strong> — data arranged in rows and columns, like a spreadsheet.</li><li><strong>Row</strong> — one record, such as one user or one order.</li><li><strong>Column</strong> — one field in every row, such as <code>email</code> or <code>created_at</code>.</li><li><strong>Primary key</strong> — the column (or columns) that identifies each row.</li><li><strong>Index</strong> — a lookup structure that makes some searches faster.</li><li><strong>Foreign key</strong> — a rule that links a row to a row in another table.</li><li><strong>Schema</strong> — a namespace inside a PostgreSQL database. MySQL uses the database name as the schema. In Cobalt you normally just pick the database or schema from a list.</li><li><strong>SQL</strong> — the language databases use. Cobalt writes it for you in many places and always shows it before a schema change.</li></ul>
+<h2 id="a-safe-way-to-learn">A safe way to learn</h2>
+<ol><li>Start by <strong>looking</strong>: browse tables and open the structure view.</li><li>Use <strong>Summary</strong> and <strong>Detailed</strong> without changing anything.</li><li>Before editing, make a backup or export the table.</li><li>When Cobalt shows a <strong>SQL preview</strong>, read it before you confirm.</li><li>Destructive actions — drop, truncate, delete, empty — are marked. They cannot always be undone.</li></ol>
+<blockquote><p>Cobalt never hides the SQL for a schema change. If you are unsure, copy the preview and ask someone to check it before applying.</p></blockquote>
+<h2 id="cobalt-version">Cobalt version</h2>
+<p>These guides describe Cobalt 0.5.</p>
+<p><a href="../index.php">Back to Cobalt</a></p>
+      </article>
+      <nav class="pager"><span></span><a href="getting-started.html">Getting started →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>

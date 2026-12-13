@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SQL console · Cobalt documentation</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+  <ellipse cx="8" cy="3.6" rx="4.6" ry="1.9"/>
+  <path d="M3.4 3.6v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V3.6"/>
+  <path d="M3.4 7.8v4.2c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V7.8"/>
+</svg></span>
+      <span><span class="brand-name">COBALT</span> <span class="brand-sub">documentation</span></span>
+    </a>
+    <div class="header-actions">
+      <span class="version">v0.5</span>
+      <a href="../index.php">Open Cobalt →</a>
+    </div>
+  </header>
+  <div class="docs-layout">
+    <aside class="docs-sidebar">
+      <h2 class="side-title">Guides</h2>
+      <nav class="docs-nav"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="browsing-and-editing.html">Browsing and editing</a><a href="compare-and-harmonize.html">Compare and harmonize</a><a href="query-builder.html">Query builder</a><a href="sql-console.html" class="is-active">SQL console</a><a href="import-and-export.html">Import and export</a><a href="users-and-permissions.html">Users and permissions</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+      <nav class="page-toc" aria-label="On this page"><h2 class="side-title">On this page</h2><a href="#run-a-query">Run a query</a><a href="#edit-results">Edit results</a><a href="#destructive-sql">Destructive SQL</a><a href="#multi-statement-scripts">Multi-statement scripts</a><a href="#tips-for-beginners">Tips for beginners</a></nav>
+    </aside>
+    <main class="docs-main">
+      <div class="breadcrumbs"><a href="index.html">Documentation</a> / SQL console</div>
+      
+      <article>
+        <h1 id="sql-console">SQL console</h1>
+<p>The SQL console is for writing SQL directly. You can use it for quick checks, complex queries, or statements the visual builder does not cover.</p>
+<figure><img src="images/sql-console.jpg" alt="SQL console" loading="lazy"><figcaption>SQL console</figcaption></figure>
+<h2 id="run-a-query">Run a query</h2>
+<ol><li>Click <strong>SQL</strong> in the sidebar. This opens the <strong>Query workspace</strong>.</li><li>Choose <strong>SQL / Console</strong> as the query type.</li><li>Choose the database.</li><li>Write or paste SQL.</li><li>Click <strong>Run</strong>.</li></ol>
+<p>Autocomplete suggests table names after <code>FROM</code> or <code>JOIN</code>, and column names after <code>SELECT</code> or <code>WHERE</code>. Alias completion such as <code>u.</code> also works.</p>
+<p>The result appears above the editor. The console shows the execution time, and keeps a session history and the last query.</p>
+<h2 id="edit-results">Edit results</h2>
+<p>For a simple single-table Select, Cobalt can edit a result cell in place. This is a shortcut for small corrections, not a replacement for a controlled update.</p>
+<h2 id="destructive-sql">Destructive SQL</h2>
+<p>Cobalt classifies statements that can remove or change a lot of data, including:</p>
+<ul><li><code>DROP DATABASE</code></li><li><code>DROP TABLE</code></li><li><code>TRUNCATE</code></li><li><code>DELETE</code> or <code>UPDATE</code> without a <code>WHERE</code></li><li>scripts with multiple statements</li></ul>
+<p>You must acknowledge the warning before those statements run. Read the warning and the statement carefully.</p>
+<blockquote><p>A <code>DELETE</code> without a <code>WHERE</code> removes every row. A <code>DROP</code> removes the object. Neither is automatically undoable.</p></blockquote>
+<h2 id="multi-statement-scripts">Multi-statement scripts</h2>
+<p>You can run several statements separated by semicolons. Cobalt shows the statement preview and treats the script as destructive when appropriate. If one statement fails, check the error and the data before retrying.</p>
+<h2 id="tips-for-beginners">Tips for beginners</h2>
+<ul><li>End with <code>LIMIT 100</code> while exploring a large table.</li><li>Use <code>SELECT * FROM table LIMIT 10</code> to see the shape of the data.</li><li>Copy and keep the SQL that worked; the session history can help.</li><li>Ask before running an <code>UPDATE</code>, <code>DELETE</code> or <code>DROP</code> on a shared database.</li></ul>
+<p>Next: <a href="import-and-export.html">Import and export</a></p>
+<p><a href="index.html">Back to documentation</a></p>
+      </article>
+      <nav class="pager"><a href="query-builder.html">← Query builder</a><a href="import-and-export.html">Import and export →</a></nav>
+      <p class="footer-note">Cobalt 0.5 · <a href="../index.php">Open Cobalt</a></p>
+    </main>
+  </div>
+</body>
+</html>
