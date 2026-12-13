@@ -80,10 +80,12 @@ final class MySqlDdl implements Ddl
         return new DdlStatement('DROP TABLE ' . $this->tableRef($table, $schema), true);
     }
 
-    public function addColumn(string $table, Column $column, ?string $schema = null): DdlStatement
+    public function addColumn(string $table, Column $column, ?string $schema = null, ?string $after = null, bool $first = false): DdlStatement
     {
+        $position = $first ? ' FIRST' : ($after !== null ? ' AFTER ' . $this->quote($after) : '');
+
         return new DdlStatement(
-            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ADD COLUMN ' . $this->columnDefinition($column),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ADD COLUMN ' . $this->columnDefinition($column) . $position,
         );
     }
 
@@ -98,6 +100,16 @@ final class MySqlDdl implements Ddl
     {
         return new DdlStatement(
             'ALTER TABLE ' . $this->tableRef($table, $schema) . ' DROP COLUMN ' . $this->quote($column),
+            true,
+        );
+    }
+
+    public function dropColumns(string $table, array $columns, ?string $schema = null): DdlStatement
+    {
+        $parts = array_map(fn (string $column): string => 'DROP COLUMN ' . $this->quote($column), $columns);
+
+        return new DdlStatement(
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ' . implode(', ', $parts),
             true,
         );
     }

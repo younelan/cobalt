@@ -77,6 +77,7 @@ final class DdlController extends Controller
             'column' => $column,
             'types' => $server->driver()->types(),
             'can_comment' => $server->driver()->key() === 'mysql',
+            'can_position' => $server->driver()->key() === 'mysql',
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
         ]));
     }
@@ -253,6 +254,7 @@ final class DdlController extends Controller
             'add_column' => $this->columnChange($server, $catalog, $input, $ddl, false, $structure),
             'modify_column' => $this->columnChange($server, $catalog, $input, $ddl, true, $structure),
             'drop_column' => $this->dropColumn($server, $catalog, $input, $ddl, $structure),
+            'drop_columns' => $this->dropColumns($server, $catalog, $input, $ddl, $structure),
             'add_index' => $this->addIndex($server, $catalog, $input, $ddl, $structure),
             'drop_index' => $this->dropIndex($server, $catalog, $input, $ddl, $structure),
             'add_foreign_key' => $this->addForeignKey($server, $catalog, $input, $ddl, $structure),
@@ -331,7 +333,21 @@ final class DdlController extends Controller
                 throw new DdlException('That column already exists.');
             }
 
-            $statement = $ddl->addColumn($table->name, $column, $table->schema);
+            $after = null;
+            $first = false;
+            $position = (string) ($input['position'] ?? '');
+
+            if ($position === 'first') {
+                $first = true;
+            } elseif (str_starts_with($position, 'after:')) {
+                $after = substr($position, 6);
+
+                if ($table->column($after) === null) {
+                    throw new DdlException('Unknown column for AFTER.');
+                }
+            }
+
+            $statement = $ddl->addColumn($table->name, $column, $table->schema, $after, $first);
             $summary = sprintf('Add column %s.%s.', $table->name, $column->name);
         }
 
@@ -354,6 +370,36 @@ final class DdlController extends Controller
         return [
             [$ddl->dropColumn($table->name, $column->name, $table->schema)],
             sprintf('Drop column %s.%s.', $table->name, $column->name),
+            $structure($table->name),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function dropColumns(ServerConnection $server, string $catalog, array $input, Ddl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $names = array_values(array_unique(array_map(
+            static fn (mixed $name): string => trim((string) $name),
+            (array) ($input['columns'] ?? []),
+        )));
+        $names = array_values(array_filter($names));
+
+        if ($names === []) {
+            throw new DdlException('Select at least one column.');
+        }
+
+        foreach ($names as $name) {
+            if ($table->column($name) === null) {
+                throw new DdlException('Unknown column: ' . $name);
+            }
+        }
+
+        return [
+            [$ddl->dropColumns($table->name, $names, $table->schema)],
+            sprintf('Drop %d column(s) from %s.', count($names), $table->name),
             $structure($table->name),
         ];
     }

@@ -12,8 +12,10 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   widgets, readable duplicate-key / foreign-key / not-null errors.
 - **Structure workspace**: table summary (rows, size, indexes, foreign keys, engine metadata),
   column tables with key badges, comments and per-column actions, plus rename, empty/truncate,
-  optimize/analyze/vacuum and drop. Schema changes (create table, columns with comments, indexes,
-  foreign keys) always show the SQL first and apply from a single-use token.
+  optimize/analyze/vacuum and drop. Columns can be selected in bulk to drop together or build an
+  index, new columns can be added FIRST or AFTER a chosen column (MySQL), and schema changes
+  (create table, columns with comments, indexes, foreign keys) always show the SQL first and apply
+  from a single-use token.
 - **Compare** two databases with the original tool's workflow: results load as you pick databases,
   the summary counts tables/identical/missing for both sides, every table row can be compared with
   any table on the other side, and a Summary/Detailed switch shows concrete differences

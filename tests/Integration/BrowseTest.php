@@ -382,6 +382,72 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Table actions', $response->body());
         self::assertStringContainsString('Rename table', $response->body());
         self::assertStringContainsString('PRI', $response->body());
+        self::assertStringContainsString('Drop selected', $response->body());
+        self::assertStringContainsString('column-select', $response->body());
+    }
+
+    public function testBulkColumnDropAndColumnPosition(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch4 (id INT AUTO_INCREMENT PRIMARY KEY, a VARCHAR(20), b VARCHAR(20), c VARCHAR(20))');
+
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'drop_columns',
+                'table' => 'scratch4',
+                'columns' => ['b', 'c'],
+                'back' => '/databases/' . $this->database . '/scratch4/structure',
+            ],
+        ));
+        self::assertSame(200, $preview->status());
+        self::assertStringContainsString('DROP COLUMN', html_entity_decode($preview->body()));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+
+        $applied = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+        self::assertSame(302, $applied->status());
+
+        $columns = $this->pdo->query(
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch4' ORDER BY ordinal_position",
+        )->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['id', 'a'], $columns);
+
+        $add = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'add_column',
+                'table' => 'scratch4',
+                'name' => 'mid',
+                'type' => 'int',
+                'nullable' => '1',
+                'position' => 'after:id',
+                'back' => '/databases/' . $this->database . '/scratch4/structure',
+            ],
+        ));
+        self::assertSame(200, $add->status());
+        self::assertStringContainsString('AFTER `id`', html_entity_decode($add->body()));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $add->body(), $addMatches));
+
+        $appliedAdd = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $addMatches[1]],
+        ));
+        self::assertSame(302, $appliedAdd->status());
+
+        $positions = $this->pdo->query(
+            "SELECT column_name FROM information_schema.columns
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch4' ORDER BY ordinal_position",
+        )->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame(['id', 'mid', 'a'], $positions);
     }
 
     public function testTableRenameTruncateAndDrop(): void

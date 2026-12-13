@@ -2,7 +2,9 @@
 
 {% block title %}{{ table.name }} — {{ t('Structure') }}{% endblock %}
 
+
 {% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
 
 {% block content %}
     <div class="crumbs">
@@ -67,10 +69,25 @@
             <h2>{{ t('Columns') }} <span class="badge">{{ table.columns|length }}</span></h2>
             {% if can_alter %}<a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>{% endif %}
         </div>
+        {% if can_alter %}
+            <form id="columns-bulk" method="post" action="{{ preview_url }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <input type="hidden" name="table" value="{{ table.name }}">
+                <input type="hidden" name="back" value="{{ current_url }}">
+            </form>
+            <div class="bulk-bar" id="columns-bulk-bar">
+                <span><strong id="columns-count">0</strong> {{ t('selected') }}</span>
+                <span class="spacer"></span>
+                <button class="btn btn--danger btn--sm" type="submit" form="columns-bulk" name="op" value="drop_columns">{{ t('Drop selected') }}</button>
+                <button class="btn btn--ghost btn--sm" type="button" id="columns-index" data-url="{{ add_index_url }}">{{ t('Index selected') }}</button>
+                <button class="btn btn--ghost btn--sm" type="button" id="columns-clear">{{ t('Clear') }}</button>
+            </div>
+        {% endif %}
         <div class="table-wrap">
             <table class="table table--tight structure-table">
                 <thead>
                     <tr>
+                        {% if can_alter %}<th class="col-select"><input class="checkbox" type="checkbox" id="columns-select-all" aria-label="{{ t('Select all') }}"></th>{% endif %}
                         <th>#</th>
                         <th>{{ t('Name') }}</th>
                         <th>{{ t('Type') }}</th>
@@ -84,6 +101,11 @@
                 <tbody>
                     {% for column in table.columns %}
                         <tr>
+                            {% if can_alter %}
+                                <td class="col-select">
+                                    <input class="checkbox column-select" form="columns-bulk" type="checkbox" name="columns[]" value="{{ column.name }}" aria-label="{{ column.name }}">
+                                </td>
+                            {% endif %}
                             <td class="mono muted">{{ column.position }}</td>
                             <td>
                                 <span class="mono">{{ column.name }}</span>
@@ -219,4 +241,8 @@
             </div>
         </section>
     {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/structure.js?v={{ assets_version }}" defer></script>
 {% endblock %}

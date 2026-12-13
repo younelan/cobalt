@@ -55,6 +55,19 @@
                 {% endif %}
             </div>
 
+            {% if not editing and can_position %}
+                <div class="field">
+                    <label for="column-position">{{ t('Position') }}</label>
+                    <select class="select" id="column-position" name="position">
+                        <option value="">{{ t('At the end') }}</option>
+                        <option value="first">{{ t('First column') }}</option>
+                        {% for existing in table.columns %}
+                            <option value="after:{{ existing.name }}">{{ t('After') }} {{ existing.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+
             <div class="field">
                 <label for="column-default">{{ t('Default') }}</label>
                 <input class="input" id="column-default" name="default" value="{{ editing ? (column.default ?? '') : '' }}" placeholder="—">

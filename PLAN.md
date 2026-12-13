@@ -379,6 +379,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Structure column workflow made editor-grade. Column checkboxes with a bulk bar:
+  drop selected columns in one ALTER (preview/apply) and build an index from the selected columns;
+  add-column gains FIRST / AFTER positioning on MySQL; the index form prefills selected columns.
+  Verified live: bulk drop turned `id,a,b,c` into `id,a`, and AFTER positioning inserted `mid`
+  between `id` and `a`. 138 unit + 102 integration tests.
 - 2026-12-13 — Structure rebuilt as a schema workspace: summary cards (rows/size/columns/indexes/
   FKs/auto-increment), engine metadata (MySQL engine/collation/row format/timestamps, PostgreSQL
   owner/tablespace/size estimate), column table with PRI/UNQ/IDX/FK badges, comments, collation,

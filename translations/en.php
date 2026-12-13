@@ -439,4 +439,10 @@ return array (
   'Check' => 'Check',
   'Vacuum analyze' => 'Vacuum analyze',
   'Collation' => 'Collation',
+  'Position' => 'Position',
+  'At the end' => 'At the end',
+  'First column' => 'First column',
+  'After' => 'After',
+  'Drop selected' => 'Drop selected',
+  'Index selected' => 'Index selected',
 );
