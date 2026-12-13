@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cobalt\Http;
+
+/**
+ * Immutable view of the incoming request, with the deployment base path already stripped.
+ */
+final class Request
+{
+    /**
+     * @param array<string, mixed> $query
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $server
+     */
+    public function __construct(
+        public readonly string $method,
+        public readonly string $path,
+        public readonly string $basePath = '',
+        public readonly array $query = [],
+        public readonly array $post = [],
+        public readonly array $server = [],
+    ) {
+    }
+
+    public static function fromGlobals(?string $basePath = null): self
+    {
+        $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        $path = parse_url($uri, PHP_URL_PATH);
+        $path = is_string($path) && $path !== '' ? rawurldecode($path) : '/';
+        $base = $basePath ?? self::detectBasePath();
+
+        return new self($method, self::stripBase($path, $base), $base, $_GET, $_POST, $_SERVER);
+    }
+
+    /**
+     * Used by tests: build a request without touching globals.
+     *
+     * @param array<string, mixed> $post
+     */
+    public static function create(
+        string $method,
+        string $uri,
+        array $post = [],
+        ?string $basePath = '',
+    ): self {
+        $path = parse_url($uri, PHP_URL_PATH);
+        $path = is_string($path) && $path !== '' ? rawurldecode($path) : '/';
+        $base = $basePath ?? '';
+
+        return new self(strtoupper($method), self::stripBase($path, $base), $base, [], $post, []);
+    }
+
+    /**
+     * The app may live at the domain root or under a prefix such as /cobalt, where the
+     * front controller is reached as /cobalt/index.php.
+     */
+    public static function detectBasePath(): string
+    {
+        $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+        if ($script === '') {
+            return '';
+        }
+
+        $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
+
+        return $dir === '.' ? '' : $dir;
+    }
+
+    public function isPost(): bool
+    {
+        return $this->method === 'POST';
+    }
+
+    public function isSecure(): bool
+    {
+        if (($this->server['HTTPS'] ?? '') !== '' && $this->server['HTTPS'] !== 'off') {
+            return true;
+        }
+
+        return strtolower((string) ($this->server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    }
+
+    public function input(string $key, mixed $default = null): mixed
+    {
+        return $this->post[$key] ?? $this->query[$key] ?? $default;
+    }
+
+    /**
+     * Absolute-path URL, prefixed with the base path.
+     */
+    public function url(string $path = '/'): string
+    {
+        $path = '/' . ltrim($path, '/');
+
+        if ($path === '/') {
+            return $this->basePath === '' ? '/' : $this->basePath . '/';
+        }
+
+        return $this->basePath . $path;
+    }
+
+    private static function stripBase(string $path, string $base): string
+    {
+        if ($base !== '') {
+            if ($path === $base) {
+                $path = '/';
+            } elseif (str_starts_with($path, $base . '/')) {
+                $path = substr($path, strlen($base));
+            }
+        }
+
+        return $path === '' ? '/' : $path;
+    }
+}

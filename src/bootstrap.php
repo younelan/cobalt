@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+defined('COBALT') || exit;
+
+use Cobalt\App;
+use Cobalt\Http\HttpException;
+use Cobalt\Http\Middleware\CsrfMiddleware;
+use Cobalt\Http\Middleware\SessionMiddleware;
+use Cobalt\Http\Request;
+use Cobalt\Http\Response;
+use Cobalt\Http\Router;
+use Cobalt\I18n\Translator;
+use Cobalt\View\View;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
+
+/**
+ * Builds the application for a given request. A closure is returned so the base path and
+ * configuration are resolved once per request instead of through globals.
+ *
+ * @param array<string, mixed> $config
+ */
+return static function (Request $request, array $config): App {
+    $root = dirname(__DIR__);
+
+    $translator = Translator::fromFile($root . '/translations/en.php');
+
+    $twig = new Environment(new FilesystemLoader($root . '/templates'), [
+        'cache' => ($config['debug'] ?? false) ? false : $root . '/storage/cache/twig',
+        'autoescape' => 'html',
+        'strict_variables' => false,
+    ]);
+
+    $twig->addFunction(new TwigFunction('t', static fn (string $key): string => $translator->t($key)));
+    $twig->addFunction(new TwigFunction('url', static fn (string $path = '/'): string => $request->url($path)));
+    $twig->addGlobal('app', [
+        'name' => $config['name'] ?? 'Cobalt',
+        'version' => $config['version'] ?? '0.0.0',
+    ]);
+    $twig->addGlobal('base_path', $request->basePath === '' ? '/' : $request->basePath);
+
+    $csrf = new CsrfMiddleware();
+    $twig->addFunction(new TwigFunction('csrf_token', static fn (): string => $csrf->token()));
+    $twig->addGlobal('csrf_field', $csrf->fieldName());
+
+    $view = new View($twig);
+
+    $router = new Router();
+    $router->get('/', static function (Request $r) use ($view): Response {
+        return Response::html($view->render('home.html.twig', ['submitted' => false]));
+    });
+    $router->post('/', static function (Request $r) use ($view): Response {
+        return Response::html($view->render('home.html.twig', ['submitted' => true]));
+    });
+
+    $errorHandler = static function (\Throwable $e) use ($view, $config): Response {
+        $status = $e instanceof HttpException ? $e->status : 500;
+        $message = $e instanceof HttpException ? $e->getMessage() : 'Server error';
+        $debug = (bool) ($config['debug'] ?? false);
+
+        try {
+            $body = $view->render('error.html.twig', [
+                'status' => $status,
+                'message' => $message,
+                'debug' => $debug,
+                'detail' => $debug ? $e->getMessage() : null,
+                'trace' => $debug ? $e->getTraceAsString() : null,
+            ]);
+        } catch (\Throwable) {
+            $body = $status . ' ' . $message;
+        }
+
+        return Response::html($body, $status);
+    };
+
+    return new App(
+        $router,
+        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $csrf],
+        $errorHandler,
+    );
+};

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app.name }}{% endblock %}</title>
+    <style>
+        :root { color-scheme: light dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f6f7f9;
+            color: #1b1f24;
+        }
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: .75rem;
+            padding: 1rem 1.5rem;
+            background: #fff;
+            border-bottom: 1px solid #e3e6ea;
+        }
+        header a { color: #2563eb; font-weight: 700; letter-spacing: .08em; text-decoration: none; }
+        header .version { color: #6b7280; font-size: .8rem; }
+        main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem; }
+        h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+        .card { background: #fff; border: 1px solid #e3e6ea; border-radius: .5rem; padding: 1.25rem; }
+        .muted { color: #6b7280; }
+        .ok { color: #15803d; }
+        button { font: inherit; padding: .45rem .9rem; border-radius: .35rem; border: 1px solid #2563eb; background: #2563eb; color: #fff; cursor: pointer; }
+        pre { overflow: auto; background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: .5rem; font-size: .85rem; }
+        footer { max-width: 60rem; margin: 0 auto; padding: 0 1.5rem 2rem; color: #9ca3af; font-size: .8rem; }
+    </style>
+</head>
+<body data-base="{{ base_path }}">
+<header>
+    <a href="{{ url('/') }}">{{ app.name }}</a>
+    <span class="version">v{{ app.version }}</span>
+</header>
+<main>
+    {% block content %}{% endblock %}
+</main>
+<footer>
+    {{ app.name }}{% if base_path != '/' %} at {{ base_path }}{% endif %}
+</footer>
+</body>
+</html>

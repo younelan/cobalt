@@ -1,0 +1,20 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ status }} — {{ app.name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ status }} — {{ message }}</h1>
+
+    {% if debug and detail and detail != message %}
+        <pre>{{ detail }}</pre>
+    {% endif %}
+
+    {% if debug and trace %}
+        <details>
+            <summary>{{ t('Server error') }}</summary>
+            <pre>{{ trace }}</pre>
+        </details>
+    {% endif %}
+
+    <p><a href="{{ url('/') }}">{{ t('Back to home') }}</a></p>
+{% endblock %}

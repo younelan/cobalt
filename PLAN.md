@@ -1,0 +1,177 @@
+# Cobalt 2 — Plan & Progress
+
+Rewrite of cobalt into a phpMyAdmin-like admin tool. This file is the single source of
+truth for *what is left* and *where we are*. Keep it to one page; delete it if it goes stale.
+
+Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped
+Last updated: 2026-12-13
+
+## Where we are
+
+**Now:** M1 — login + database list
+**Next:** M2 — metadata model + MySQL introspection
+**Review gate:** each milestone stops for your review. The next one starts only on your go.
+**Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
+wrong — stop and reconsider rather than push on.
+
+## Auth
+
+v1 is **direct mode only**: the login form collects host / user / password, the credentials
+live in the session, and nothing is persisted. This is what cobalt does today, and it is what
+phpMyAdmin's cookie auth does.
+
+- **The database engines own authentication and authorization.** MySQL and Postgres already
+  decide who may connect and what they may touch. Cobalt implements no users, roles, or
+  passwords of its own.
+- No saved connections in v1, so no encrypted credential store and no `APP_KEY`. The session
+  holds the credential array only; a PDO connection is opened per request and never stored.
+- Consequence to accept knowingly: a new browser session means typing the password again.
+- Deferred, not forgotten: cobalt accounts with several saved connections (several credentials
+  per account) — see *After v1*. That is also when credential-at-rest encryption appears.
+- CSRF still applies in v1. The session holds live credentials, so a cross-site POST is a
+  real attack even without an app account.
+
+## Deployment & file access
+
+`.htaccess` is a fallback, not a guarantee — nginx, Caddy and hardened Apache ignore it.
+
+- The docroot is `public/`. `config/`, `src/`, `tests/`, `vendor/` sit outside it.
+- Every non-public PHP file starts with `defined('COBALT') || exit;`.
+- README documents nginx and Apache snippets for installs where the repo root must be the
+  docroot. That setup stays safe in v1 because `config/config.php` holds no secrets.
+- Exports and temp files go to `storage/`, outside the docroot.
+
+## Features
+
+| Feature | Status | Milestone |
+|---|---|---|
+| Log in with DB credentials | todo | M1 |
+| List databases and tables | todo | M1 |
+| View table structure (columns, indexes, FKs) | todo | M3 |
+| Browse rows (page, sort, filter) | todo | M3 |
+| Insert / edit / delete row | todo | M4 |
+| Create / alter / drop table, column, index | todo | M5 |
+| Run arbitrary SQL | todo | M6 |
+| Compare two schemas, generate migration SQL | todo | M7 |
+| Postgres support | after v1 | M8 |
+| Cobalt accounts, several saved connections | after v1 | M9 |
+| Export / import | after v1 | M10 |
+
+## M0 — Bootstrap
+Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
+
+- [x] `composer.json`: Twig + PHPUnit only, PSR-4 `Cobalt\`
+- [x] `public/index.php` front controller + bootstrap
+- [x] Router + minimal Request/Response, named params, 404/405
+- [x] Base path support: works at the domain root and under `/cobalt`, URLs follow the mount
+- [x] Middleware chain: session, CSRF (419 on unsafe requests without a token), error page
+- [x] Twig base layout; all strings through `t()` from the first template (i18n from day one)
+- [x] Docroot is `public/`; `defined('COBALT') || exit;` in non-public PHP; README server snippets
+- Verify: `composer test` green; `/` and a 404 both render through Twig
+
+## M1 — Login + database list
+- [ ] `config/config.php`: `auth_mode: direct`, no secrets
+- [ ] Login form: host / user / password → PDO connect → credentials in session
+- [ ] `session_regenerate_id` on login; logout clears the session
+- [ ] CSRF enforced on every non-GET route
+- [ ] Connection errors surfaced readably: auth failed, host unreachable, no privileges
+- [ ] Database list for the connected server
+- Verify: log in against the fixture MySQL, see databases, reload stays connected, logout returns
+  to login, wrong password shows a clear error
+
+## M2 — Metadata model + MySQL introspection
+The model every screen is generated from. ~2–3 sessions.
+
+- [ ] `docs/model.md`: fields of `Catalog`, `Schema`, `Table`, `Column`, `Index`, `ForeignKey`
+      — reviewed before any driver code
+- [ ] Model classes
+- [ ] `MySQLIntrospector`: databases, tables, columns, indexes, FKs
+- [ ] Type classifier: raw type → family (text, number, date, bool, enum, json, binary)
+- [ ] `Capabilities` for MySQL
+- [ ] Metadata cache per connection+db, invalidated on DDL
+- [ ] `bin/cobalt schema:dump <conn> <db>` → JSON, for eyeballing and tests
+- Verify: dump matches `SHOW CREATE TABLE` for the fixture database
+
+## M3 — Browse
+- [ ] Database → table list page
+- [ ] Table structure page: columns, indexes, FKs
+- [ ] Grid: quoted identifiers, page by primary key, page size
+- [ ] Sort by column, filter (contains / equals)
+- [ ] Cell rendering per family: NULL vs `''`, blobs truncated, json, dates
+- [ ] Pagination + total count
+- Verify: browse three fixture tables, including one with a composite PK
+
+## M4 — Row CRUD
+- [ ] Insert form generated from column metadata
+- [ ] Edit row, identified by PK
+- [ ] Delete with confirmation
+- [ ] Error mapping: duplicate key, FK violation, not-null → readable message
+- Verify: insert → edit → delete roundtrip on the fixture
+
+## M5 — DDL
+- [ ] Create table from a form
+- [ ] Add / alter / drop column
+- [ ] Add / drop index, add / drop FK
+- [ ] SQL preview before apply, always
+- Verify: emitted DDL applied to a scratch database produces the intended structure
+
+## M6 — SQL console
+- [ ] Run arbitrary SQL, render results, timing, affected rows
+- [ ] Query history in session
+
+## M7 — Compare & migrate
+- [ ] Parity checklist ticked against old cobalt: welcome page, table tree with `__` grouping,
+      compare-any-table dropdown, summary + detail views, batch selection
+- [ ] Comparator ported onto the model
+- [ ] Diff two schemas → SQL statements
+- [ ] Apply to a target with preview (respects `Capabilities::ddlInTransaction`)
+- Verify: two divergent fixture databases converge
+
+## After v1
+- **M8 Postgres** — introspector, grammar, DDL emitter; proves the seam. Reads grants, hides
+  actions the user cannot perform.
+- **M9 Accounts** — cobalt accounts, several saved connections each, credential encryption at
+  rest. Key stored in `config/`, so it protects a stolen file or backup, not a compromised host.
+- **M10 Extras** — export CSV / SQL, import, create / drop database, port `init.php` translations.
+
+## v1 definition
+M0–M7 complete, MySQL only, parity checklist green.
+
+## Not now
+Views, triggers, routines, events, partitions, MSSQL/Oracle, SSH tunnels, roles between cobalt
+accounts.
+
+## Testing
+Written alongside the code, never after. A task is only `[x]` when its test exists and passes.
+
+- `composer test` — unit + golden SQL assertions. No database required.
+- `composer test:db` — integration against a throwaway `cobalt_test_*` database, dropped afterwards.
+  Never touches an existing database.
+- SQL/DDL is test-first: the expected statement is written down before the emitter.
+- Introspection is integration-tested: apply `tests/fixtures/schema.sql`, introspect, compare to
+  the expected model.
+- Each route gets one functional test (login, list, browse, form post) — not unit tests of the router.
+- Each milestone ends with a demo path in the Log: what to click, what to expect.
+
+## Decisions
+- **D1** PDO is the executor; providers add dialect knowledge only. No wrapper over `query`/`exec`.
+- **D2** No ORM, no DBAL, no query builder, no third-party DB abstraction.
+- **D3** Three-level model (`Catalog → Schema → Table`) even though MySQL flattens it.
+- **D4** DDL emitters return statements, not strings, so preview/confirm/apply is one code path.
+- **D5** Dependencies: Twig, PHPUnit. Nothing else.
+- **D6** Own router/kernel, target ~300 lines.
+- **D7** MySQL first; Postgres after v1; SQLite in-memory as the CI fixture.
+- **D8** No env vars and no secrets in config. Database engines own auth and authorization; cobalt
+  adds no accounts in v1.
+- **D9** Dual auth mode is a *later* goal, not a v1 branch. v1 ships direct mode only.
+- **D10** Docroot is `public/`. Never rely on `.htaccess` for confidentiality.
+- **D11** Session stores credentials only; PDO is opened per request and never stored.
+
+## Log
+- 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
+  Docroot revised to `public/` with no `.htaccess` dependency.
+- 2026-12-13 — M0 done on branch `rewrite`. 20 tests green. Verified over real HTTP at `/` and
+  at `/cobalt`: 200, 404 page, CSRF round-trip (200 with token, 419 without), HttpOnly session
+  cookie. Demo: `php -S 127.0.0.1:8899 -t public`, open `/`, press "Check CSRF".
+  Note: on this branch `public/index.php` is the new front controller, so the old UI is no
+  longer at `/`; its pages remain reachable directly until M7 parity, then they get deleted.

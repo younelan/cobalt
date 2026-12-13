@@ -11,3 +11,6 @@ doc
 .claude
 .agents
 .vscode
+
+# Fixtures are source, even though dumps are ignored below.
+!tests/fixtures/*.sql
