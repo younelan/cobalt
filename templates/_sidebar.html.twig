@@ -3,7 +3,7 @@
     <div class="server-card__head">
         <span class="server-card__dot" aria-hidden="true"></span>
         <span class="server-host mono">{{ server.label }}</span>
-        {% if server.driver %}<span class="server-card__driver">{{ server.driver == 'pgsql' ? 'PG' : 'MySQL' }}</span>{% endif %}
+        {% if server.driver %}<span class="server-card__driver">{{ server.driver == 'pgsql' ? 'PostgreSQL' : 'MySQL' }}</span>{% endif %}
     </div>
     <span class="server-card__user">{{ server.user }}</span>
     {% if server.version %}
