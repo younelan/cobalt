@@ -19,7 +19,7 @@ final class AuthMiddleware
         $isLogin = $request->path === '/login';
 
         if ($this->auth->check() && $isLogin) {
-            return Response::redirect($request->url('/databases'));
+            return Response::redirect($request->url('/'));
         }
 
         if (!$this->auth->check() && !$isLogin) {

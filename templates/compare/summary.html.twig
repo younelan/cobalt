@@ -27,8 +27,19 @@
                 {{ t('Make') }} <span class="mono">{{ right }}</span> {{ t('match') }} <span class="mono">{{ left }}</span>
             </p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="{{ url('/compare') }}">{{ t('Change databases') }}</a>
     </div>
+
+    <form method="get" action="{{ url('/compare') }}" class="compare-bar panel" style="margin-bottom:16px">
+        <div class="field">
+            <label for="left">{{ t('Source') }}</label>
+            {% include '_catalog_select.html.twig' with {name: 'left', selected: left} %}
+        </div>
+        <div class="field">
+            <label for="right">{{ t('Target') }}</label>
+            {% include '_catalog_select.html.twig' with {name: 'right', selected: right} %}
+        </div>
+        <button class="btn btn--sm" type="submit">{{ t('Compare') }}</button>
+    </form>
 
     <div class="stats">
         <div class="stat"><span class="stat__value">{{ counts.total }}</span><span class="stat__label">{{ t('Tables') }}</span></div>

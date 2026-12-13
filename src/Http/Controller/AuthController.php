@@ -54,7 +54,7 @@ final class AuthController
 
         $this->auth->login($credentials);
 
-        return Response::redirect($request->url('/databases'));
+        return Response::redirect($request->url('/'));
     }
 
     public function logout(Request $request): Response

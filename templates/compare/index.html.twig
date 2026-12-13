@@ -21,39 +21,11 @@
             <form method="get" action="{{ url('/compare') }}" class="compare-bar">
                 <div class="field">
                     <label for="left">{{ t('Source') }}</label>
-                    <select class="select" id="left" name="left">
-                        {% for group, items in groups %}
-                            {% if group == '' %}
-                                {% for catalog in items %}
-                                    <option value="{{ catalog }}" {{ catalog == left ? 'selected' : '' }}>{{ catalog }}</option>
-                                {% endfor %}
-                            {% else %}
-                                <optgroup label="{{ group }}">
-                                    {% for catalog in items %}
-                                        <option value="{{ catalog }}" {{ catalog == left ? 'selected' : '' }}>{{ catalog }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endif %}
-                        {% endfor %}
-                    </select>
+                    {% include '_catalog_select.html.twig' with {name: 'left', selected: left} %}
                 </div>
                 <div class="field">
                     <label for="right">{{ t('Target') }}</label>
-                    <select class="select" id="right" name="right">
-                        {% for group, items in groups %}
-                            {% if group == '' %}
-                                {% for catalog in items %}
-                                    <option value="{{ catalog }}" {{ catalog == right ? 'selected' : '' }}>{{ catalog }}</option>
-                                {% endfor %}
-                            {% else %}
-                                <optgroup label="{{ group }}">
-                                    {% for catalog in items %}
-                                        <option value="{{ catalog }}" {{ catalog == right ? 'selected' : '' }}>{{ catalog }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endif %}
-                        {% endfor %}
-                    </select>
+                    {% include '_catalog_select.html.twig' with {name: 'right', selected: right} %}
                 </div>
                 <button class="btn" type="submit">{{ t('Compare') }}</button>
             </form>

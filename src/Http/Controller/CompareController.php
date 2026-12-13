@@ -44,12 +44,21 @@ final class CompareController
             return Response::redirect($request->url($this->comparePath($left, $right)));
         }
 
+        // With at least two databases, clicking Compare should land on a comparison rather
+        // than an empty form. The form lives on the summary page, so it stays changeable.
+        if (count($catalogs) >= 2) {
+            return Response::redirect($request->url($this->comparePath(
+                $left !== '' ? $left : $catalogs[0],
+                $right !== '' ? $right : $catalogs[1],
+            )));
+        }
+
         return Response::html($this->view->render('compare/index.html.twig', [
             'server' => $this->serverInfo($server),
             'catalogs' => $catalogs,
             'groups' => $this->groups($catalogs),
-            'left' => $left !== '' ? $left : ($catalogs[0] ?? ''),
-            'right' => $right !== '' ? $right : ($catalogs[1] ?? ($catalogs[0] ?? '')),
+            'left' => $left,
+            'right' => $right,
         ]));
     }
 

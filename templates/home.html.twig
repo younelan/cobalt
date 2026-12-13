@@ -1,0 +1,56 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ app.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Welcome') }}</h1>
+            <p class="muted">
+                {{ t('Connected to') }} <span class="mono">{{ server.label }}</span>
+                {{ t('as') }} <span class="mono">{{ server.user }}</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat"><span class="stat__value">{{ total_databases }}</span><span class="stat__label">{{ t('Databases') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ total_tables }}</span><span class="stat__label">{{ t('Tables') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ total_size }}</span><span class="stat__label">{{ t('Total size') }}</span></div>
+    </div>
+
+    <div class="action-grid">
+        <a class="action-card" href="{{ url('/databases') }}">
+            <span class="action-card__title">{{ t('Browse databases') }}</span>
+            <span class="action-card__desc">{{ t('Tables, columns, indexes and rows.') }}</span>
+        </a>
+        <a class="action-card" href="{{ url('/compare') }}">
+            <span class="action-card__title">{{ t('Compare databases') }}</span>
+            <span class="action-card__desc">{{ t('Find structure differences and generate the SQL.') }}</span>
+        </a>
+    </div>
+
+    {% if largest is not empty %}
+        <section class="panel" style="margin-top:20px">
+            <div class="panel__head"><h2>{{ t('Largest databases') }}</h2></div>
+            <table class="table">
+                <thead>
+                    <tr><th>{{ t('Name') }}</th><th class="num">{{ t('Tables') }}</th><th class="num">{{ t('Size') }}</th></tr>
+                </thead>
+                <tbody>
+                    {% for database in largest %}
+                        <tr>
+                            <td class="mono">{{ database.name }}</td>
+                            <td class="num mono">{{ database.tables }}</td>
+                            <td class="num mono">{{ database.size }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+{% endblock %}

@@ -72,7 +72,7 @@ return static function (Request $request, array $config): App {
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
-    $router->get('/', static fn (Request $r): Response => Response::redirect($r->url('/databases')));
+    $router->get('/', [$databaseController, 'home']);
     $router->get('/login', [$authController, 'show']);
     $router->post('/login', [$authController, 'login']);
     $router->post('/logout', [$authController, 'logout']);

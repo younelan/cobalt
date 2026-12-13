@@ -74,4 +74,16 @@ return [
     'tables selected' => 'tables selected',
     'Compare with table' => 'Compare with table',
     'Apply' => 'Apply',
+
+    // Home and navigation
+    'Home' => 'Home',
+    'Navigate' => 'Navigate',
+    'Welcome' => 'Welcome',
+    'Connected to' => 'Connected to',
+    'as' => 'as',
+    'Total size' => 'Total size',
+    'Browse databases' => 'Browse databases',
+    'Tables, columns, indexes and rows.' => 'Tables, columns, indexes and rows.',
+    'Find structure differences and generate the SQL.' => 'Find structure differences and generate the SQL.',
+    'Largest databases' => 'Largest databases',
 ];

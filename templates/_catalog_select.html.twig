@@ -1,0 +1,15 @@
+<select class="select" id="{{ name }}" name="{{ name }}">
+    {% for group, items in groups %}
+        {% if group == '' %}
+            {% for catalog in items %}
+                <option value="{{ catalog }}" {{ catalog == selected ? 'selected' : '' }}>{{ catalog }}</option>
+            {% endfor %}
+        {% else %}
+            <optgroup label="{{ group }}">
+                {% for catalog in items %}
+                    <option value="{{ catalog }}" {{ catalog == selected ? 'selected' : '' }}>{{ catalog }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endif %}
+    {% endfor %}
+</select>

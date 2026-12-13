@@ -260,6 +260,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — navigation fixes after review. Landing page is a Welcome dashboard (server, totals,
+  largest databases, actions) instead of a raw database list; the sidebar is a grouped nav
+  (Home / Databases / Compare) with icons, an active marker and Disconnect pinned to the bottom;
+  `/compare` now opens on an actual comparison using default source/target, with the picker moved
+  into a toolbar on the summary — clicking Compare no longer lands on an empty form. Login and
+  post-login redirect go to `/`. 77 unit tests + 18 integration tests.
 - 2026-12-13 — M2.5 done. Compare rebuilt on the model at `/compare`: picker with `__` optgroups,
   summary with counts and status badges, per-table detail with columns/indexes/FKs, compare against
   a differently named table, batch selection, and generated SQL (destructive statements flagged).

@@ -33,13 +33,22 @@ final class CompareFlowTest extends TestCase
         $_SESSION['cobalt_credentials'] = $credentials->toSession();
     }
 
-    public function testPickerListsDatabases(): void
+    public function testCompareOpensOnAComparison(): void
     {
         $response = $this->app()->handle(Request::create('GET', '/compare'));
 
+        self::assertSame(302, $response->status());
+        self::assertStringStartsWith('/index.php/compare/', $response->headers()['Location']);
+    }
+
+    public function testHomeShowsServerSummary(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/'));
+
         self::assertSame(200, $response->status());
-        self::assertStringContainsString('Compare databases', $response->body());
-        self::assertStringContainsString('<option value="mysql"', $response->body());
+        self::assertStringContainsString('Welcome', $response->body());
+        self::assertStringContainsString('Browse databases', $response->body());
+        self::assertStringContainsString('Largest databases', $response->body());
     }
 
     public function testIdenticalSchemaReportsNoDifferences(): void

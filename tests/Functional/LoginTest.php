@@ -38,7 +38,7 @@ final class LoginTest extends TestCase
         $response = $this->app()->handle(Request::create('GET', '/login'));
 
         self::assertSame(302, $response->status());
-        self::assertSame('/index.php/databases', $response->headers()['Location']);
+        self::assertSame('/index.php', $response->headers()['Location']);
     }
 
     public function testLogoutClearsSessionAndRedirects(): void
