@@ -83,8 +83,9 @@ styled instead of being restyled later. Grid polish stays with M3.
 - [x] PATH_INFO URLs by default (`/cobalt/index.php/databases`), no rewrite rules needed
 - [x] `pretty_urls` config switch for `/cobalt/databases` where rewrites are configured
 - [x] Asset URLs follow the deployment shape: repo-root docroot vs docroot=`public/`
-- Deferred to M3: grid density, row states, pagination, modals, SQL editor chrome, theme toggle
-- Verify: 24 tests green; both deployment shapes serve the stylesheet; shell markup renders
+- [x] Light/dark toggle in the topbar: cookie-backed, follows the OS until chosen, no JavaScript
+- Deferred to M3: grid density, row states, pagination, modals, SQL editor chrome
+- Verify: 31 tests green; both deployment shapes serve the stylesheet; shell markup renders
 
 ## M1 — Login + database list
 - [ ] `config/config.php`: `auth_mode: direct`, no secrets
@@ -189,6 +190,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   shadows, monospace for data. The aurora mockup supplied the tokens, not the look — its gradients,
   glow and serif headings are not carried over, and it is not a 1:1 target. Grid density and
   interaction states wait for M3, where real rows exist. Fonts are named, not fetched from a CDN.
+- **D14** Theme is a server-side preference: `?theme=light|dark` sets a one-year cookie, the page is
+  rendered with `data-theme`, and without a cookie it follows `prefers-color-scheme`. No JavaScript,
+  no flash of the wrong theme. Plain CSS palettes rather than `light-dark()` so older browsers still
+  get a working page.
 
 ## Log
 - 2026-12-13 — plan created. Auth narrowed to direct mode for v1; accounts deferred to M9.
@@ -212,3 +217,6 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   faint-text contrast. Screenshots now possible via headless Chrome with `HOME` redirected to
   `/tmp`; the strip at the bottom of the captures reproduces on plain HTML, so it is a renderer
   artifact, not a layout bug. 24 tests green.
+- 2026-12-13 — light/dark toggle: cookie-backed redirect, OS preference as the default, toggle in
+  the topbar. 31 tests green. Verified over HTTP: `?theme=light` → 302 + `Set-Cookie`
+  (`Path=/cobalt`, one year), page then renders `data-theme="light"`, and the link flips to dark.

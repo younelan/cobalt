@@ -8,6 +8,7 @@ use Cobalt\App;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Middleware\CsrfMiddleware;
 use Cobalt\Http\Middleware\SessionMiddleware;
+use Cobalt\Http\Middleware\ThemeMiddleware;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 use Cobalt\Http\Router;
@@ -53,6 +54,10 @@ return static function (Request $request, array $config): App {
     $twig->addFunction(new TwigFunction('csrf_token', static fn (): string => $csrf->token()));
     $twig->addGlobal('csrf_field', $csrf->fieldName());
 
+    $theme = new ThemeMiddleware();
+    $twig->addFunction(new TwigFunction('theme', static fn (): ?string => $theme->current()));
+    $twig->addGlobal('current_path', $request->path);
+
     $view = new View($twig);
 
     $router = new Router();
@@ -85,7 +90,7 @@ return static function (Request $request, array $config): App {
 
     return new App(
         $router,
-        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $csrf],
+        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $theme, $csrf],
         $errorHandler,
     );
 };

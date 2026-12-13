@@ -31,6 +31,27 @@ final class Response
         return new self($this->body, $this->status, [...$this->headers, $name => $value]);
     }
 
+    public function withCookie(
+        string $name,
+        string $value,
+        int $expires,
+        string $path = '/',
+        bool $httpOnly = true,
+        string $sameSite = 'Lax',
+    ): self {
+        $cookie = sprintf(
+            '%s=%s; Expires=%s; Path=%s; SameSite=%s%s',
+            $name,
+            rawurlencode($value),
+            gmdate('D, d M Y H:i:s \G\M\T', $expires),
+            $path,
+            $sameSite,
+            $httpOnly ? '; HttpOnly' : '',
+        );
+
+        return $this->withHeader('Set-Cookie', $cookie);
+    }
+
     public function body(): string
     {
         return $this->body;
@@ -39,6 +60,14 @@ final class Response
     public function status(): int
     {
         return $this->status;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function headers(): array
+    {
+        return $this->headers;
     }
 
     public function send(): void

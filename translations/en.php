@@ -24,4 +24,5 @@ return [
     'Submitting proves the session and token middleware are wired.' => 'Submitting proves the session and token middleware are wired.',
     'Submit with token' => 'Submit with token',
     'Details' => 'Details',
+    'Toggle theme' => 'Toggle theme',
 ];

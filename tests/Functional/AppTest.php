@@ -13,6 +13,7 @@ final class AppTest extends TestCase
     protected function setUp(): void
     {
         $_SESSION = [];
+        $_COOKIE = [];
     }
 
     public function testHomeRendersThroughTwig(): void
@@ -59,6 +60,24 @@ final class AppTest extends TestCase
         self::assertSame(200, $response->status());
         self::assertStringContainsString('data-base="/cobalt"', $response->body());
         self::assertStringContainsString('href="/cobalt/index.php"', $response->body());
+    }
+
+    public function testNoThemeAttributeWithoutACookie(): void
+    {
+        $response = $this->app('GET', '/')->handle(Request::create('GET', '/'));
+
+        self::assertStringNotContainsString('data-theme', $response->body());
+        self::assertStringContainsString('?theme=light', $response->body());
+    }
+
+    public function testStoredThemeIsRendered(): void
+    {
+        $_COOKIE['cobalt_theme'] = 'light';
+
+        $response = $this->app('GET', '/')->handle(Request::create('GET', '/'));
+
+        self::assertStringContainsString('data-theme="light"', $response->body());
+        self::assertStringContainsString('?theme=dark', $response->body());
     }
 
     private function app(string $method, string $uri, ?string $basePath = ''): App

@@ -7,6 +7,8 @@
  */
 
 :root {
+    color-scheme: dark;
+
     --bg: #0e0f11;
     --surface: #15171a;
     --surface-2: #1a1d21;
@@ -30,11 +32,13 @@
     --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-    --btn-primary-bg: var(--text);
-    --btn-primary-fg: var(--bg);
+    --btn-primary-bg: #e9ecef;
+    --btn-primary-fg: #0e0f11;
 }
 
 html[data-theme='light'] {
+    color-scheme: light;
+
     --bg: #f5f6f7;
     --surface: #ffffff;
     --surface-2: #f0f2f4;
@@ -44,7 +48,7 @@ html[data-theme='light'] {
 
     --text: #12161a;
     --text-muted: #5b6570;
-    --text-faint: #8a939e;
+    --text-faint: #5f6873;
 
     --accent: #2563eb;
     --accent-soft: rgba(37, 99, 235, 0.12);
@@ -54,6 +58,33 @@ html[data-theme='light'] {
 
     --btn-primary-bg: #12161a;
     --btn-primary-fg: #ffffff;
+}
+
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: light) {
+    html:not([data-theme]) {
+        color-scheme: light;
+
+        --bg: #f5f6f7;
+        --surface: #ffffff;
+        --surface-2: #f0f2f4;
+        --surface-3: #e8ebee;
+        --border: #e2e5e9;
+        --border-strong: #cbd1d8;
+
+        --text: #12161a;
+        --text-muted: #5b6570;
+        --text-faint: #5f6873;
+
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.12);
+        --success: #1a7f37;
+        --warn: #8a6100;
+        --danger: #c9252d;
+
+        --btn-primary-bg: #12161a;
+        --btn-primary-fg: #ffffff;
+    }
 }
 
 * { box-sizing: border-box; }
@@ -219,6 +250,11 @@ p { margin: 0 0 10px; }
     color: var(--danger);
 }
 .btn--danger:hover { background: rgba(248, 81, 73, 0.08); opacity: 1; }
+
+.btn--sm { height: 26px; padding: 0 7px; font-size: 12px; }
+.icon { width: 16px; height: 16px; display: block; }
+.theme-toggle { width: 30px; padding: 0; color: var(--text-muted); }
+.theme-toggle:hover { color: var(--text); }
 
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
 .field label { font-size: 12px; color: var(--text-muted); }
