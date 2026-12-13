@@ -138,6 +138,13 @@ final class RowController extends Controller
             try {
                 $editor->update($key, $result['values']);
 
+                if (isset($request->post['continue'])) {
+                    return Response::redirect(
+                        $this->tableUrl($request, $catalog, $table->name)
+                        . '/row/' . rawurlencode(RowKey::encode($key)) . '?msg=updated',
+                    );
+                }
+
                 return $this->backToGrid($request, $catalog, $table, 'updated');
             } catch (WriteFailed $failed) {
                 return $this->renderForm(
@@ -174,6 +181,29 @@ final class RowController extends Controller
     /**
      * @param array<string, string> $params
      */
+    /**
+     * @param array<string, string> $params
+     */
+    public function duplicate(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+        $key = $this->key($table, (string) ($params['key'] ?? ''));
+
+        try {
+            (new RowEditor($server->pdo(), $table, $server->driver()))->duplicate($key);
+        } catch (WriteFailed $failed) {
+            return $this->backToGrid($request, $catalog, $table, $failed->messageKey());
+        }
+
+        return $this->backToGrid($request, $catalog, $table, 'duplicated');
+    }
+
     public function confirmDelete(Request $request, array $params = []): Response
     {
         $resolved = $this->resolveTable($request, $params);
@@ -253,6 +283,9 @@ final class RowController extends Controller
             'action' => $isEdit && $key !== null ? $rowUrl . '/' . rawurlencode(RowKey::encode($key)) : $rowUrl,
             'cancel_url' => $this->tableUrl($request, $catalog, $table->name),
             'posted' => $posted,
+            'edit_url' => $isEdit && $key !== null ? $rowUrl . '/' . rawurlencode(RowKey::encode($key)) : null,
+            'delete_url' => $isEdit && $key !== null ? $rowUrl . '/' . rawurlencode(RowKey::encode($key)) . '/delete' : null,
+            'duplicate_url' => $isEdit && $key !== null ? $rowUrl . '/' . rawurlencode(RowKey::encode($key)) . '/duplicate' : null,
         ]), $status);
     }
 

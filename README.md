@@ -5,8 +5,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 
 ## Features
 
-- **Browse** databases → tables → rows, with sorting, filters, page sizes and a structure view
-  (columns, indexes, foreign keys).
+- **Browse** databases → tables → rows in a modern grid: click a cell to edit it in place (type-aware
+  inputs, NULL/default), select rows for bulk duplicate or delete, duplicate single rows, sort,
+  filter, change page size, and jump to the structure view (columns, indexes, foreign keys).
 - **Row editing** generated from column metadata: NULL and "use default" toggles, enum/boolean
   widgets, readable duplicate-key / foreign-key / not-null errors.
 - **Schema changes** (create table, columns, indexes, foreign keys) always show the SQL first and

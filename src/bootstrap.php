@@ -14,6 +14,7 @@ use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
 use Cobalt\Http\Controller\DatabaseAdminController;
+use Cobalt\Http\Controller\GridController;
 use Cobalt\Http\Controller\ImportController;
 use Cobalt\Http\Controller\UserController;
 use Cobalt\Http\Controller\RowController;
@@ -62,6 +63,8 @@ return static function (Request $request, array $config): App {
 
     $assetDir = defined('COBALT_ASSETS') ? COBALT_ASSETS : 'assets';
     $twig->addGlobal('assets', ($request->basePath === '' ? '' : $request->basePath) . '/' . trim($assetDir, '/'));
+    $assetFiles = glob($root . '/public/assets/*') ?: [];
+    $twig->addGlobal('assets_version', (string) max(array_map('filemtime', $assetFiles) ?: [time()]));
     $twig->addGlobal('runtime', [
         'php' => PHP_VERSION,
         'urls' => $request->prettyUrls ? 'pretty' : 'path-info',
@@ -96,6 +99,7 @@ return static function (Request $request, array $config): App {
     $databaseAdminController = new DatabaseAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $importController = new ImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $userController = new UserController($auth, $view);
+    $gridController = new GridController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -110,6 +114,9 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->post('/databases/{catalog}/schema', [$browseController, 'selectSchema']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
+    $router->post('/databases/{catalog}/{table}/cell', [$gridController, 'cell']);
+    $router->post('/databases/{catalog}/{table}/rows/delete', [$gridController, 'bulkDelete']);
+    $router->post('/databases/{catalog}/{table}/rows/duplicate', [$gridController, 'bulkDuplicate']);
     $router->get('/databases/{catalog}/{table}/export.csv', [$browseController, 'export']);
     $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);
     $router->post('/databases/{catalog}/{table}/import', [$importController, 'run']);
@@ -118,6 +125,7 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/{table}/row', [$rowController, 'store']);
     $router->get('/databases/{catalog}/{table}/row/{key}', [$rowController, 'edit']);
     $router->post('/databases/{catalog}/{table}/row/{key}', [$rowController, 'update']);
+    $router->post('/databases/{catalog}/{table}/row/{key}/duplicate', [$rowController, 'duplicate']);
     $router->get('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'confirmDelete']);
     $router->post('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'destroy']);
     $router->get('/databases/{catalog}/table/new', [$ddlController, 'createForm']);

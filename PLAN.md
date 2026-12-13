@@ -275,6 +275,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D35** The browse grid uses a small progressive-enhancement script (`browse.js`) for inline
+  editing and bulk operations, backed by JSON endpoints that reuse `RowEditor`. Primary-key cells
+  are not editable inline so a save cannot strand the row key; the row form remains the no-script
+  fallback for all edits. Bulk actions run in a transaction and report per-batch success.
 - **D34** Role administration covers creation (login or NOLOGIN role), membership with admin
   option, MySQL default roles, PostgreSQL role parameters and default privileges. Default
   privileges are edited as the objects' creating role (`ALTER DEFAULT PRIVILEGES FOR ROLE …`), and
@@ -375,6 +379,14 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Browse grid rebuilt for a modern editing experience. Inline cell editing with
+  type-aware inputs (text, number, date/time, boolean, enum, textarea), NULL/default actions and
+  keyboard save/cancel; multi-select with a bulk bar for duplicate/delete; per-row duplicate;
+  compact sticky-header grid with hover/selection states; row form gains Save and continue,
+  Duplicate and Delete actions. Backed by JSON endpoints (`/cell`, `/rows/delete`,
+  `/rows/duplicate`) and `browse.js`; primary-key cells stay read-only inline. Asset URLs are
+  versioned to avoid stale CSS/JS. Verified live: cell update persisted, duplicate and bulk delete
+  returned counts and changed the table. 135 unit + 99 integration tests.
 - 2026-12-13 — User management final gaps closed. Added role creation (CREATE ROLE / NOLOGIN),
   membership admin option (MySQL implemented by revoke+regrant, since MySQL 9 dropped REVOKE
   ADMIN OPTION), MySQL default roles (SET DEFAULT ROLE), full MySQL SSL requirements (SSL, X509,

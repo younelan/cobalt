@@ -20,6 +20,7 @@
             <h1 class="mono">{{ table.name }}</h1>
             <p class="muted">
                 {{ total }} {{ t('rows') }}{% if filtered %} · {{ t('filtered') }}{% endif %}
+                {% if editable %}<span class="edit-hint">{{ t('Click a cell to edit') }}</span>{% endif %}
             </p>
         </div>
         <div class="head-actions">
@@ -39,85 +40,137 @@
         <p class="alert alert--success">{{ t(message) }}</p>
     {% endif %}
 
-    <form method="get" action="{{ base_url }}" class="panel filter-bar">
-        <select class="select" name="col">
-            <option value="">{{ t('Any column') }}</option>
-            {% for column in columns %}
-                <option value="{{ column.name }}" {{ col == column.name ? 'selected' : '' }}>{{ column.name }}</option>
-            {% endfor %}
-        </select>
-        <input class="input" name="q" value="{{ q }}" placeholder="{{ t('Filter rows') }}">
-        <label class="check">
-            <input class="checkbox" type="checkbox" name="exact" value="1" {{ exact ? 'checked' : '' }}>
-            {{ t('Exact') }}
-        </label>
-        <input type="hidden" name="size" value="{{ size }}">
-        <button class="btn btn--sm" type="submit">{{ t('Apply') }}</button>
-        {% if filtered or q != '' %}
-            <a class="btn btn--ghost btn--sm" href="{{ base_url }}">{{ t('Clear') }}</a>
-        {% endif %}
-    </form>
+    {% set pk_names = [] %}
+    {% for pk in table.primaryKeyColumns() %}{% set pk_names = pk_names|merge([pk.name]) %}{% endfor %}
 
-    <div class="grid-wrap">
-        <table class="table table--grid">
-            <thead>
-                <tr>
+    <div id="data-grid"
+         class="grid-shell"
+         data-cell-url="{{ cell_url }}"
+         data-bulk-delete-url="{{ bulk_delete_url }}"
+         data-bulk-duplicate-url="{{ bulk_duplicate_url }}"
+         data-csrf="{{ csrf_token() }}">
+
+        <div class="grid-toolbar">
+            <form method="get" action="{{ base_url }}" class="grid-filter">
+                <select class="select select--sm" name="col">
+                    <option value="">{{ t('Any column') }}</option>
                     {% for column in columns %}
-                        <th>
-                            <a href="{{ sort_urls[column.name] }}">
-                                {{ column.name }}{% if sort == column.name %} {{ dir == 'asc' ? '↑' : '↓' }}{% endif %}
-                            </a>
-                            <span class="col-type">{{ column.rawType }}</span>
-                        </th>
+                        <option value="{{ column.name }}" {{ col == column.name ? 'selected' : '' }}>{{ column.name }}</option>
                     {% endfor %}
-                    {% if has_primary_key %}
-                        <th class="row-actions">{{ t('Actions') }}</th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in rows %}
+                </select>
+                <input class="input input--sm" name="q" value="{{ q }}" placeholder="{{ t('Filter rows') }}">
+                <label class="check">
+                    <input class="checkbox" type="checkbox" name="exact" value="1" {{ exact ? 'checked' : '' }}>
+                    {{ t('Exact') }}
+                </label>
+                <input type="hidden" name="size" value="{{ size }}">
+                <button class="btn btn--sm" type="submit">{{ t('Apply') }}</button>
+                {% if filtered or q != '' %}
+                    <a class="btn btn--ghost btn--sm" href="{{ base_url }}">{{ t('Clear') }}</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="bulk-bar" id="bulk-bar" hidden>
+            <span><strong id="bulk-count">0</strong> {{ t('selected') }}</span>
+            <span class="spacer"></span>
+            {% if can_insert %}
+                <button class="btn btn--ghost btn--sm" type="button" data-bulk="duplicate">{{ t('Duplicate') }}</button>
+            {% endif %}
+            {% if can_delete %}
+                <button class="btn btn--danger btn--sm" type="button" data-bulk="delete">{{ t('Delete') }}</button>
+            {% endif %}
+            <button class="btn btn--ghost btn--sm" type="button" data-bulk="clear">{{ t('Clear') }}</button>
+        </div>
+
+        <div class="grid-scroll">
+            <table class="grid">
+                <thead>
                     <tr>
-                        {% for cell in row.cells %}
-                            <td class="{{ cell.class }}"{% if cell.title != '' %} title="{{ cell.title }}"{% endif %}>{{ cell.text }}</td>
-                        {% endfor %}
-                        {% if has_primary_key and row.key is defined %}
-                            <td class="row-actions">
-                                {% if can_update %}
-                                    <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key) }}">{{ t('Edit') }}</a>
-                                {% endif %}
-                                {% if can_delete %}
-                                    <a class="danger-link" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key ~ '/delete') }}">{{ t('Delete') }}</a>
-                                {% endif %}
-                            </td>
+                        {% if has_primary_key %}
+                            <th class="col-select"><input class="checkbox" type="checkbox" id="select-all" aria-label="{{ t('Select all') }}"></th>
                         {% endif %}
+                        {% for column in columns %}
+                            <th>
+                                <a class="grid-sort" href="{{ sort_urls[column.name] }}">
+                                    {{ column.name }}{% if sort == column.name %} <span class="sort-mark">{{ dir == 'asc' ? '↑' : '↓' }}</span>{% endif %}
+                                </a>
+                                <span class="col-type">{{ column.rawType }}</span>
+                            </th>
+                        {% endfor %}
+                        <th class="col-actions"></th>
                     </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="{{ columns|length + (has_primary_key ? 1 : 0) }}"><div class="empty">{{ t('No rows.') }}</div></td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr data-row-key="{{ row.key|default('') }}">
+                            {% if has_primary_key %}
+                                <td class="col-select">
+                                    <input class="checkbox row-select" type="checkbox" value="{{ row.key|default('') }}" aria-label="{{ t('Select row') }}">
+                                </td>
+                            {% endif %}
+                            {% for cell in row.cells %}
+                                {% set column = columns[loop.index0] %}
+                                {% set raw = row.raw[column.name] ?? null %}
+                                <td class="grid-cell {{ cell.class }}{% if editable and not column.generated and column.family != 'binary' and column.name not in pk_names %} is-editable{% endif %}"
+                                    data-column="{{ column.name }}"
+                                    data-key="{{ row.key|default('') }}"
+                                    data-value="{{ column.family == 'binary' ? '' : (raw is null ? '' : raw) }}"
+                                    data-null="{{ raw is null ? '1' : '0' }}"
+                                    data-type="{{ column.rawType }}"
+                                    data-family="{{ column.family }}"
+                                    data-nullable="{{ column.nullable ? '1' : '0' }}"
+                                    data-generated="{{ column.generated ? '1' : '0' }}"
+                                    data-has-default="{{ column.default is not null ? '1' : '0' }}"
+                                    {% if cell.title != '' %}title="{{ cell.title }}"{% endif %}>
+                                    <span class="cell-text">{{ cell.text }}</span>
+                                </td>
+                            {% endfor %}
+                            <td class="col-actions">
+                                <div class="row-actions">
+                                    {% if has_primary_key and can_update %}
+                                        <a class="icon-btn" title="{{ t('Edit row') }}" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key) }}">✎</a>
+                                    {% endif %}
+                                    {% if has_primary_key and can_insert %}
+                                        <button class="icon-btn row-duplicate" type="button" title="{{ t('Duplicate row') }}" data-key="{{ row.key }}">⧉</button>
+                                    {% endif %}
+                                    {% if has_primary_key and can_delete %}
+                                        <a class="icon-btn icon-btn--danger" title="{{ t('Delete row') }}" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key ~ '/delete') }}">✕</a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="{{ columns|length + (has_primary_key ? 2 : 1) }}"><div class="empty">{{ t('No rows.') }}</div></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager pager--modern">
+            <span class="muted">{{ first }}–{{ last }} {{ t('of') }} {{ total }}</span>
+            <span class="spacer"></span>
+            <span class="muted">{{ t('Rows per page') }}</span>
+            {% for option, option_url in size_urls %}
+                <a class="page-size {{ option == size ? 'is-active' : '' }}" href="{{ option_url }}">{{ option }}</a>
+            {% endfor %}
+            {% if prev_url %}
+                <a class="btn btn--ghost btn--sm" href="{{ prev_url }}">{{ t('Previous') }}</a>
+            {% endif %}
+            <span class="muted">{{ t('Page') }} {{ page }} / {{ pages }}</span>
+            {% if next_url %}
+                <a class="btn btn--ghost btn--sm" href="{{ next_url }}">{{ t('Next') }}</a>
+            {% endif %}
+        </div>
     </div>
 
     {% if not has_primary_key %}
         <p class="muted" style="margin-top:10px">{{ t('Editing is disabled for tables without a primary key.') }}</p>
     {% endif %}
+{% endblock %}
 
-    <div class="pager">
-        <span class="muted">{{ first }}–{{ last }} {{ t('of') }} {{ total }}</span>
-        <span class="spacer"></span>
-        <span class="muted">{{ t('Rows per page') }}</span>
-        {% for option, option_url in size_urls %}
-            <a class="page-size {{ option == size ? 'is-active' : '' }}" href="{{ option_url }}">{{ option }}</a>
-        {% endfor %}
-        {% if prev_url %}
-            <a class="btn btn--ghost btn--sm" href="{{ prev_url }}">{{ t('Previous') }}</a>
-        {% endif %}
-        <span class="muted">{{ t('Page') }} {{ page }} / {{ pages }}</span>
-        {% if next_url %}
-            <a class="btn btn--ghost btn--sm" href="{{ next_url }}">{{ t('Next') }}</a>
-        {% endif %}
-    </div>
+{% block scripts %}
+    <script src="{{ assets }}/browse.js?v={{ assets_version }}" defer></script>
 {% endblock %}

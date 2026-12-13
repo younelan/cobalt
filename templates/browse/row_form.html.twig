@@ -86,9 +86,22 @@
             {% endfor %}
         </div>
 
-        <div class="form-actions">
+        <div class="row-form__actions">
             <button class="btn" type="submit">{{ is_edit ? t('Save') : t('Insert') }}</button>
+            {% if is_edit %}
+                <button class="btn btn--ghost" type="submit" name="continue" value="1">{{ t('Save and continue') }}</button>
+            {% endif %}
             <a class="btn btn--ghost" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
         </div>
     </form>
+
+    {% if is_edit %}
+        <div class="row-form__extra">
+            <form method="post" action="{{ duplicate_url }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <button class="btn btn--ghost btn--sm" type="submit">{{ t('Duplicate row') }}</button>
+            </form>
+            <a class="btn btn--danger btn--sm" href="{{ delete_url }}">{{ t('Delete row') }}</a>
+        </div>
+    {% endif %}
 {% endblock %}

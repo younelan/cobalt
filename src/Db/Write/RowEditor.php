@@ -91,6 +91,53 @@ final class RowEditor
     }
 
     /**
+     * Update one column, optionally restoring its DEFAULT.
+     *
+     * @param array<string, string|int|float|null> $key
+     */
+    public function updateCell(array $key, string $column, string|int|float|null $value, bool $useDefault = false): void
+    {
+        if ($this->table->column($column) === null) {
+            throw new \InvalidArgumentException('Unknown column');
+        }
+
+        [$where, $whereParams] = $this->keyWhere($key);
+        $assignment = $this->quote($column) . ($useDefault ? ' = DEFAULT' : ' = ?');
+        $params = $useDefault ? [...$whereParams] : [$value, ...$whereParams];
+
+        $this->execute(
+            'UPDATE ' . $this->qualified() . ' SET ' . $assignment . $where,
+            $params,
+        );
+    }
+
+    /**
+     * Insert a copy of a row, leaving auto-increment and generated columns to the database.
+     *
+     * @param array<string, string|int|float|null> $key
+     */
+    public function duplicate(array $key): void
+    {
+        $row = $this->find($key);
+
+        if ($row === null) {
+            throw new \RuntimeException('Row not found');
+        }
+
+        $values = [];
+
+        foreach ($this->table->columns as $column) {
+            if ($column->autoIncrement || $column->generated) {
+                continue;
+            }
+
+            $values[$column->name] = $row[$column->name] ?? null;
+        }
+
+        $this->insert($values);
+    }
+
+    /**
      * @param array<string, string|int|float|null> $key
      */
     public function delete(array $key): void

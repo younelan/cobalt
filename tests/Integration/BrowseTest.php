@@ -7,6 +7,7 @@ namespace Cobalt\Tests\Integration;
 use Cobalt\App;
 use Cobalt\Db\Browse\TableBrowser;
 use Cobalt\Db\ConnectionFailed;
+use Cobalt\Db\RowKey;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\ServerConnection;
 use Cobalt\Http\Request;
@@ -268,6 +269,105 @@ final class BrowseTest extends TestCase
         self::assertSame(422, $response->status());
         self::assertStringContainsString('rejected', $response->body());
         self::assertSame('3', (string) $this->pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn());
+    }
+
+    public function testInlineCellUpdate(): void
+    {
+        $key = RowKey::encode(['id' => 1]);
+
+        $response = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/customers/cell',
+            [
+                '_token' => 'tok',
+                'key' => $key,
+                'column' => 'name',
+                'value' => 'Alicia',
+            ],
+        ));
+
+        self::assertSame(200, $response->status());
+        $data = json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($data['ok']);
+        self::assertSame('Alicia', $data['text']);
+        self::assertSame('Alicia', $this->pdo->query('SELECT name FROM customers WHERE id = 1')->fetchColumn());
+
+        $null = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/customers/cell',
+            [
+                '_token' => 'tok',
+                'key' => $key,
+                'column' => 'email',
+                'is_null' => '1',
+            ],
+        ));
+        self::assertSame(422, $null->status());
+        self::assertFalse(json_decode($null->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
+
+        $default = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/customers/cell',
+            [
+                '_token' => 'tok',
+                'key' => $key,
+                'column' => 'is_active',
+                'use_default' => '1',
+            ],
+        ));
+        self::assertSame(200, $default->status());
+        self::assertSame('1', (string) $this->pdo->query('SELECT is_active FROM customers WHERE id = 1')->fetchColumn());
+    }
+
+    public function testRowDuplicateAndSaveAndContinue(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch2 (id INT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(50))');
+        $this->pdo->exec("INSERT INTO scratch2 (label) VALUES ('one')");
+        $key = RowKey::encode(['id' => 1]);
+
+        $duplicated = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch2/row/' . $key . '/duplicate',
+            ['_token' => 'tok'],
+        ));
+        self::assertSame(302, $duplicated->status());
+        self::assertSame('2', (string) $this->pdo->query('SELECT COUNT(*) FROM scratch2')->fetchColumn());
+
+        $saved = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch2/row/' . RowKey::encode(['id' => 1]),
+            ['_token' => 'tok', 'label' => 'edited', 'continue' => '1'],
+        ));
+        self::assertSame(302, $saved->status());
+        self::assertStringContainsString('/row/', $saved->headers()['Location']);
+        self::assertSame('edited', $this->pdo->query('SELECT label FROM scratch2 WHERE id = 1')->fetchColumn());
+    }
+
+    public function testBulkDuplicateAndDelete(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch (id INT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(50))');
+        $this->pdo->exec("INSERT INTO scratch (label) VALUES ('one'), ('two')");
+        $keys = [RowKey::encode(['id' => 1]), RowKey::encode(['id' => 2])];
+
+        $duplicated = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch/rows/duplicate',
+            ['_token' => 'tok', 'keys' => $keys],
+        ));
+        self::assertSame(200, $duplicated->status());
+        self::assertSame(2, json_decode($duplicated->body(), true, 512, JSON_THROW_ON_ERROR)['count']);
+        self::assertSame('4', (string) $this->pdo->query('SELECT COUNT(*) FROM scratch')->fetchColumn());
+
+        $new = $this->pdo->query('SELECT id FROM scratch WHERE id > 2 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+        $newKeys = array_map(static fn ($id): string => RowKey::encode(['id' => (int) $id]), $new);
+
+        $deleted = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch/rows/delete',
+            ['_token' => 'tok', 'keys' => $newKeys],
+        ));
+        self::assertSame(200, $deleted->status());
+        self::assertSame('2', (string) $this->pdo->query('SELECT COUNT(*) FROM scratch')->fetchColumn());
     }
 
     public function testUnknownTableIs404(): void

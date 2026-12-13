@@ -411,4 +411,9 @@ return array (
   'SSL subject' => 'SSL subject',
   'Specified certificate' => 'Specified certificate',
   'None' => 'None',
+  'Click a cell to edit' => 'Click a cell to edit',
+  'selected' => 'selected',
+  'Duplicate' => 'Duplicate',
+  'Select row' => 'Select row',
+  'Duplicate row' => 'Duplicate row',
 );

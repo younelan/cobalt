@@ -161,6 +161,7 @@ final class BrowseController extends Controller
             'inserted' => 'Row inserted.',
             'updated' => 'Row updated.',
             'deleted' => 'Row deleted.',
+            'duplicated' => 'Row duplicated.',
             default => null,
         };
 
@@ -176,6 +177,10 @@ final class BrowseController extends Controller
             'can_update' => $server->privileges()?->allows('UPDATE', $catalog, $table->name) ?? true,
             'can_delete' => $server->privileges()?->allows('DELETE', $catalog, $table->name) ?? true,
             'export_url' => $this->tableUrl($request, $catalog, $table->name) . '/export.csv',
+            'cell_url' => $this->tableUrl($request, $catalog, $table->name) . '/cell',
+            'bulk_delete_url' => $this->tableUrl($request, $catalog, $table->name) . '/rows/delete',
+            'bulk_duplicate_url' => $this->tableUrl($request, $catalog, $table->name) . '/rows/duplicate',
+            'editable' => $primaryKey !== [] && ($server->privileges()?->allows('UPDATE', $catalog, $table->name) ?? true),
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
