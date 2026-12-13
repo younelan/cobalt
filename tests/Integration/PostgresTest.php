@@ -172,6 +172,22 @@ final class PostgresTest extends TestCase
         );
     }
 
+    public function testSuspendedDriverRefusesToConnect(): void
+    {
+        $path = sys_get_temp_dir() . '/cobalt-health-' . bin2hex(random_bytes(4)) . '.json';
+        file_put_contents($path, json_encode(['state' => 'pending', 'pid' => 999999, 'time' => time()]));
+        $health = new \Cobalt\Db\DriverHealth($path);
+
+        try {
+            ServerConnection::open($this->credentials(), null, $health);
+            self::fail('Expected the suspended driver to refuse');
+        } catch (\Cobalt\Db\ConnectionFailed $failed) {
+            self::assertSame(\Cobalt\Db\ConnectionFailed::SUSPENDED, $failed->reason);
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function testBrowsePageRenders(): void
     {
         $response = $this->app()->handle(Request::create(

@@ -17,10 +17,19 @@ final class ConnectionFailed extends RuntimeException
     public const HOST_NOT_ALLOWED = 'host_not_allowed';
     public const UNKNOWN = 'unknown';
     public const UNKNOWN_DATABASE = 'unknown_database';
+    public const SUSPENDED = 'suspended';
 
     private function __construct(public readonly string $reason, string $message)
     {
         parent::__construct($message);
+    }
+
+    public static function suspended(): self
+    {
+        return new self(
+            self::SUSPENDED,
+            'PostgreSQL was disabled after crashing PHP on connect. Use MySQL, fix PHP (reinstall or php-fpm), then retry.',
+        );
     }
 
     public static function fromPdo(PDOException $e): self
@@ -65,6 +74,7 @@ final class ConnectionFailed extends RuntimeException
             self::UNREACHABLE => 'Cannot reach the server. Check the host and port.',
             self::HOST_NOT_ALLOWED => 'This host is not allowed to connect.',
             self::UNKNOWN_DATABASE => 'That database does not exist on this server.',
+            self::SUSPENDED => 'PostgreSQL was disabled after crashing PHP on connect. Use MySQL, fix PHP (reinstall or php-fpm), then retry.',
             default => 'Connection failed.',
         };
     }

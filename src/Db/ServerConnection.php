@@ -26,9 +26,18 @@ final class ServerConnection
     ) {
     }
 
-    public static function open(Credentials $credentials, ?MetadataCache $cache = null): self
+    public static function open(Credentials $credentials, ?MetadataCache $cache = null, ?DriverHealth $health = null): self
     {
         $driver = Drivers::for($credentials->driver);
+        $health ??= new DriverHealth(dirname(__DIR__, 2) . '/storage/cache/pgsql-health.json');
+
+        if ($driver->key() === 'pgsql' && $health->isSuspended()) {
+            throw ConnectionFailed::suspended();
+        }
+
+        if ($driver->key() === 'pgsql') {
+            $health->begin();
+        }
 
         try {
             $pdo = new PDO(
@@ -38,7 +47,15 @@ final class ServerConnection
                 $driver->pdoOptions(),
             );
         } catch (PDOException $e) {
+            if ($driver->key() === 'pgsql') {
+                $health->success();
+            }
+
             throw ConnectionFailed::fromPdo($e);
+        }
+
+        if ($driver->key() === 'pgsql') {
+            $health->success();
         }
 
         return new self($pdo, $credentials, $driver, $cache);

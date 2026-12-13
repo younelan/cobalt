@@ -329,6 +329,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Driver circuit breaker: a marker is written before a PostgreSQL connect and cleared
+  on success; a marker left by a crashed process suspends PostgreSQL for 10 minutes and renders an
+  explanatory error instead of another empty page. Verified under Apache by planting a crashed
+  marker: the login POST returned 422 with the explanation. 123 unit tests + 68 integration tests.
 - 2026-12-13 — CLI `schema:dump` gains `--driver=pgsql` (default port 5432, database required);
   the login hint now says the PostgreSQL database field is optional. Verified dumping the local
   `postgres` database.
