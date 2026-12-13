@@ -13,7 +13,13 @@
         <section class="panel login__card">
             <div class="login__head">
                 <h1>{{ t('Connect to a server') }}</h1>
-                <p class="muted">{{ t('Use the database credentials. They are kept in this session and never stored.') }}</p>
+                <p class="muted">
+                    {% if account_mode %}
+                        {{ t('Accounts are enabled. Sign in with your cobalt account.') }}
+                    {% else %}
+                        {{ t('Use the database credentials. They are kept in this session and never stored.') }}
+                    {% endif %}
+                </p>
             </div>
 
             {% if error %}
@@ -22,6 +28,20 @@
 
             <form method="post" action="{{ url('/login') }}">
                 <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+
+                {% if account_mode %}
+                    <div class="field">
+                        <label for="username">{{ t('Username') }}</label>
+                        <input class="input" id="username" name="username" value="{{ username|default('') }}"
+                               autocomplete="username" autocapitalize="off" spellcheck="false" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="password">{{ t('Password') }}</label>
+                        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+                    </div>
+                {% else %}
+
 
                 <div class="field">
                     <label for="driver">{{ t('Engine') }}</label>
@@ -57,8 +77,10 @@
                     <input class="input" id="password" name="password" type="password" autocomplete="current-password">
                 </div>
 
+                {% endif %}
+
                 <div class="form-actions">
-                    <button class="btn btn--lg" type="submit">{{ t('Connect') }}</button>
+                    <button class="btn btn--lg" type="submit">{{ account_mode ? t('Sign in') : t('Connect') }}</button>
                 </div>
             </form>
 

@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ t('Connections') }} — {{ app.name }}{% endblock %}
+
+{% block body %}
+<div class="login">
+    <header class="login__top">
+        {% include '_brand.html.twig' %}
+        <div class="head-actions">
+            <span class="muted">{{ t('Signed in as') }} <strong>{{ username }}</strong></span>
+            {% include '_theme_toggle.html.twig' %}
+            <form method="post" action="{{ url('/logout') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                <button class="btn btn--ghost btn--sm" type="submit">{{ t('Sign out') }}</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="login__body">
+        <section class="panel" style="width:min(760px,100%);margin:auto">
+            <div class="panel__head">
+                <h2>{{ t('Connections') }}</h2>
+            </div>
+
+            {% if connections is empty %}
+                <div class="empty">{{ t('No saved connections yet.') }}</div>
+            {% else %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('Name') }}</th>
+                            <th>{{ t('Engine') }}</th>
+                            <th>{{ t('Host') }}</th>
+                            <th class="actions-cell"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for connection in connections %}
+                            <tr>
+                                <td class="mono">{{ connection.name }}</td>
+                                <td class="muted">{{ connection.driver }}</td>
+                                <td class="mono">
+                                    {{ connection.host }}{{ connection.database_name is not empty ? ' / ' ~ connection.database_name : '' }}
+                                </td>
+                                <td class="actions-cell">
+                                    <form method="post" action="{{ url('/connections/' ~ connection.id ~ '/select') }}">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <button class="link-button" type="submit">
+                                            {{ connection.id == selected ? t('Selected') : t('Use') }}
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ url('/connections/' ~ connection.id ~ '/delete') }}">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <button class="link-button danger-link" type="submit">{{ t('Delete') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            <h2 style="margin-top:22px">{{ t('Add connection') }}</h2>
+            {% if error %}
+                <p class="alert alert--error">{{ t(error) }}</p>
+            {% endif %}
+
+            <form method="post" action="{{ url('/connections') }}">
+                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="c-name">{{ t('Name') }}</label>
+                        <input class="input" id="c-name" name="name" value="{{ old.name|default('') }}" placeholder="Local MySQL" required>
+                    </div>
+                    <div class="field">
+                        <label for="c-driver">{{ t('Engine') }}</label>
+                        <select class="select" id="c-driver" name="driver">
+                            <option value="mysql">MySQL / MariaDB</option>
+                            <option value="pgsql">PostgreSQL</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="c-host">{{ t('Host') }}</label>
+                        <input class="input" id="c-host" name="host" value="{{ old.host|default('localhost') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="c-port">{{ t('Port') }}</label>
+                        <input class="input" id="c-port" name="port" value="{{ old.port|default('') }}" placeholder="3306">
+                    </div>
+                    <div class="field">
+                        <label for="c-user">{{ t('Username') }}</label>
+                        <input class="input" id="c-user" name="username" value="{{ old.username|default('') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="c-pass">{{ t('Password') }}</label>
+                        <input class="input" id="c-pass" name="password" type="password" autocomplete="new-password">
+                    </div>
+                    <div class="field">
+                        <label for="c-db">{{ t('Database') }}</label>
+                        <input class="input" id="c-db" name="database" value="{{ old.database|default('') }}" placeholder="postgres">
+                        <span class="hint">{{ t('PostgreSQL only. MySQL picks the database later.') }}</span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn" type="submit">{{ t('Save connection') }}</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

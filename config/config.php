@@ -19,7 +19,8 @@ return [
     // true = /cobalt/databases, requires the server to route everything to public/index.php.
     'pretty_urls' => false,
 
-    // v1 ships direct mode only: credentials come from the login form, nothing persisted.
+    // 'direct' = database credentials only (default). 'account' = cobalt users with saved
+    // connections; requires config/app_key.php (php bin/cobalt key:generate).
     'auth_mode' => 'direct',
 
     'session_name' => 'cobalt_ssid',

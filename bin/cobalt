@@ -13,6 +13,8 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\Credentials;
 use Cobalt\Db\ServerConnection;
+use Cobalt\Store\AccountStore;
+use Cobalt\Store\Crypto;
 
 /**
  * Minimal --key=value / --key value parser.
@@ -55,13 +57,60 @@ function cobalt_usage(): void
 
           schema:dump --database=<name> [--host=127.0.0.1] [--port=3306]
                       [--user=root] [--password=]
+              Print the introspected model of one database as JSON.
 
-        Prints the introspected model of one database as JSON.
+          key:generate [--path=config/app_key.php]
+              Create the application key used to encrypt saved connection passwords.
+
+          user:create --username=<name> [--store=config/cobalt.sqlite]
+              Create a cobalt account for account mode; prompts for the password.
         TXT . PHP_EOL);
 }
 
 $parsed = cobalt_parse(array_slice($argv, 1));
 $options = $parsed['options'];
+$root = dirname(__DIR__);
+
+if ($parsed['command'] === 'key:generate') {
+    $path = $options['path'] ?? $root . '/config/app_key.php';
+
+    if (is_file($path)) {
+        fwrite(STDERR, 'cobalt: the key already exists at ' . $path . PHP_EOL);
+        exit(1);
+    }
+
+    Crypto::generateKeyFile($path);
+    echo 'Wrote ' . $path . PHP_EOL;
+    exit(0);
+}
+
+if ($parsed['command'] === 'user:create') {
+    $username = $options['username'] ?? '';
+
+    if ($username === '') {
+        cobalt_usage();
+        exit(2);
+    }
+
+    $store = new AccountStore($options['store'] ?? $root . '/config/cobalt.sqlite');
+    $password = (string) readline('Password (min 8): ');
+    $repeat = (string) readline('Repeat: ');
+
+    if ($password !== $repeat) {
+        fwrite(STDERR, "cobalt: passwords do not match\n");
+        exit(1);
+    }
+
+    try {
+        $store->createUser($username, $password);
+    } catch (Throwable $failed) {
+        fwrite(STDERR, 'cobalt: ' . $failed->getMessage() . PHP_EOL);
+        exit(1);
+    }
+
+    echo 'Created user ' . $username . PHP_EOL;
+    exit(0);
+}
 
 if ($parsed['command'] !== 'schema:dump' || !isset($options['database'])) {
     cobalt_usage();

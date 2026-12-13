@@ -35,11 +35,27 @@ final class AuthController
     {
         return Response::html($this->view->render('login.html.twig', [
             'error' => $this->errorFromQuery($request),
+            'account_mode' => $this->auth->accountMode(),
         ]));
     }
 
     public function login(Request $request): Response
     {
+        if ($this->auth->accountMode()) {
+            $username = trim((string) ($request->post['username'] ?? ''));
+            $password = (string) ($request->post['password'] ?? '');
+
+            if ($this->auth->loginAccount($username, $password)) {
+                return Response::redirect($request->url('/connections'));
+            }
+
+            return Response::html($this->view->render('login.html.twig', [
+                'error' => 'Those credentials were not accepted.',
+                'account_mode' => true,
+                'username' => $username,
+            ]), 422);
+        }
+
         $credentials = Credentials::fromInput($request->post);
 
         if ($credentials === null) {
@@ -80,6 +96,7 @@ final class AuthController
             'error' => $messageKey,
             'host' => (string) ($input['host'] ?? ''),
             'username' => (string) ($input['username'] ?? ''),
+            'account_mode' => false,
         ]), 422);
     }
 }

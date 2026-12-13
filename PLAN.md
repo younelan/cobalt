@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M9 accounts
-**Next:** M10 extras, plus finishing Postgres (schemas beyond public, HTTP verification)
+**Now:** M10 extras
+**Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
@@ -59,7 +59,7 @@ phpMyAdmin's cookie auth does.
 | Generate migration SQL from a diff | done | M2.5 |
 | Apply a migration to a target with preview | done | M7 |
 | Postgres support | done (public schema) | M8 |
-| Cobalt accounts, several saved connections | after v1 | M9 |
+| Cobalt accounts, several saved connections | done | M9 |
 | Export / import | after v1 | M10 |
 
 ## M0 — Bootstrap
@@ -187,8 +187,14 @@ The model every screen is generated from. ~2–3 sessions.
   - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
         three-line probe). CLI and PHPUnit are fine, so this is an environment fault — needs
         `php`/Apache reinstalled or php-fpm before PG can be exercised from the GUI here.
-- **M9 Accounts** — cobalt accounts, several saved connections each, credential encryption at
-  rest. Key stored in `config/`, so it protects a stolen file or backup, not a compromised host.
+- **M9 Accounts** — done:
+  - [x] Account mode (`auth_mode = account`) with username/password login (`password_hash`)
+  - [x] Saved connections per account (name, engine, host, port, user, database), passwords
+        encrypted with AES-256-GCM; key in `config/app_key.php`, store in `config/cobalt.sqlite`
+  - [x] Connection picker, select/delete; middleware requires a selected connection for other pages
+  - [x] `php bin/cobalt key:generate` and `user:create --username=...`
+  - Limits: no self-service signup or password reset, no roles between accounts; key beside the
+    data protects files/backups, not a compromised host (as recorded earlier)
 - **M10 Extras** — export CSV / SQL, import, create / drop database, port `init.php` translations.
 
 ## v1 definition
@@ -245,6 +251,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D26** Account mode stores data in SQLite under `config/` (outside the docroot) and encrypts
+  connection passwords with AES-256-GCM under `config/app_key.php`. Direct mode is untouched and
+  remains the default; switching modes is a config change, not a data migration.
 - **D25** The driver seam is four small interfaces (`Driver`, `Introspector`, `Ddl`, plus the
   existing model), not a query abstraction. Postgres v1 covers the `public` schema and the
   database named at login; cross-database comparison needs a second connection and is deferred.
@@ -306,6 +315,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M9 done. Account mode: cobalt users with saved connections, AES-256-GCM-encrypted
+  passwords, connection picker, and a middleware gate that forces a connection before other pages.
+  CLI gains `key:generate` and `user:create`. 115 unit tests + 63 integration tests, including
+  account login and picker over HTTP. Found and fixed an empty-secret encryption edge case.
 - 2026-12-13 — M8 implemented. Driver seam with MySQL and Postgres drivers: DSN, quoting,
   capabilities, introspection, DDL, type families, login engine/database selection and PG error
   mapping. Postgres runs browse/CRUD/DDL/console and is covered by `PostgresTest`; 110 unit tests

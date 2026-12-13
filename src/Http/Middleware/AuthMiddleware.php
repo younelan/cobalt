@@ -26,6 +26,14 @@ final class AuthMiddleware
             return Response::redirect($request->url('/login'));
         }
 
+        if ($this->auth->accountMode() && $this->auth->check() && $this->auth->credentials() === null) {
+            $allowed = $request->path === '/connections' || str_starts_with($request->path, '/connections/');
+
+            if (!$allowed) {
+                return Response::redirect($request->url('/connections'));
+            }
+        }
+
         return $next($request);
     }
 }

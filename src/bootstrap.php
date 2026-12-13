@@ -6,8 +6,10 @@ defined('COBALT') || exit;
 
 use Cobalt\App;
 use Cobalt\Http\Auth;
+use Cobalt\Store\AccountStore;
 use Cobalt\Http\Controller\AuthController;
 use Cobalt\Http\Controller\CompareController;
+use Cobalt\Http\Controller\ConnectionsController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
 use Cobalt\Http\Controller\DdlController;
@@ -70,7 +72,14 @@ return static function (Request $request, array $config): App {
 
     $view = new View($twig);
 
-    $auth = new Auth();
+    $mode = (string) ($config['auth_mode'] ?? 'direct');
+    $auth = $mode === 'account'
+        ? new Auth(
+            'account',
+            new AccountStore((string) ($config['account_store'] ?? $root . '/config/cobalt.sqlite')),
+            (string) ($config['app_key_file'] ?? $root . '/config/app_key.php'),
+        )
+        : new Auth();
     $authController = new AuthController($auth, $view);
     $databaseController = new DatabaseController($auth, $view);
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
@@ -78,6 +87,7 @@ return static function (Request $request, array $config): App {
     $rowController = new RowController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $ddlController = new DdlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $sqlController = new SqlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $connectionsController = new ConnectionsController($auth, $view);
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -103,6 +113,10 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/ddl/apply', [$ddlController, 'apply']);
     $router->get('/sql', [$sqlController, 'index']);
     $router->post('/sql', [$sqlController, 'run']);
+    $router->get('/connections', [$connectionsController, 'index']);
+    $router->post('/connections', [$connectionsController, 'store']);
+    $router->post('/connections/{id}/select', [$connectionsController, 'select']);
+    $router->post('/connections/{id}/delete', [$connectionsController, 'delete']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);
