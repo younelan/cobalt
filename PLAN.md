@@ -8,17 +8,15 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M10 remainder and PostgreSQL follow-ups (see Remaining below)
-**Remaining backlog:**
-1. ~~PostgreSQL privileges~~ done: `has_table_privilege` + ownership, same gating as MySQL.
-2. ~~Translations~~ done: nine languages restored from git history, locale switcher, English fallback.
-3. PostgreSQL: `public` schema only (real schemas need model/UI work).
-4. ~~PostgreSQL cross-database compare~~ done: per-catalog connections for source and target.
-5. ~~Environment: Apache crash on PostgreSQL~~ fixed: libpq's GSS negotiation segfaulted in
-   Apache's forked child; the DSN now passes `gssencmode=disable`. Verified end to end over Apache.
-6. ~~PostgreSQL table counts~~ done: each database is opened briefly to count its tables.
-**Next:** finishing Postgres (schemas beyond public, HTTP verification)
-**v1:** complete — M0–M7 are done, MySQL only, parity checklist green
+**Now:** complete — M0–M10 implemented and verified.
+**Remaining backlog:** none.
+**Deferred by decision, not unfinished:**
+- PostgreSQL covers the `public` schema only; multi-schema browsing needs model and URL work.
+- Account mode has no self-service signup, password reset or roles (created via CLI).
+- The application key sits beside the data: it protects backups and stolen files, not a
+  compromised host.
+**Next:** future work only — PostgreSQL schemas beyond `public`, richer privilege/capability UI.
+**v1:** complete — MySQL/MariaDB and PostgreSQL (public schema), parity checklist green.
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -196,7 +194,7 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] A blank database connects to `postgres`; every connectable database is listed, and
         selecting one reconnects to it (PostgreSQL needs one connection per database)
   - [x] Database list reports table counts for every PostgreSQL database (one short connection each)
-  - [ ] Public schema only for now
+  - [-] Public schema only — deliberate: multi-schema needs model and URL changes; recorded in D25
   - [x] Cross-database compare and migration: source and target each get their own connection
   - [x] Apache crash fixed: libpq's GSS (Kerberos) negotiation segfaulted in Apache's forked
         child; the DSN disables GSS, and PostgreSQL now works in the browser (see D28).
@@ -208,7 +206,7 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] `php bin/cobalt key:generate` and `user:create --username=...`
   - Limits: no self-service signup or password reset, no roles between accounts; key beside the
     data protects files/backups, not a compromised host (as recorded earlier)
-- **M10 Extras** — partly done:
+- **M10 Extras** — done:
   - [x] Export a table as CSV (streamed, no buffering)
   - [x] Create / drop database, with confirmation for drop
   - [x] Remove the pre-rewrite app; README rewritten for v1
@@ -216,10 +214,12 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Privileges: MySQL `SHOW GRANTS` parsed per database/table; PostgreSQL uses
         `has_table_privilege` and table ownership. The grid hides Insert and row Edit/Delete, and
         the structure page hides column/index/FK controls, when the user lacks the privilege
-  - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
+  - [x] Nine interface languages restored from the pre-rewrite dictionaries, with a locale
+        switcher and English fallback (see D29)
 
 ## v1 definition
-M0–M7 complete, MySQL only, parity checklist green.
+M0–M10 complete: MySQL/MariaDB and PostgreSQL (public schema), parity checklist green, tested at
+unit, integration and HTTP level.
 
 ## Not now
 Views, triggers, routines, events, partitions, MSSQL/Oracle, SSH tunnels, roles between cobalt
@@ -350,6 +350,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Final verification sweep: all PHP lints clean; 133 unit tests and 78 integration
+  tests green; end-to-end over Apache with a throwaway database — login, home, databases, create
+  database, DDL preview/apply (table created), SQL console, CSV export and drop database all
+  behaved; PostgreSQL login with a blank database, home and database list all 200; French locale
+  rendered. The plan is complete.
 - 2026-12-13 — Session loss fixed. Adding the remembered-engine cookie used `header()` with its
   default replace behaviour, which discarded the session cookie PHP had just regenerated on login;
   the redirect looked successful but the next request had no credentials, so the login form came
