@@ -46,4 +46,11 @@ interface Driver
     public function currentUser(PDO $pdo): string;
 
     public function userAdmin(PDO $pdo): UserAdmin;
+
+    /**
+     * Engine-level table metadata for the structure page (labels => values).
+     *
+     * @return array<string, string>
+     */
+    public function tableDetails(PDO $pdo, string $schema, string $table): array;
 }

@@ -1,0 +1,50 @@
+{% extends 'shell.html.twig' %}
+
+{% set labels = {'rename': t('Rename table'), 'truncate': t('Empty table'), 'drop': t('Drop table')} %}
+{% set warnings = {
+    'rename': t('Change the table name. Existing links to the old name stop working.'),
+    'truncate': t('Delete every row in this table. The structure stays. This cannot be undone.'),
+    'drop': t('Delete this table and all of its rows. This cannot be undone.')
+} %}
+
+{% block title %}{{ labels[mode] }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ cancel_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ labels[mode] }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ labels[mode] }}</h1>
+            <p class="mono muted">{{ table.schema }}.{{ table.name }}</p>
+        </div>
+    </div>
+
+    {% if error %}<p class="alert alert--error">{{ error }}</p>{% endif %}
+
+    <form method="post" action="{{ action_url }}" class="panel" style="max-width:620px">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <p>{{ warnings[mode] }}</p>
+
+        {% if mode == 'rename' %}
+            <div class="field" style="margin-top:12px">
+                <label for="new-name">{{ t('New name') }}</label>
+                <input class="input" id="new-name" name="new_name" value="{{ table.name }}" required>
+            </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <button class="btn {{ mode == 'rename' ? '' : 'btn--danger' }}" type="submit">{{ mode == 'rename' ? t('Rename') : (mode == 'truncate' ? t('Empty table') : t('Drop table')) }}</button>
+            <a class="btn btn--ghost" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

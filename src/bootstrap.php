@@ -19,6 +19,7 @@ use Cobalt\Http\Controller\ImportController;
 use Cobalt\Http\Controller\UserController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Http\Controller\SqlController;
+use Cobalt\Http\Controller\TableAdminController;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Middleware\AuthMiddleware;
@@ -100,6 +101,7 @@ return static function (Request $request, array $config): App {
     $importController = new ImportController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $userController = new UserController($auth, $view);
     $gridController = new GridController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $tableAdminController = new TableAdminController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -121,6 +123,13 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/{table}/import', [$importController, 'form']);
     $router->post('/databases/{catalog}/{table}/import', [$importController, 'run']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);
+    $router->get('/databases/{catalog}/{table}/rename', [$tableAdminController, 'renameForm']);
+    $router->post('/databases/{catalog}/{table}/rename', [$tableAdminController, 'rename']);
+    $router->get('/databases/{catalog}/{table}/truncate', [$tableAdminController, 'truncateForm']);
+    $router->post('/databases/{catalog}/{table}/truncate', [$tableAdminController, 'truncate']);
+    $router->get('/databases/{catalog}/{table}/drop', [$tableAdminController, 'dropForm']);
+    $router->post('/databases/{catalog}/{table}/drop', [$tableAdminController, 'drop']);
+    $router->post('/databases/{catalog}/{table}/maintain', [$tableAdminController, 'maintain']);
     $router->get('/databases/{catalog}/{table}/row/new', [$rowController, 'create']);
     $router->post('/databases/{catalog}/{table}/row', [$rowController, 'store']);
     $router->get('/databases/{catalog}/{table}/row/{key}', [$rowController, 'edit']);

@@ -46,7 +46,13 @@
                     {% for type in types %}
                         <option value="{{ type }}" {{ editing and column.rawType == type ? 'selected' : '' }}>{{ type }}</option>
                     {% endfor %}
+                    {% if editing and column.rawType not in types %}
+                        <option value="{{ column.rawType }}" selected>{{ column.rawType }}</option>
+                    {% endif %}
                 </select>
+                {% if editing and column.collation %}
+                    <span class="hint">{{ t('Collation') }}: <span class="mono">{{ column.collation }}</span></span>
+                {% endif %}
             </div>
 
             <div class="field">
@@ -54,6 +60,13 @@
                 <input class="input" id="column-default" name="default" value="{{ editing ? (column.default ?? '') : '' }}" placeholder="—">
             </div>
         </div>
+
+        {% if can_comment %}
+            <div class="field" style="margin-top:12px">
+                <label for="column-comment">{{ t('Comment') }}</label>
+                <input class="input" id="column-comment" name="comment" value="{{ editing ? column.comment : '' }}" maxlength="1024">
+            </div>
+        {% endif %}
 
         <div class="form-meta" style="margin-top:12px">
             <label class="check">

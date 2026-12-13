@@ -37,7 +37,7 @@
             </div>
             <div class="field">
                 <label for="index-columns">{{ t('Columns') }}</label>
-                <input class="input" id="index-columns" name="columns" placeholder="email, created_at" required>
+                <input class="input" id="index-columns" name="columns" value="{{ columns }}" placeholder="email, created_at" required>
                 <span class="hint">{{ t('Comma-separated, in index order.') }}</span>
             </div>
         </div>

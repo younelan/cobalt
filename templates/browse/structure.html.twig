@@ -2,9 +2,7 @@
 
 {% block title %}{{ table.name }} — {{ t('Structure') }}{% endblock %}
 
-{% block sidebar %}
-    {% include '_sidebar.html.twig' %}
-{% endblock %}
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
 
 {% block content %}
     <div class="crumbs">
@@ -13,12 +11,18 @@
         <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
         <span>/</span>
         <span class="mono">{{ table.name }}</span>
+        <span>/</span>
+        <span>{{ t('Structure') }}</span>
     </div>
 
     <div class="page-head">
         <div>
             <h1 class="mono">{{ table.name }}</h1>
-            <p class="muted">{{ table.engine }} · {{ size }}</p>
+            <p class="muted">
+                <span class="badge">{{ table.engine }}</span>
+                {% if table_details['Collation'] is defined %}<span class="badge">{{ table_details['Collation'] }}</span>{% endif %}
+                <span class="badge">{{ table.schema }}</span>
+            </p>
         </div>
         <div class="head-actions">
             <div class="tabs">
@@ -26,141 +30,193 @@
                 <a class="tab is-active" href="{{ current_url }}">{{ t('Structure') }}</a>
             </div>
             {% if can_alter %}
-                <a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
+                <a class="btn btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
                 <a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>
                 <a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>
             {% endif %}
         </div>
     </div>
 
-    {% if message %}
-        <p class="alert alert--success">{{ t(message) }}</p>
+    {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
+    {% if maintenance_error %}<p class="alert alert--error">{{ maintenance_error }}</p>{% endif %}
+
+    <div class="stats structure-stats">
+        <div class="stat"><span class="stat__value">{{ table.rows|number_format }}</span><span class="stat__label">{{ t('Rows') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ size }}</span><span class="stat__label">{{ t('Size') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ table.columns|length }}</span><span class="stat__label">{{ t('Columns') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ table.indexes|length }}</span><span class="stat__label">{{ t('Indexes') }}</span></div>
+        <div class="stat"><span class="stat__value">{{ table.foreignKeys|length }}</span><span class="stat__label">{{ t('Foreign keys') }}</span></div>
+        {% if table_details['Auto increment'] is defined %}
+            <div class="stat"><span class="stat__value mono">{{ table_details['Auto increment'] }}</span><span class="stat__label">{{ t('Auto increment') }}</span></div>
+        {% endif %}
+    </div>
+
+    {% if table_details is not empty %}
+        <section class="panel" style="margin-bottom:16px">
+            <div class="panel__head"><h2>{{ t('Table details') }}</h2></div>
+            <div class="detail-chips">
+                {% for label, value in table_details %}
+                    <div class="detail-chip"><span>{{ t(label) }}</span><strong class="mono">{{ value }}</strong></div>
+                {% endfor %}
+            </div>
+        </section>
     {% endif %}
 
     <section class="panel">
-        <div class="panel__head"><h2>{{ t('Columns') }} <span class="badge">{{ table.columns|length }}</span></h2></div>
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>{{ t('Name') }}</th>
-                    <th>{{ t('Type') }}</th>
-                    <th>{{ t('Nullable') }}</th>
-                    <th>{{ t('Default') }}</th>
-                    <th>{{ t('Extra') }}</th>
-                    <th>{{ t('Comment') }}</th>
-                    <th class="actions-cell">{{ t('Actions') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for column in table.columns %}
-                    <tr>
-                        <td class="mono muted">{{ column.position }}</td>
-                        <td class="mono">{{ column.name }}</td>
-                        <td class="mono">{{ column.rawType }}</td>
-                        <td class="muted">{{ column.nullable ? t('yes') : t('no') }}</td>
-                        <td class="mono">{{ column.default is null ? '—' : column.default }}</td>
-                        <td class="muted">
-                            {% if column.autoIncrement %}auto_increment{% endif %}
-                            {% if column.generated %}generated{% endif %}
-                        </td>
-                        <td class="muted">{{ column.comment }}</td>
-                        <td class="actions-cell">
-                            {% if can_alter %}
-                            <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/ddl/column/' ~ column.name|url_encode ~ '/edit') }}">{{ t('Edit') }}</a>
-                            <form method="post" action="{{ preview_url }}" class="link-form">
-                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                                <input type="hidden" name="op" value="drop_column">
-                                <input type="hidden" name="table" value="{{ table.name }}">
-                                <input type="hidden" name="column" value="{{ column.name }}">
-                                <input type="hidden" name="back" value="{{ current_url }}">
-                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
-                            </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
-    <section class="panel" style="margin-top:16px">
-        <div class="panel__head"><h2>{{ t('Indexes') }} <span class="badge">{{ table.indexes|length }}</span></h2></div>
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>{{ t('Name') }}</th>
-                    <th>{{ t('Unique') }}</th>
-                    <th>{{ t('Type') }}</th>
-                    <th>{{ t('Columns') }}</th>
-                    <th class="actions-cell">{{ t('Actions') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for index in table.indexes %}
-                    <tr>
-                        <td class="mono">{{ index.name }}</td>
-                        <td class="muted">{{ index.unique ? t('yes') : t('no') }}</td>
-                        <td class="mono">{{ index.type }}</td>
-                        <td class="mono">{{ index.columnNames|join(', ') }}</td>
-                        <td class="actions-cell">
-                            {% if can_alter %}
-                            <form method="post" action="{{ preview_url }}" class="link-form">
-                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                                <input type="hidden" name="op" value="drop_index">
-                                <input type="hidden" name="table" value="{{ table.name }}">
-                                <input type="hidden" name="index" value="{{ index.name }}">
-                                <input type="hidden" name="back" value="{{ current_url }}">
-                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
-                            </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
-    <section class="panel" style="margin-top:16px">
-        <div class="panel__head"><h2>{{ t('Foreign keys') }} <span class="badge">{{ table.foreignKeys|length }}</span></h2></div>
-        {% if table.foreignKeys is empty %}
-            <div class="empty">{{ t('No foreign keys.') }}</div>
-        {% else %}
-            <table class="table">
+        <div class="panel__head">
+            <h2>{{ t('Columns') }} <span class="badge">{{ table.columns|length }}</span></h2>
+            {% if can_alter %}<a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>{% endif %}
+        </div>
+        <div class="table-wrap">
+            <table class="table table--tight structure-table">
                 <thead>
                     <tr>
+                        <th>#</th>
                         <th>{{ t('Name') }}</th>
-                        <th>{{ t('Columns') }}</th>
-                        <th>{{ t('References') }}</th>
-                        <th>{{ t('On delete') }}</th>
-                        <th>{{ t('On update') }}</th>
+                        <th>{{ t('Type') }}</th>
+                        <th>{{ t('Null') }}</th>
+                        <th>{{ t('Default') }}</th>
+                        <th>{{ t('Extra') }}</th>
+                        <th>{{ t('Comment') }}</th>
                         <th class="actions-cell">{{ t('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for key in table.foreignKeys %}
+                    {% for column in table.columns %}
                         <tr>
-                            <td class="mono">{{ key.name }}</td>
-                            <td class="mono">{{ key.columns|join(', ') }}</td>
-                            <td class="mono">{{ key.referencedTable }}({{ key.referencedColumns|join(', ') }})</td>
-                            <td class="muted">{{ key.onDelete }}</td>
-                            <td class="muted">{{ key.onUpdate }}</td>
+                            <td class="mono muted">{{ column.position }}</td>
+                            <td>
+                                <span class="mono">{{ column.name }}</span>
+                                {% for key in column_keys[column.name] %}
+                                    <span class="badge {{ key == 'PRI' ? 'badge--ok' : (key == 'FK' ? 'badge--warn' : '') }}">{{ key }}</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                <span class="mono">{{ column.rawType }}</span>
+                                {% if column.collation %}<span class="col-type">{{ column.collation }}</span>{% endif %}
+                            </td>
+                            <td>{{ column.nullable ? t('yes') : t('no') }}</td>
+                            <td class="mono">{{ column.default is null ? '—' : column.default }}</td>
+                            <td class="muted">
+                                {% if column.autoIncrement %}<span class="badge">{{ t('auto_increment') }}</span>{% endif %}
+                                {% if column.generated %}<span class="badge">{{ t('generated') }}</span>{% endif %}
+                                {% if column.family == 'enum' or column.family == 'set' %}<span class="badge">{{ column.family }}</span>{% endif %}
+                            </td>
+                            <td class="muted">{{ column.comment }}</td>
                             <td class="actions-cell">
                                 {% if can_alter %}
-                                <form method="post" action="{{ preview_url }}" class="link-form">
-                                    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
-                                    <input type="hidden" name="op" value="drop_foreign_key">
-                                    <input type="hidden" name="table" value="{{ table.name }}">
-                                    <input type="hidden" name="foreign_key" value="{{ key.name }}">
-                                    <input type="hidden" name="back" value="{{ current_url }}">
-                                    <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
-                                </form>
+                                    <a class="icon-btn" title="{{ t('Edit column') }}" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/ddl/column/' ~ column.name|url_encode ~ '/edit') }}">✎</a>
+                                    <a class="icon-btn" title="{{ t('Index this column') }}" href="{{ add_index_url }}?column={{ column.name|url_encode }}">＋</a>
+                                    <form method="post" action="{{ preview_url }}" class="link-form">
+                                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="op" value="drop_column">
+                                        <input type="hidden" name="table" value="{{ table.name }}">
+                                        <input type="hidden" name="column" value="{{ column.name }}">
+                                        <input type="hidden" name="back" value="{{ current_url }}">
+                                        <button class="icon-btn icon-btn--danger" type="submit" title="{{ t('Drop column') }}">✕</button>
+                                    </form>
                                 {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
+    </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head">
+            <h2>{{ t('Indexes') }} <span class="badge">{{ table.indexes|length }}</span></h2>
+            {% if can_alter %}<a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>{% endif %}
+        </div>
+        {% if table.indexes is empty %}
+            <div class="empty">{{ t('No indexes.') }}</div>
+        {% else %}
+            <div class="table-wrap">
+                <table class="table table--tight structure-table">
+                    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Type') }}</th><th>{{ t('Unique') }}</th><th>{{ t('Columns') }}</th><th class="actions-cell">{{ t('Actions') }}</th></tr></thead>
+                    <tbody>
+                        {% for index in table.indexes %}
+                            <tr>
+                                <td class="mono">{{ index.name }}</td>
+                                <td class="mono">{{ index.type }}</td>
+                                <td>{{ index.unique ? t('yes') : t('no') }}</td>
+                                <td class="mono">{{ index.columnNames|join(', ') }}</td>
+                                <td class="actions-cell">
+                                    {% if can_alter and not index.isPrimary() %}
+                                        <form method="post" action="{{ preview_url }}" class="link-form">
+                                            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="op" value="drop_index">
+                                            <input type="hidden" name="table" value="{{ table.name }}">
+                                            <input type="hidden" name="index" value="{{ index.name }}">
+                                            <input type="hidden" name="back" value="{{ current_url }}">
+                                            <button class="icon-btn icon-btn--danger" type="submit" title="{{ t('Drop index') }}">✕</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
     </section>
+
+    <section class="panel" style="margin-top:16px">
+        <div class="panel__head">
+            <h2>{{ t('Foreign keys') }} <span class="badge">{{ table.foreignKeys|length }}</span></h2>
+            {% if can_alter %}<a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>{% endif %}
+        </div>
+        {% if table.foreignKeys is empty %}
+            <div class="empty">{{ t('No foreign keys.') }}</div>
+        {% else %}
+            <div class="table-wrap">
+                <table class="table table--tight structure-table">
+                    <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Columns') }}</th><th>{{ t('References') }}</th><th>{{ t('On delete') }}</th><th>{{ t('On update') }}</th><th class="actions-cell">{{ t('Actions') }}</th></tr></thead>
+                    <tbody>
+                        {% for key in table.foreignKeys %}
+                            <tr>
+                                <td class="mono">{{ key.name }}</td>
+                                <td class="mono">{{ key.columns|join(', ') }}</td>
+                                <td class="mono">{{ key.referencedTable }}({{ key.referencedColumns|join(', ') }})</td>
+                                <td>{{ key.onDelete }}</td>
+                                <td>{{ key.onUpdate }}</td>
+                                <td class="actions-cell">
+                                    {% if can_alter %}
+                                        <form method="post" action="{{ preview_url }}" class="link-form">
+                                            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="op" value="drop_foreign_key">
+                                            <input type="hidden" name="table" value="{{ table.name }}">
+                                            <input type="hidden" name="foreign_key" value="{{ key.name }}">
+                                            <input type="hidden" name="back" value="{{ current_url }}">
+                                            <button class="icon-btn icon-btn--danger" type="submit" title="{{ t('Drop foreign key') }}">✕</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if can_alter %}
+        <section class="panel table-tools" style="margin-top:16px">
+            <div class="panel__head"><h2>{{ t('Table actions') }}</h2></div>
+            <div class="tool-row">
+                {% for action, label in maintenance_actions %}
+                    <form method="post" action="{{ maintain_url }}">
+                        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="{{ action }}">
+                        <button class="btn btn--ghost btn--sm" type="submit">{{ t(label) }}</button>
+                    </form>
+                {% endfor %}
+                <span class="spacer"></span>
+                <a class="btn btn--ghost btn--sm" href="{{ rename_url }}">{{ t('Rename table') }}</a>
+                <a class="btn btn--ghost btn--sm" href="{{ truncate_url }}">{{ t('Empty table') }}</a>
+                <a class="btn btn--danger btn--sm" href="{{ drop_url }}">{{ t('Drop table') }}</a>
+            </div>
+        </section>
+    {% endif %}
 {% endblock %}

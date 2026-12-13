@@ -256,19 +256,60 @@ final class BrowseController extends Controller
 
         [$server, $catalog, $table] = $resolved;
         $base = $this->tableUrl($request, $catalog, $table->name);
+        $columnKeys = [];
+
+        foreach ($table->columns as $column) {
+            $columnKeys[$column->name] = [];
+        }
+
+        foreach ($table->indexes as $index) {
+            $label = $index->isPrimary() ? 'PRI' : ($index->unique ? 'UNQ' : 'IDX');
+
+            foreach ($index->columnNames() as $columnName) {
+                if (isset($columnKeys[$columnName]) && !in_array($label, $columnKeys[$columnName], true)) {
+                    $columnKeys[$columnName][] = $label;
+                }
+            }
+        }
+
+        foreach ($table->foreignKeys as $key) {
+            foreach ($key->columns as $columnName) {
+                if (isset($columnKeys[$columnName]) && !in_array('FK', $columnKeys[$columnName], true)) {
+                    $columnKeys[$columnName][] = 'FK';
+                }
+            }
+        }
+
+        $message = match ((string) ($request->query['msg'] ?? '')) {
+            'changed' => 'Schema changed.',
+            'renamed' => 'Table renamed.',
+            'truncated' => 'Table emptied.',
+            'maintained' => 'Maintenance completed.',
+            default => null,
+        };
 
         return Response::html($this->view->render('browse/structure.html.twig', [
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
             'table' => $table,
             'size' => self::bytes($table->bytes),
-            'message' => ($request->query['msg'] ?? null) === 'changed' ? 'Schema changed.' : null,
+            'table_details' => $server->driver()->tableDetails($server->pdo(), $table->schema, $table->name),
+            'column_keys' => $columnKeys,
+            'message' => $message,
+            'maintenance_error' => ($request->query['msg'] ?? '') === 'maintenance_failed' ? (string) ($request->query['detail'] ?? '') : null,
             'can_alter' => $server->privileges()?->allows('ALTER', $catalog, $table->name) ?? true,
             'current_url' => $base . '/structure',
             'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),
             'add_column_url' => $base . '/ddl/column/add',
             'add_index_url' => $base . '/ddl/index/add',
             'add_fk_url' => $base . '/ddl/foreign-key/add',
+            'rename_url' => $base . '/rename',
+            'truncate_url' => $base . '/truncate',
+            'drop_url' => $base . '/drop',
+            'maintain_url' => $base . '/maintain',
+            'maintenance_actions' => $server->driver()->key() === 'pgsql'
+                ? ['optimize' => 'Vacuum analyze', 'analyze' => 'Analyze']
+                : ['optimize' => 'Optimize', 'analyze' => 'Analyze', 'check' => 'Check'],
         ]));
     }
 

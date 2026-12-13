@@ -90,6 +90,27 @@ final class MySqlDriver implements Driver
         return is_string($version) ? $version : '';
     }
 
+    public function tableDetails(PDO $pdo, string $schema, string $table): array
+    {
+        $statement = $pdo->prepare('SHOW TABLE STATUS FROM ' . $this->quote($schema) . ' WHERE Name = ?');
+        $statement->execute([$table]);
+        $row = $statement->fetch();
+
+        if (!is_array($row)) {
+            return [];
+        }
+
+        return array_filter([
+            'Engine' => (string) ($row['Engine'] ?? ''),
+            'Collation' => (string) ($row['Collation'] ?? ''),
+            'Row format' => (string) ($row['Row_format'] ?? ''),
+            'Auto increment' => (string) ($row['Auto_increment'] ?? ''),
+            'Created' => (string) ($row['Create_time'] ?? ''),
+            'Updated' => (string) ($row['Update_time'] ?? ''),
+            'Comment' => (string) ($row['Comment'] ?? ''),
+        ], static fn (string $value): bool => $value !== '');
+    }
+
     public function userAdmin(PDO $pdo): UserAdmin
     {
         return new MySqlUserAdmin($pdo);

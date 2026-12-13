@@ -370,6 +370,50 @@ final class BrowseTest extends TestCase
         self::assertSame('2', (string) $this->pdo->query('SELECT COUNT(*) FROM scratch')->fetchColumn());
     }
 
+    public function testStructurePageShowsTableWorkspace(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/customers/structure',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Table details', $response->body());
+        self::assertStringContainsString('Table actions', $response->body());
+        self::assertStringContainsString('Rename table', $response->body());
+        self::assertStringContainsString('PRI', $response->body());
+    }
+
+    public function testTableRenameTruncateAndDrop(): void
+    {
+        $this->pdo->exec('CREATE TABLE scratch3 (id INT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(50))');
+        $this->pdo->exec("INSERT INTO scratch3 (label) VALUES ('one'), ('two')");
+
+        $renamed = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch3/rename',
+            ['_token' => 'tok', 'new_name' => 'scratch3_renamed'],
+        ));
+        self::assertSame(302, $renamed->status());
+        self::assertSame('1', (string) $this->pdo->query("SHOW TABLES LIKE 'scratch3_renamed'")->rowCount());
+
+        $truncated = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch3_renamed/truncate',
+            ['_token' => 'tok'],
+        ));
+        self::assertSame(302, $truncated->status());
+        self::assertSame('0', (string) $this->pdo->query('SELECT COUNT(*) FROM scratch3_renamed')->fetchColumn());
+
+        $dropped = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/scratch3_renamed/drop',
+            ['_token' => 'tok'],
+        ));
+        self::assertSame(302, $dropped->status());
+        self::assertSame('0', (string) $this->pdo->query("SHOW TABLES LIKE 'scratch3_renamed'")->rowCount());
+    }
+
     public function testUnknownTableIs404(): void
     {
         $response = $this->app()->handle(Request::create(

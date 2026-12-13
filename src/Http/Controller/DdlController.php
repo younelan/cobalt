@@ -76,6 +76,7 @@ final class DdlController extends Controller
             'table' => $table,
             'column' => $column,
             'types' => $server->driver()->types(),
+            'can_comment' => $server->driver()->key() === 'mysql',
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
         ]));
     }
@@ -97,6 +98,7 @@ final class DdlController extends Controller
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
             'table' => $table,
+            'columns' => (string) ($request->query['columns'] ?? $request->query['column'] ?? ''),
             'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
         ]));
     }
@@ -507,6 +509,7 @@ final class DdlController extends Controller
             default: $default === '' ? null : $default,
             autoIncrement: (string) ($input['auto_increment'] ?? '') !== '',
             generated: false,
+            comment: trim((string) ($input['comment'] ?? '')),
         );
     }
 

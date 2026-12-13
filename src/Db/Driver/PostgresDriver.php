@@ -102,6 +102,35 @@ final class PostgresDriver implements Driver
         return is_string($version) ? $version : '';
     }
 
+    public function tableDetails(PDO $pdo, string $schema, string $table): array
+    {
+        $statement = $pdo->prepare(
+            "SELECT c.reltuples::bigint AS rows,
+                    pg_size_pretty(pg_total_relation_size(c.oid)) AS size,
+                    pg_get_userbyid(c.relowner) AS owner,
+                    COALESCE(obj_description(c.oid, 'pg_class'), '') AS comment,
+                    COALESCE(ts.spcname, 'pg_default') AS tablespace
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             LEFT JOIN pg_tablespace ts ON ts.oid = c.reltablespace
+             WHERE n.nspname = ? AND c.relname = ? AND c.relkind IN ('r', 'p')",
+        );
+        $statement->execute([$schema, $table]);
+        $row = $statement->fetch();
+
+        if (!is_array($row)) {
+            return [];
+        }
+
+        return array_filter([
+            'Rows (estimate)' => (string) $row['rows'],
+            'Total size' => (string) $row['size'],
+            'Owner' => (string) $row['owner'],
+            'Tablespace' => (string) $row['tablespace'],
+            'Comment' => trim((string) $row['comment']),
+        ], static fn (string $value): bool => $value !== '');
+    }
+
     public function userAdmin(PDO $pdo): UserAdmin
     {
         return new PostgresUserAdmin($pdo);

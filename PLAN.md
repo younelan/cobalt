@@ -379,6 +379,15 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Structure rebuilt as a schema workspace: summary cards (rows/size/columns/indexes/
+  FKs/auto-increment), engine metadata (MySQL engine/collation/row format/timestamps, PostgreSQL
+  owner/tablespace/size estimate), column table with PRI/UNQ/IDX/FK badges, comments, collation,
+  per-column edit/index/drop actions, index and FK management, and table actions: rename,
+  empty/truncate, optimize/analyze/check (MySQL) or vacuum/analyze (PostgreSQL), drop — each with a
+  confirmation page. Column editor gained comments (MySQL generated in DDL, PostgreSQL displayed
+  from the catalog) and existing custom types; add-index now prefills the clicked column. Verified
+  live on both engines: rename, truncate, drop; metadata/comments rendered. 136 unit + 101
+  integration tests.
 - 2026-12-13 — Browse grid rebuilt for a modern editing experience. Inline cell editing with
   type-aware inputs (text, number, date/time, boolean, enum, textarea), NULL/default actions and
   keyboard save/cancel; multi-select with a bulk bar for duplicate/delete; per-row duplicate;

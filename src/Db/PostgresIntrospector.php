@@ -171,12 +171,26 @@ final class PostgresIntrospector implements Introspector
         $statement = $this->pdo->prepare(<<<'SQL'
             SELECT table_name, column_name, ordinal_position, data_type, udt_name,
                    character_maximum_length, numeric_precision, numeric_scale,
-                   is_nullable, column_default, is_identity, is_generated
+                   is_nullable, column_default, is_identity, is_generated, collation_name
             FROM information_schema.columns
             WHERE table_schema = ?
             ORDER BY table_name, ordinal_position
             SQL);
         $statement->execute([$schema]);
+
+        $comments = [];
+        $commentStatement = $this->pdo->prepare(
+            "SELECT c.relname AS table_name, a.attname AS column_name, col_description(c.oid, a.attnum) AS comment
+             FROM pg_attribute a
+             JOIN pg_class c ON c.oid = a.attrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = ? AND a.attnum > 0 AND NOT a.attisdropped",
+        );
+        $commentStatement->execute([$schema]);
+
+        foreach ($commentStatement->fetchAll() as $row) {
+            $comments[(string) $row['table_name']][(string) $row['column_name']] = (string) ($row['comment'] ?? '');
+        }
 
         $columns = [];
 
@@ -193,6 +207,8 @@ final class PostgresIntrospector implements Introspector
                 default: $default === null ? null : (string) $default,
                 autoIncrement: strtoupper((string) $row['is_identity']) === 'YES',
                 generated: strtoupper((string) $row['is_generated']) === 'ALWAYS',
+                comment: $comments[(string) $row['table_name']][(string) $row['column_name']] ?? '',
+                collation: $row['collation_name'] === null ? null : (string) $row['collation_name'],
             );
         }
 
