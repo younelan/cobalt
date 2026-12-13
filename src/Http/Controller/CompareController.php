@@ -63,7 +63,10 @@ final class CompareController extends Controller
         }
 
         [$left, $right] = $this->pair($server, $params);
-        $diff = (new SchemaComparator())->compare($server->schema($left), $server->schema($right));
+        $diff = (new SchemaComparator())->compare(
+            $server->forCatalog($left)->schema($left),
+            $server->forCatalog($right)->schema($right),
+        );
 
         return Response::html($this->view->render('compare/summary.html.twig', [
             'server' => $this->serverInfo($server),
@@ -90,8 +93,8 @@ final class CompareController extends Controller
 
         [$left, $right] = $this->pair($server, $params);
         $tableName = (string) ($params['table'] ?? '');
-        $leftSchema = $server->schema($left);
-        $rightSchema = $server->schema($right);
+        $leftSchema = $server->forCatalog($left)->schema($left);
+        $rightSchema = $server->forCatalog($right)->schema($right);
         $leftTable = $leftSchema->table($tableName);
 
         if ($leftTable === null) {
@@ -146,7 +149,10 @@ final class CompareController extends Controller
             }
         }
 
-        $diff = (new SchemaComparator())->compare($server->schema($left), $server->schema($right));
+        $diff = (new SchemaComparator())->compare(
+            $server->forCatalog($left)->schema($left),
+            $server->forCatalog($right)->schema($right),
+        );
 
         if ($selected === []) {
             return Response::html($this->view->render('compare/apply.html.twig', [
@@ -223,15 +229,16 @@ final class CompareController extends Controller
         $applied = 0;
         $failedSql = null;
         $error = null;
-        $transactional = $server->capabilities()->ddlInTransaction;
+        $target = $server->forCatalog($right);
+        $transactional = $target->capabilities()->ddlInTransaction;
 
         if ($transactional) {
-            $server->pdo()->beginTransaction();
+            $target->pdo()->beginTransaction();
         }
 
         foreach ($pending['statements'] as $statement) {
             try {
-                $server->pdo()->exec($statement['sql']);
+                $target->pdo()->exec($statement['sql']);
                 $applied++;
             } catch (\PDOException $exception) {
                 $error = $exception->getMessage();
@@ -242,9 +249,9 @@ final class CompareController extends Controller
 
         if ($transactional) {
             if ($error === null) {
-                $server->pdo()->commit();
+                $target->pdo()->commit();
             } else {
-                $server->pdo()->rollBack();
+                $target->pdo()->rollBack();
             }
         }
 

@@ -13,7 +13,7 @@ Last updated: 2026-12-13
 1. ~~PostgreSQL privileges~~ done: `has_table_privilege` + ownership, same gating as MySQL.
 2. Old translations were deleted with the classic app; re-add the strings you still need.
 3. PostgreSQL: `public` schema only (real schemas need model/UI work).
-4. PostgreSQL: cross-database compare needs two simultaneous connections.
+4. ~~PostgreSQL cross-database compare~~ done: per-catalog connections for source and target.
 5. ~~Environment: Apache crash on `pdo_pgsql`~~ mitigated: PostgreSQL is refused in the web SAPI by
    default (`postgres_in_web`), so the browser never reaches the crashing connect. Re-enable after
    fixing PHP.
@@ -195,7 +195,8 @@ The model every screen is generated from. ~2–3 sessions.
         HTTP DDL
   - [x] A blank database connects to `postgres`; every connectable database is listed, and
         selecting one reconnects to it (PostgreSQL needs one connection per database)
-  - [ ] Public schema only for now; cross-database compare still needs a second connection
+  - [ ] Public schema only for now
+  - [x] Cross-database compare and migration: source and target each get their own connection
   - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
         three-line probe). CLI and PHPUnit are fine, so this is an environment fault — needs
         `php`/Apache reinstalled or php-fpm before PG can be exercised from the GUI here.
@@ -338,6 +339,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL cross-database compare and migration. Compare, detail and SQL preview
+  open a connection per catalog; apply runs against the target catalog. Verified by comparing two
+  PostgreSQL databases and applying the generated `ADD COLUMN` to the target, then re-introspecting
+  it. 124 unit tests + 71 integration tests.
 - 2026-12-13 — No more empty 500s from the PostgreSQL crash: `ServerConnection` refuses PostgreSQL
   in any non-CLI SAPI unless `postgres_in_web` is explicitly enabled, returning a 422 with an
   explanation. Verified over Apache; CLI/tests unchanged. 124 unit + 70 integration tests.
