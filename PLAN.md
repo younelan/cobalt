@@ -14,9 +14,8 @@ Last updated: 2026-12-13
 2. Old translations were deleted with the classic app; re-add the strings you still need.
 3. PostgreSQL: `public` schema only (real schemas need model/UI work).
 4. ~~PostgreSQL cross-database compare~~ done: per-catalog connections for source and target.
-5. ~~Environment: Apache crash on `pdo_pgsql`~~ mitigated: PostgreSQL is refused in the web SAPI by
-   default (`postgres_in_web`), so the browser never reaches the crashing connect. Re-enable after
-   fixing PHP.
+5. ~~Environment: Apache crash on PostgreSQL~~ fixed: libpq's GSS negotiation segfaulted in
+   Apache's forked child; the DSN now passes `gssencmode=disable`. Verified end to end over Apache.
 6. ~~PostgreSQL table counts~~ done: each database is opened briefly to count its tables.
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
@@ -198,9 +197,8 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Database list reports table counts for every PostgreSQL database (one short connection each)
   - [ ] Public schema only for now
   - [x] Cross-database compare and migration: source and target each get their own connection
-  - [!] Through this machine's Apache, `pdo_pgsql` crashes the PHP process on connect (even a
-        three-line probe). CLI and PHPUnit are fine, so this is an environment fault — needs
-        `php`/Apache reinstalled or php-fpm before PG can be exercised from the GUI here.
+  - [x] Apache crash fixed: libpq's GSS (Kerberos) negotiation segfaulted in Apache's forked
+        child; the DSN disables GSS, and PostgreSQL now works in the browser (see D28).
 - **M9 Accounts** — done:
   - [x] Account mode (`auth_mode = account`) with username/password login (`password_hash`)
   - [x] Saved connections per account (name, engine, host, port, user, database), passwords
@@ -273,6 +271,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D28** PostgreSQL DSNs pass `gssencmode=disable`. On macOS/Homebrew, libpq's GSS negotiation
+  calls Heimdal and CoreFoundation and segfaults inside Apache's forked child
+  (`select_next_encryption_method` → `pg_GSS_have_cred_cache`); skipping GSS avoids it and leaves
+  SSL untouched. `postgres_in_web` defaults to true again; the guard and circuit breaker remain as
+  safety nets.
 - **D27** Privileges come from the database, not from cobalt: MySQL grants are parsed from
   `SHOW GRANTS` and only *hide* UI affordances. Enforcement stays where it belongs — the server
   still rejects anything the user may not do, so a hidden button is convenience, not security.
@@ -340,6 +343,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL crash root-caused and fixed. Apache's crash report showed libpq's GSS
+  negotiation (`select_next_encryption_method` → `pg_GSS_have_cred_cache`) segfaulting in Apache's
+  forked child via Heimdal/CoreFoundation. The DSN now passes `gssencmode=disable`; verified over
+  Apache with a real database: login 302, databases/database/grid/structure/export all 200.
+  `postgres_in_web` is true again; guard and circuit breaker kept. 126 unit + 72 integration tests.
 - 2026-12-13 — Diagnosed the PostgreSQL crash precisely: same PHP, ini, drivers and libpq under
   Apache and CLI; PDO *and* `pg_connect()` both die inside Apache (empty reply, SSL on or off),
   while CLI works. The app itself works with PostgreSQL under `cli-server` (verified: login 302,

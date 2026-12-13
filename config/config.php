@@ -25,7 +25,7 @@ return [
 
     'session_name' => 'cobalt_ssid',
 
-    // PostgreSQL from the web server is off by default: on some builds pdo_pgsql crashes PHP
-    // on connect, which cannot be caught. CLI and tests are unaffected.
-    'postgres_in_web' => false,
+    // PostgreSQL in the web server. cobalt disables libpq's GSS negotiation, which crashes some
+    // Homebrew/Apache builds; set this to false to refuse PostgreSQL in the browser entirely.
+    'postgres_in_web' => true,
 ];

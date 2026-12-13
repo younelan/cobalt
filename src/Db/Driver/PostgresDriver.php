@@ -28,12 +28,15 @@ final class PostgresDriver implements Driver
         // A blank database connects to a maintenance database so the list can be browsed.
         $database = $credentials->database ?? 'postgres';
 
+        // Skip GSS (Kerberos) negotiation: on macOS/Homebrew, libpq's GSS path calls Heimdal and
+        // CoreFoundation and segfaults when loaded in Apache's forked child (a crash report shows
+        // select_next_encryption_method -> pg_GSS_have_cred_cache). SSL is unaffected.
         return sprintf(
-            'pgsql:host=%s;port=%d%s',
+            'pgsql:host=%s;port=%d;dbname=%s',
             $credentials->host,
             $credentials->port,
-            $database !== null && $database !== '' ? ';dbname=' . $database : '',
-        );
+            $database,
+        ) . ';gssencmode=disable';
     }
 
     public function pdoOptions(): array

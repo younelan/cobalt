@@ -122,22 +122,15 @@ Tests create throwaway databases and drop them afterwards.
 
 v1 covers the `public` schema; a blank database connects to `postgres` and the list is browsable.
 
-PostgreSQL works under the CLI, the test suite and the built-in server. It is **disabled for
-Apache's mod_php by default** (`postgres_in_web => false`), because on this kind of Homebrew build
-libpq crashes the Apache child on connect — a segfault that no PHP code can catch. Note that both
-PDO and the native `pg_connect()` die in that process, with or without SSL, while the same code
-works from the CLI: it is the SAPI, not PDO.
+cobalt passes `gssencmode=disable` in the libpq DSN. On some macOS/Homebrew builds, libpq's GSS
+(Kerberos) negotiation crashes Apache's forked child — a segfault inside
+`select_next_encryption_method` → `pg_GSS_have_cred_cache` → Heimdal → CoreFoundation. Skipping GSS
+avoids the crash entirely; SSL/TLS still works normally. This was diagnosed from Apache's own crash
+report, not guessed.
 
-If you need PostgreSQL in a browser today:
-
-```bash
-php -S 127.0.0.1:8899 -t /path/to/cobalt
-# open http://127.0.0.1:8899/ and log in with the PostgreSQL engine
-```
-
-For Apache, switch from mod_php to php-fpm (separate process, same as CLI), or reinstall PHP, then
-set `postgres_in_web => true`. Anywhere else, the guard returns a clear message instead of an empty
-response.
+`postgres_in_web` (default `true`) can be set to `false` to refuse PostgreSQL in the browser. The
+driver circuit breaker (`storage/cache/pgsql-health.json`) suspends PostgreSQL for ten minutes if a
+connect still kills the process, and the login shows an explanatory error instead of a blank page.
 
 ## License
 
