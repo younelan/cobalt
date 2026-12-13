@@ -109,7 +109,6 @@ return array (
   'No databases visible to this user.' => 'इस उपयोगकर्ता को कोई डेटाबेस दिखाई नहीं देता।',
   'Tools' => 'उपकरण',
   'Compare databases' => 'डेटाबेस की तुलना करें',
-  'classic' => 'क्लासिक',
   'Compare' => 'तुलना करें',
   'Pick a source and a target. Differences are read from the schema model.' => 'स्रोत और लक्ष्य चुनें। अंतर स्कीमा मॉडल से पढ़े जाते हैं।',
   'Source' => 'स्रोत',

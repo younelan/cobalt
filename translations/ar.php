@@ -109,7 +109,6 @@ return array (
   'No databases visible to this user.' => 'لا توجد قواعد بيانات ظاهرة لهذا المستخدم.',
   'Tools' => 'الأدوات',
   'Compare databases' => 'مقارنة قواعد البيانات',
-  'classic' => 'كلاسيكي',
   'Compare' => 'مقارنة',
   'Pick a source and a target. Differences are read from the schema model.' => 'اختر مصدرًا وهدفًا. تُقرأ الاختلافات من نموذج المخطط.',
   'Source' => 'المصدر',

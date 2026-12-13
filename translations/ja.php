@@ -109,7 +109,6 @@ return array (
   'No databases visible to this user.' => 'このユーザーに表示できるデータベースはありません。',
   'Tools' => 'ツール',
   'Compare databases' => 'データベースを比較',
-  'classic' => 'クラシック',
   'Compare' => '比較',
   'Pick a source and a target. Differences are read from the schema model.' => 'ソースとターゲットを選択してください。差分はスキーマモデルから読み取られます。',
   'Source' => 'ソース',

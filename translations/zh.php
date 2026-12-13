@@ -109,7 +109,6 @@ return array (
   'No databases visible to this user.' => '此用户看不到任何数据库。',
   'Tools' => '工具',
   'Compare databases' => '比较数据库',
-  'classic' => '经典',
   'Compare' => '比较',
   'Pick a source and a target. Differences are read from the schema model.' => '选择源和目标。差异将从架构模型中读取。',
   'Source' => '源',

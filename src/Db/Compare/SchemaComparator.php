@@ -54,8 +54,8 @@ final class SchemaComparator
     }
 
     /**
-     * Compare one table against another, possibly under a different name — what the classic
-     * "compare with any table" dropdown did.
+     * Compare one table against another, possibly under a different name — the
+     * "compare with any table" workflow.
      */
     public function compareNamed(Table $left, ?Table $right, ?string $name = null): TableDiff
     {

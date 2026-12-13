@@ -70,8 +70,8 @@ phpMyAdmin's cookie auth does.
 | Apply a migration to a target with preview | done | M7 |
 | Postgres support | done (public schema) | M8 |
 | Cobalt accounts, several saved connections | done | M9 |
-| Export CSV | done | M10 |
-| Import | done | M10 |
+| SQL / CSV / SQLite export | done | M10 + post-v1 |
+| SQL / CSV / SQLite import | done | M10 + post-v1 |
 | Nine interface languages | done | M10 |
 | Database tree grouping/search, sortable table list | done | post-v1 |
 | Visual query builder / schema designer | done | post-v1 |
@@ -232,8 +232,8 @@ M0–M10 complete: MySQL/MariaDB and PostgreSQL (public schema), parity checklis
 unit, integration and HTTP level.
 
 ## Not now
-Partitions; multi-table bulk export/drop; process termination; MSSQL/Oracle; SSH tunnels; roles
-between cobalt accounts.
+Partitions; multi-table bulk export (bulk empty/drop/copy/move are done); process termination;
+MSSQL/Oracle; SSH tunnels; roles between cobalt accounts.
 
 ## Testing
 Written alongside the code, never after. A task is only `[x]` when its test exists and passes.
@@ -277,8 +277,8 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   into a 500, and 403 Forbidden is accurate anyway.
 - **D16** Directory protection is a `Require all denied` .htaccess inside each non-public directory,
   never a `RedirectMatch` in the root. A substring rule for `/data` silently ate `/databases`.
-- **D17** `/compare` served the classic pages during the port, and M2.5 replaced what that URL
-  serves — bookmarks survived. The classic pages stay on disk until M7 parity, then get deleted.
+- **D17** `/compare` now serves the rebuilt comparison screen. The pre-rewrite classic pages were
+  deleted in M10; the URL is kept for bookmarks, not backed by the old application.
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.

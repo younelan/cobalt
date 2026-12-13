@@ -109,7 +109,6 @@ return array (
   'No databases visible to this user.' => 'No databases visible to this user.',
   'Tools' => 'Tools',
   'Compare databases' => 'Compare databases',
-  'classic' => 'classic',
   'Compare' => 'Compare',
   'Pick a source and a target. Differences are read from the schema model.' => 'Pick a source and a target. Differences are read from the schema model.',
   'Source' => 'Source',
