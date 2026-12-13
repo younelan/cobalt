@@ -562,3 +562,23 @@ pre {
 .form-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 5px; min-height: 18px; }
 .field-error { color: var(--danger); font-size: 11.5px; }
 .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+
+/* ---- DDL -------------------------------------------------------------- */
+
+.ddl-form { max-width: 1040px; }
+.ddl-columns .input--sm { width: 140px; }
+.ddl-columns .select { height: 28px; }
+.link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+.link-button:hover { text-decoration: underline; }
+.danger-link { color: var(--danger); }
+.actions-cell { white-space: nowrap; text-align: right; }
+.actions-cell > * { margin-left: 10px; }
+.link-form { display: inline; }

@@ -1,0 +1,74 @@
+{% extends 'shell.html.twig' %}
+
+{% set editing = column is not null %}
+
+{% block title %}{{ editing ? t('Change column') : t('Add column') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ editing ? t('Change column') : t('Add column') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ editing ? t('Change column') : t('Add column') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="{{ editing ? 'modify_column' : 'add_column' }}">
+        <input type="hidden" name="table" value="{{ table.name }}">
+        <input type="hidden" name="column" value="{{ editing ? column.name : '' }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="column-name">{{ t('Column name') }}</label>
+                <input class="input" id="column-name" name="name" value="{{ editing ? column.name : '' }}"
+                       {{ editing ? 'readonly' : 'required' }}>
+            </div>
+
+            <div class="field">
+                <label for="column-type">{{ t('Type') }}</label>
+                <select class="select" id="column-type" name="type">
+                    {% for type in types %}
+                        <option value="{{ type }}" {{ editing and column.rawType == type ? 'selected' : '' }}>{{ type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="column-default">{{ t('Default') }}</label>
+                <input class="input" id="column-default" name="default" value="{{ editing ? (column.default ?? '') : '' }}" placeholder="—">
+            </div>
+        </div>
+
+        <div class="form-meta" style="margin-top:12px">
+            <label class="check">
+                <input class="checkbox" type="checkbox" name="nullable" value="1" {{ editing and column.nullable ? 'checked' : '' }}>
+                {{ t('Nullable') }}
+            </label>
+            <label class="check">
+                <input class="checkbox" type="checkbox" name="auto_increment" value="1" {{ editing and column.autoIncrement ? 'checked' : '' }}>
+                {{ t('Auto increment') }}
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,550 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cobalt\Http\Controller;
+
+use Cobalt\Db\Ddl\DdlException;
+use Cobalt\Db\Ddl\DdlStatement;
+use Cobalt\Db\Ddl\MySqlDdl;
+use Cobalt\Db\Schema\Column;
+use Cobalt\Db\Schema\ForeignKey;
+use Cobalt\Db\Schema\Index;
+use Cobalt\Db\Schema\IndexPart;
+use Cobalt\Db\Schema\Table;
+use Cobalt\Db\ServerConnection;
+use Cobalt\Db\TypeClassifier;
+use Cobalt\Http\HttpException;
+use Cobalt\Http\Request;
+use Cobalt\Http\Response;
+use PDOException;
+
+/**
+ * Schema changes. Nothing executes during preview: the statements live in the session under a
+ * one-time token, and apply runs exactly those server-generated statements.
+ */
+final class DdlController extends Controller
+{
+    private const TYPES = [
+        'int', 'int unsigned', 'bigint', 'bigint unsigned', 'smallint', 'tinyint(1)',
+        'decimal(10,2)', 'float', 'double',
+        'char(36)', 'varchar(190)', 'varchar(255)', 'text', 'mediumtext', 'longtext',
+        'date', 'datetime', 'timestamp', 'time', 'year', 'json', 'blob',
+    ];
+
+    private const SESSION_KEY = 'ddl_pending';
+    private const TTL = 600;
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function createForm(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+
+        return Response::html($this->view->render('ddl/create.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'types' => self::TYPES,
+            'rows' => array_fill(0, 5, null),
+            'back_url' => $request->url('/databases/' . rawurlencode($catalog)),
+        ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function columnForm(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+        $name = (string) ($params['column'] ?? '');
+        $column = $name !== '' ? $table->column($name) : null;
+
+        if ($name !== '' && $column === null) {
+            throw new HttpException(404, 'Unknown column');
+        }
+
+        return Response::html($this->view->render('ddl/column.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'table' => $table,
+            'column' => $column,
+            'types' => self::TYPES,
+            'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
+        ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function indexForm(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+
+        return Response::html($this->view->render('ddl/index.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'table' => $table,
+            'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
+        ]));
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function foreignKeyForm(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveTable($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog, $table] = $resolved;
+        $catalogs = $this->catalogs($server);
+        $tables = [];
+
+        foreach ($catalogs as $name) {
+            try {
+                foreach ($server->schema($name)->tables as $candidate) {
+                    $tables[] = $name . '.' . $candidate->name;
+                }
+            } catch (PDOException) {
+                // A database we cannot read should not break the whole list.
+            }
+        }
+
+        return Response::html($this->view->render('ddl/foreign_key.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'table' => $table,
+            'tables' => $tables,
+            'back_url' => $this->tableUrl($request, $catalog, $table->name) . '/structure',
+        ]));
+    }
+
+    public function preview(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $back = (string) ($request->post['back'] ?? '');
+        $back = str_starts_with($back, '/') ? $back : $request->url('/databases/' . rawurlencode($catalog));
+
+        $structure = fn (string $table): string => $this->tableUrl($request, $catalog, $table) . '/structure';
+
+        try {
+            [$statements, $summary, $target] = $this->build($server, $catalog, (string) ($request->post['op'] ?? ''), $request->post, $structure);
+        } catch (DdlException $failed) {
+            return Response::html($this->view->render('ddl/preview.html.twig', [
+                'server' => $this->serverInfo($server),
+                'catalog' => $catalog,
+                'summary' => '',
+                'statements' => [],
+                'error' => $failed->getMessage(),
+                'back_url' => $back,
+            ]), 422);
+        }
+
+        $token = bin2hex(random_bytes(16));
+        $this->remember($token, [
+            'catalog' => $catalog,
+            'summary' => $summary,
+            'statements' => array_map(static fn (DdlStatement $statement): array => [
+                'sql' => $statement->sql,
+                'destructive' => $statement->destructive,
+                'warnings' => $statement->warnings,
+            ], $statements),
+            'back' => $target,
+            'time' => time(),
+        ]);
+
+        return Response::html($this->view->render('ddl/preview.html.twig', [
+            'server' => $this->serverInfo($server),
+            'catalog' => $catalog,
+            'summary' => $summary,
+            'statements' => $statements,
+            'token' => $token,
+            'back_url' => $back,
+        ]));
+    }
+
+    public function apply(Request $request, array $params = []): Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $token = (string) ($request->post['token'] ?? '');
+        $pending = $_SESSION[self::SESSION_KEY][$token] ?? null;
+
+        if (!is_array($pending) || ($pending['catalog'] ?? null) !== $catalog || (time() - (int) $pending['time']) > self::TTL) {
+            throw new HttpException(404, 'This change has expired. Build it again.');
+        }
+
+        unset($_SESSION[self::SESSION_KEY][$token]);
+
+        $applied = 0;
+        $failedSql = null;
+        $error = null;
+
+        foreach ($pending['statements'] as $statement) {
+            try {
+                $server->pdo()->exec($statement['sql']);
+                $applied++;
+            } catch (PDOException $exception) {
+                $error = $exception->getMessage();
+                $failedSql = $statement['sql'];
+                break;
+            }
+        }
+
+        $this->cache?->clear();
+
+        if ($error !== null) {
+            return Response::html($this->view->render('ddl/preview.html.twig', [
+                'server' => $this->serverInfo($server),
+                'catalog' => $catalog,
+                'summary' => (string) $pending['summary'],
+                'statements' => [],
+                'error' => $error,
+                'failed_sql' => $failedSql,
+                'applied' => $applied,
+                'back_url' => (string) $pending['back'],
+            ]), 500);
+        }
+
+        $target = (string) $pending['back'];
+
+        return Response::redirect($target . (str_contains($target, '?') ? '&' : '?') . 'msg=changed');
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function build(ServerConnection $server, string $catalog, string $op, array $input, callable $structure): array
+    {
+        $ddl = new MySqlDdl();
+
+        return match ($op) {
+            'create_table' => $this->createTable($catalog, $input, $ddl, $structure),
+            'add_column' => $this->columnChange($server, $catalog, $input, $ddl, false, $structure),
+            'modify_column' => $this->columnChange($server, $catalog, $input, $ddl, true, $structure),
+            'drop_column' => $this->dropColumn($server, $catalog, $input, $ddl, $structure),
+            'add_index' => $this->addIndex($server, $catalog, $input, $ddl, $structure),
+            'drop_index' => $this->dropIndex($server, $catalog, $input, $ddl, $structure),
+            'add_foreign_key' => $this->addForeignKey($server, $catalog, $input, $ddl, $structure),
+            'drop_foreign_key' => $this->dropForeignKey($server, $catalog, $input, $ddl, $structure),
+            default => throw new DdlException('Unknown operation.'),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function createTable(string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $name = $this->identifier((string) ($input['name'] ?? ''), 'Table name');
+        $rows = $input['columns'] ?? [];
+        $columns = [];
+        $primary = [];
+        $position = 1;
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (!is_array($row) || trim((string) ($row['name'] ?? '')) === '') {
+                continue;
+            }
+
+            $column = $this->columnFromInput($row, $position++);
+            $columns[] = $column;
+
+            if (($row['primary'] ?? '') !== '') {
+                $primary[] = new IndexPart($column->name);
+            }
+        }
+
+        if ($columns === []) {
+            throw new DdlException('A table needs at least one column.');
+        }
+
+        foreach ($columns as $column) {
+            if ($column->autoIncrement && $primary === []) {
+                throw new DdlException('An auto-increment column must be part of the primary key.');
+            }
+        }
+
+        $indexes = $primary === [] ? [] : [new Index('PRIMARY', true, 'BTREE', $primary)];
+        $table = new Table($name, $catalog, 'InnoDB', 0, 0, '', $columns, $indexes, []);
+
+        return [[$ddl->createTable($table)], sprintf('Create table %s with %d columns.', $name, count($columns)), $structure($name)];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function columnChange(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, bool $modify, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+
+        if ($modify) {
+            $existing = $table->column((string) ($input['column'] ?? ''));
+
+            if ($existing === null) {
+                throw new DdlException('Unknown column.');
+            }
+
+            $column = $this->columnFromInput($input, $existing->position, $existing->name);
+            $statement = $ddl->modifyColumn($table->name, $column, $table->schema);
+            $summary = sprintf('Change column %s.%s.', $table->name, $column->name);
+        } else {
+            $column = $this->columnFromInput($input, count($table->columns) + 1);
+
+            if ($table->column($column->name) !== null) {
+                throw new DdlException('That column already exists.');
+            }
+
+            $statement = $ddl->addColumn($table->name, $column, $table->schema);
+            $summary = sprintf('Add column %s.%s.', $table->name, $column->name);
+        }
+
+        return [[$statement], $summary, $structure($table->name)];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function dropColumn(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $column = $table->column((string) ($input['column'] ?? ''));
+
+        if ($column === null) {
+            throw new DdlException('Unknown column.');
+        }
+
+        return [
+            [$ddl->dropColumn($table->name, $column->name, $table->schema)],
+            sprintf('Drop column %s.%s.', $table->name, $column->name),
+            $structure($table->name),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function addIndex(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $name = $this->identifier((string) ($input['name'] ?? ''), 'Index name');
+        $columns = array_values(array_filter(array_map('trim', explode(',', (string) ($input['columns'] ?? '')))));
+
+        if ($columns === []) {
+            throw new DdlException('Choose at least one column for the index.');
+        }
+
+        foreach ($columns as $column) {
+            if ($table->column($column) === null) {
+                throw new DdlException(sprintf('Unknown column: %s.', $column));
+            }
+        }
+
+        $index = new Index(
+            $name,
+            (string) ($input['unique'] ?? '') !== '',
+            'BTREE',
+            array_map(static fn (string $column): IndexPart => new IndexPart($column), $columns),
+        );
+
+        return [[$ddl->addIndex($table->name, $index, $table->schema)], sprintf('Add index %s.', $name), $structure($table->name)];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function dropIndex(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $name = (string) ($input['index'] ?? '');
+        $index = null;
+
+        foreach ($table->indexes as $candidate) {
+            if ($candidate->name === $name) {
+                $index = $candidate;
+            }
+        }
+
+        if ($index === null) {
+            throw new DdlException('Unknown index.');
+        }
+
+        return [[$ddl->dropIndex($table->name, $index, $table->schema)], sprintf('Drop index %s.', $name), $structure($table->name)];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function addForeignKey(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $name = $this->identifier((string) ($input['name'] ?? ''), 'Constraint name');
+        $columns = array_values(array_filter(array_map('trim', explode(',', (string) ($input['columns'] ?? '')))));
+        $reference = (string) ($input['reference'] ?? '');
+
+        if (preg_match('/^([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)$/', $reference, $match) !== 1) {
+            throw new DdlException('Choose a referenced table.');
+        }
+
+        $referencedColumns = array_values(array_filter(array_map('trim', explode(',', (string) ($input['referenced_columns'] ?? '')))));
+
+        if ($columns === [] || $referencedColumns === []) {
+            throw new DdlException('Choose columns on both sides of the key.');
+        }
+
+        foreach ($columns as $column) {
+            if ($table->column($column) === null) {
+                throw new DdlException(sprintf('Unknown column: %s.', $column));
+            }
+        }
+
+        $foreignKey = new ForeignKey(
+            $name,
+            $columns,
+            $match[1],
+            $match[2],
+            $referencedColumns,
+            (string) ($input['on_delete'] ?? 'RESTRICT'),
+            (string) ($input['on_update'] ?? 'RESTRICT'),
+        );
+
+        return [
+            [$ddl->addForeignKey($table->name, $foreignKey, $table->schema)],
+            sprintf('Add foreign key %s.', $name),
+            $structure($table->name),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function dropForeignKey(ServerConnection $server, string $catalog, array $input, MySqlDdl $ddl, callable $structure): array
+    {
+        $table = $this->table($server, $catalog, (string) ($input['table'] ?? ''));
+        $name = (string) ($input['foreign_key'] ?? '');
+        $foreignKey = null;
+
+        foreach ($table->foreignKeys as $candidate) {
+            if ($candidate->name === $name) {
+                $foreignKey = $candidate;
+            }
+        }
+
+        if ($foreignKey === null) {
+            throw new DdlException('Unknown foreign key.');
+        }
+
+        return [
+            [$ddl->dropForeignKey($table->name, $foreignKey, $table->schema)],
+            sprintf('Drop foreign key %s.', $name),
+            $structure($table->name),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function columnFromInput(array $input, int $position, ?string $forcedName = null): Column
+    {
+        $name = $forcedName ?? $this->identifier((string) ($input['name'] ?? ''), 'Column name');
+        $type = trim((string) ($input['type'] ?? ''));
+
+        if (!in_array($type, self::TYPES, true)) {
+            throw new DdlException('Unsupported column type.');
+        }
+
+        $default = trim((string) ($input['default'] ?? ''));
+
+        return new Column(
+            name: $name,
+            position: $position,
+            rawType: $type,
+            family: (new TypeClassifier())->family($type, preg_match('/^([a-z]+)/i', $type, $m) === 1 ? $m[1] : $type),
+            nullable: (string) ($input['nullable'] ?? '') !== '',
+            default: $default === '' ? null : $default,
+            autoIncrement: (string) ($input['auto_increment'] ?? '') !== '',
+            generated: false,
+        );
+    }
+
+    private function table(ServerConnection $server, string $catalog, string $name): Table
+    {
+        $table = $server->schema($catalog)->table($name);
+
+        if ($table === null) {
+            throw new DdlException('Unknown table.');
+        }
+
+        return $table;
+    }
+
+    private function identifier(string $value, string $label): string
+    {
+        $value = trim($value);
+
+        if (preg_match('/^[A-Za-z0-9_]{1,64}$/', $value) !== 1) {
+            throw new DdlException(sprintf('%s must be 1-64 letters, digits or underscores.', $label));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $pending
+     */
+    private function remember(string $token, array $pending): void
+    {
+        $current = $_SESSION[self::SESSION_KEY] ?? [];
+        $current = is_array($current) ? $current : [];
+
+        foreach ($current as $key => $entry) {
+            if (!is_array($entry) || (time() - (int) ($entry['time'] ?? 0)) > self::TTL) {
+                unset($current[$key]);
+            }
+        }
+
+        $current[$token] = $pending;
+        $_SESSION[self::SESSION_KEY] = array_slice($current, -5, null, true);
+    }
+}

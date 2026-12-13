@@ -1,0 +1,77 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Add foreign key') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ t('Add foreign key') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Add foreign key') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="add_foreign_key">
+        <input type="hidden" name="table" value="{{ table.name }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="fk-name">{{ t('Constraint name') }}</label>
+                <input class="input" id="fk-name" name="name" placeholder="fk_orders_customer" required>
+            </div>
+            <div class="field">
+                <label for="fk-columns">{{ t('Columns') }}</label>
+                <input class="input" id="fk-columns" name="columns" placeholder="customer_id" required>
+            </div>
+            <div class="field">
+                <label for="fk-reference">{{ t('Referenced table') }}</label>
+                <select class="select" id="fk-reference" name="reference">
+                    {% for reference in tables %}
+                        <option value="{{ reference }}">{{ reference }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="fk-ref-columns">{{ t('Referenced columns') }}</label>
+                <input class="input" id="fk-ref-columns" name="referenced_columns" placeholder="id" required>
+            </div>
+            <div class="field">
+                <label for="fk-on-delete">{{ t('On delete') }}</label>
+                <select class="select" id="fk-on-delete" name="on_delete">
+                    {% for action in ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] %}
+                        <option value="{{ action }}">{{ action }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="fk-on-update">{{ t('On update') }}</label>
+                <select class="select" id="fk-on-update" name="on_update">
+                    {% for action in ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] %}
+                        <option value="{{ action }}">{{ action }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

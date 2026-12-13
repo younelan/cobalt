@@ -20,11 +20,20 @@
             <h1 class="mono">{{ table.name }}</h1>
             <p class="muted">{{ table.engine }} · {{ size }}</p>
         </div>
-        <div class="tabs">
-            <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Browse') }}</a>
-            <a class="tab is-active" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
+        <div class="head-actions">
+            <div class="tabs">
+                <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Browse') }}</a>
+                <a class="tab is-active" href="{{ current_url }}">{{ t('Structure') }}</a>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="{{ add_column_url }}">{{ t('Add column') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ add_index_url }}">{{ t('Add index') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ add_fk_url }}">{{ t('Add foreign key') }}</a>
         </div>
     </div>
+
+    {% if message %}
+        <p class="alert alert--success">{{ t(message) }}</p>
+    {% endif %}
 
     <section class="panel">
         <div class="panel__head"><h2>{{ t('Columns') }} <span class="badge">{{ table.columns|length }}</span></h2></div>
@@ -38,6 +47,7 @@
                     <th>{{ t('Default') }}</th>
                     <th>{{ t('Extra') }}</th>
                     <th>{{ t('Comment') }}</th>
+                    <th class="actions-cell">{{ t('Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -53,6 +63,17 @@
                             {% if column.generated %}generated{% endif %}
                         </td>
                         <td class="muted">{{ column.comment }}</td>
+                        <td class="actions-cell">
+                            <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/ddl/column/' ~ column.name|url_encode ~ '/edit') }}">{{ t('Edit') }}</a>
+                            <form method="post" action="{{ preview_url }}" class="link-form">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_column">
+                                <input type="hidden" name="table" value="{{ table.name }}">
+                                <input type="hidden" name="column" value="{{ column.name }}">
+                                <input type="hidden" name="back" value="{{ current_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -63,7 +84,13 @@
         <div class="panel__head"><h2>{{ t('Indexes') }} <span class="badge">{{ table.indexes|length }}</span></h2></div>
         <table class="table">
             <thead>
-                <tr><th>{{ t('Name') }}</th><th>{{ t('Unique') }}</th><th>{{ t('Type') }}</th><th>{{ t('Columns') }}</th></tr>
+                <tr>
+                    <th>{{ t('Name') }}</th>
+                    <th>{{ t('Unique') }}</th>
+                    <th>{{ t('Type') }}</th>
+                    <th>{{ t('Columns') }}</th>
+                    <th class="actions-cell">{{ t('Actions') }}</th>
+                </tr>
             </thead>
             <tbody>
                 {% for index in table.indexes %}
@@ -72,6 +99,16 @@
                         <td class="muted">{{ index.unique ? t('yes') : t('no') }}</td>
                         <td class="mono">{{ index.type }}</td>
                         <td class="mono">{{ index.columnNames|join(', ') }}</td>
+                        <td class="actions-cell">
+                            <form method="post" action="{{ preview_url }}" class="link-form">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_index">
+                                <input type="hidden" name="table" value="{{ table.name }}">
+                                <input type="hidden" name="index" value="{{ index.name }}">
+                                <input type="hidden" name="back" value="{{ current_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -91,6 +128,7 @@
                         <th>{{ t('References') }}</th>
                         <th>{{ t('On delete') }}</th>
                         <th>{{ t('On update') }}</th>
+                        <th class="actions-cell">{{ t('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -101,6 +139,16 @@
                             <td class="mono">{{ key.referencedTable }}({{ key.referencedColumns|join(', ') }})</td>
                             <td class="muted">{{ key.onDelete }}</td>
                             <td class="muted">{{ key.onUpdate }}</td>
+                            <td class="actions-cell">
+                                <form method="post" action="{{ preview_url }}" class="link-form">
+                                    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="op" value="drop_foreign_key">
+                                    <input type="hidden" name="table" value="{{ table.name }}">
+                                    <input type="hidden" name="foreign_key" value="{{ key.name }}">
+                                    <input type="hidden" name="back" value="{{ current_url }}">
+                                    <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                                </form>
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

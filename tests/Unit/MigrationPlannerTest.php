@@ -32,7 +32,7 @@ final class MigrationPlannerTest extends TestCase
         $statements = (new MigrationPlanner())->statements((new SchemaComparator())->compare($left, $right));
 
         self::assertCount(1, $statements);
-        self::assertStringContainsString('CREATE TABLE `users`', $statements[0]->sql);
+        self::assertStringContainsString('CREATE TABLE `x`.`users`', $statements[0]->sql);
         self::assertStringContainsString('PRIMARY KEY (`id`)', $statements[0]->sql);
         self::assertFalse($statements[0]->destructive);
     }

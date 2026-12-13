@@ -10,6 +10,7 @@ use Cobalt\Http\Controller\AuthController;
 use Cobalt\Http\Controller\CompareController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
+use Cobalt\Http\Controller\DdlController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Http\HttpException;
@@ -74,6 +75,7 @@ return static function (Request $request, array $config): App {
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $browseController = new BrowseController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $rowController = new RowController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $ddlController = new DdlController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -90,6 +92,13 @@ return static function (Request $request, array $config): App {
     $router->post('/databases/{catalog}/{table}/row/{key}', [$rowController, 'update']);
     $router->get('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'confirmDelete']);
     $router->post('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'destroy']);
+    $router->get('/databases/{catalog}/table/new', [$ddlController, 'createForm']);
+    $router->get('/databases/{catalog}/{table}/ddl/column/add', [$ddlController, 'columnForm']);
+    $router->get('/databases/{catalog}/{table}/ddl/column/{column}/edit', [$ddlController, 'columnForm']);
+    $router->get('/databases/{catalog}/{table}/ddl/index/add', [$ddlController, 'indexForm']);
+    $router->get('/databases/{catalog}/{table}/ddl/foreign-key/add', [$ddlController, 'foreignKeyForm']);
+    $router->post('/databases/{catalog}/ddl/preview', [$ddlController, 'preview']);
+    $router->post('/databases/{catalog}/ddl/apply', [$ddlController, 'apply']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);

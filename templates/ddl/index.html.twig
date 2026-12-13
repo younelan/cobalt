@@ -1,0 +1,55 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Add index') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ back_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ t('Add index') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Add index') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="add_index">
+        <input type="hidden" name="table" value="{{ table.name }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="index-name">{{ t('Index name') }}</label>
+                <input class="input" id="index-name" name="name" placeholder="idx_email" required>
+            </div>
+            <div class="field">
+                <label for="index-columns">{{ t('Columns') }}</label>
+                <input class="input" id="index-columns" name="columns" placeholder="email, created_at" required>
+                <span class="hint">{{ t('Comma-separated, in index order.') }}</span>
+            </div>
+        </div>
+
+        <label class="check" style="margin-top:12px">
+            <input class="checkbox" type="checkbox" name="unique" value="1">
+            {{ t('Unique') }}
+        </label>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

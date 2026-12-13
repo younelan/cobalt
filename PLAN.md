@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M5 — DDL forms
-**Next:** M6 — SQL console
+**Now:** M6 — SQL console
+**Next:** M7 — migration apply
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -52,7 +52,7 @@ phpMyAdmin's cookie auth does.
 | View table structure (columns, indexes, FKs) | done | M3 |
 | Browse rows (page, sort, filter) | done | M3 |
 | Insert / edit / delete row | done | M4 |
-| Create / alter / drop table, column, index | todo | M5 |
+| Create / alter / drop table, column, index | done | M5 |
 | Run arbitrary SQL | todo | M6 |
 | Compare two schemas (ported) | done | M2.5 |
 | Generate migration SQL from a diff | done | M2.5 |
@@ -138,11 +138,14 @@ The model every screen is generated from. ~2–3 sessions.
   editor and the HTTP routes
 
 ## M5 — DDL
-- [ ] Create table from a form
-- [ ] Add / alter / drop column
-- [ ] Add / drop index, add / drop FK
-- [ ] SQL preview before apply, always
-- Verify: emitted DDL applied to a scratch database produces the intended structure
+- [x] Create table from a form (columns, types, nullability, defaults, auto-increment, primary key)
+- [x] Add / change / drop column
+- [x] Add / drop index, add / drop foreign key
+- [x] SQL preview before apply, always: statements are built server-side, held in the session under a
+      one-time token, and apply runs exactly those statements
+- [x] Statements are qualified with the database, so they work without a selected schema
+- Verify: created a table, added/modified/dropped columns, added/dropped an index and a foreign key,
+  and re-introspected the result each time — plus the HTTP preview → apply round trip
 
 ## M6 — SQL console
 - [ ] Run arbitrary SQL, render results, timing, affected rows
@@ -223,6 +226,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D22** DDL never round-trips SQL through the browser. Preview stores generated statements in the
+  session under a single-use token (10 minute TTL); apply re-checks catalog and token, then executes
+  them. Statements qualify `` `db`.`table` ``. Because MySQL commits DDL immediately, the preview says
+  so and apply reports how many statements ran before a failure.
 - **D21** Row writes: keys travel as an opaque base64 payload and are re-validated against the
   table's primary key before SQL. On insert an empty field means "let the database decide" (default
   or NULL); on update only submitted fields are written, so a partial form cannot blank other
@@ -270,6 +277,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M5 done. DDL forms for create table, add/change/drop column, add/drop index and
+  add/drop foreign key, all behind a preview screen with a one-time apply token. Verified through the
+  app: preview showed the qualified CREATE TABLE, apply created it, structure page listed the new
+  table; column/index/FK operations covered by integration tests. Fixed two bugs found here:
+  statements were unqualified ("no database selected") and the apply redirect dropped the
+  subdirectory base path. 101 unit tests + 44 integration tests.
 - 2026-12-13 — M4 done. Row CRUD: generated insert/edit forms, NULL and "use default" toggles,
   key-based edit/delete with a confirmation page, and write errors mapped to readable messages.
   Verified through the real app: insert → 302, edit form shows the row, update → "Renamed"/0 in the

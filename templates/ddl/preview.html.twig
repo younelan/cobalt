@@ -1,0 +1,56 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Review change') }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Review change') }}</h1>
+            {% if summary %}<p class="muted">{{ summary }}</p>{% endif %}
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="alert alert--error">{{ error }}</p>
+        {% if failed_sql %}
+            <div class="panel">
+                <p class="muted">{{ t('The statement that failed:') }}</p>
+                <pre class="sql">{{ failed_sql }}</pre>
+                <p class="muted">{{ applied }} {{ t('statement(s) were applied before the failure and cannot be rolled back.') }}</p>
+            </div>
+        {% endif %}
+        <p><a href="{{ back_url }}">{{ t('Back') }}</a></p>
+    {% elseif statements is empty %}
+        <div class="empty">{{ t('Nothing to apply.') }}</div>
+        <p style="margin-top:12px"><a href="{{ back_url }}">{{ t('Back') }}</a></p>
+    {% else %}
+        <div class="panel">
+            {% for statement in statements %}
+                <div class="sql-item">
+                    {% if statement.destructive %}<span class="badge badge--danger">{{ t('destructive') }}</span>{% endif %}
+                    <pre class="sql">{{ statement.sql }}</pre>
+                    {% for warning in statement.warnings %}
+                        <p class="alert">{{ warning }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <p class="alert" style="margin-top:14px">
+            {{ t('MySQL applies DDL immediately. If a later statement fails, earlier ones stay applied.') }}
+        </p>
+
+        <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/apply') }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <div class="form-actions">
+                <button class="btn" type="submit">{{ t('Apply change') }}</button>
+                <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

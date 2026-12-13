@@ -176,12 +176,19 @@ final class BrowseController extends Controller
         }
 
         [$server, $catalog, $table] = $resolved;
+        $base = $this->tableUrl($request, $catalog, $table->name);
 
         return Response::html($this->view->render('browse/structure.html.twig', [
             'server' => $this->serverInfo($server),
             'catalog' => $catalog,
             'table' => $table,
             'size' => self::bytes($table->bytes),
+            'message' => ($request->query['msg'] ?? null) === 'changed' ? 'Schema changed.' : null,
+            'current_url' => $base . '/structure',
+            'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),
+            'add_column_url' => $base . '/ddl/column/add',
+            'add_index_url' => $base . '/ddl/index/add',
+            'add_fk_url' => $base . '/ddl/foreign-key/add',
         ]));
     }
 

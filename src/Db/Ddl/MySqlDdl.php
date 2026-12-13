@@ -21,6 +21,13 @@ final class MySqlDdl
         return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
+    private function tableRef(string $table, ?string $schema): string
+    {
+        return $schema !== null && $schema !== ''
+            ? $this->quote($schema) . '.' . $this->quote($table)
+            : $this->quote($table);
+    }
+
     public function createTable(Table $table): DdlStatement
     {
         $warnings = [];
@@ -57,7 +64,7 @@ final class MySqlDdl
             $lines[] = '  ' . $this->foreignKeyDefinition($foreignKey);
         }
 
-        $sql = 'CREATE TABLE ' . $this->quote($table->name) . " (\n" . implode(",\n", $lines) . "\n)";
+        $sql = 'CREATE TABLE ' . $this->tableRef($table->name, $table->schema) . " (\n" . implode(",\n", $lines) . "\n)";
         $sql .= ' ENGINE=' . ($table->engine !== '' ? $table->engine : 'InnoDB');
 
         if ($table->comment !== '') {
@@ -67,61 +74,61 @@ final class MySqlDdl
         return new DdlStatement($sql, false, $warnings);
     }
 
-    public function dropTable(string $table): DdlStatement
+    public function dropTable(string $table, ?string $schema = null): DdlStatement
     {
-        return new DdlStatement('DROP TABLE ' . $this->quote($table), true);
+        return new DdlStatement('DROP TABLE ' . $this->tableRef($table, $schema), true);
     }
 
-    public function addColumn(string $table, Column $column): DdlStatement
+    public function addColumn(string $table, Column $column, ?string $schema = null): DdlStatement
     {
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' ADD COLUMN ' . $this->columnDefinition($column),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ADD COLUMN ' . $this->columnDefinition($column),
         );
     }
 
-    public function modifyColumn(string $table, Column $column): DdlStatement
+    public function modifyColumn(string $table, Column $column, ?string $schema = null): DdlStatement
     {
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' MODIFY COLUMN ' . $this->columnDefinition($column),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' MODIFY COLUMN ' . $this->columnDefinition($column),
         );
     }
 
-    public function dropColumn(string $table, string $column): DdlStatement
+    public function dropColumn(string $table, string $column, ?string $schema = null): DdlStatement
     {
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' DROP COLUMN ' . $this->quote($column),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' DROP COLUMN ' . $this->quote($column),
             true,
         );
     }
 
-    public function addIndex(string $table, Index $index): DdlStatement
+    public function addIndex(string $table, Index $index, ?string $schema = null): DdlStatement
     {
-        return new DdlStatement('ALTER TABLE ' . $this->quote($table) . ' ADD ' . $this->indexDefinition($index));
+        return new DdlStatement('ALTER TABLE ' . $this->tableRef($table, $schema) . ' ADD ' . $this->indexDefinition($index));
     }
 
-    public function dropIndex(string $table, Index $index): DdlStatement
+    public function dropIndex(string $table, Index $index, ?string $schema = null): DdlStatement
     {
         if ($index->isPrimary()) {
-            return new DdlStatement('ALTER TABLE ' . $this->quote($table) . ' DROP PRIMARY KEY', true);
+            return new DdlStatement('ALTER TABLE ' . $this->tableRef($table, $schema) . ' DROP PRIMARY KEY', true);
         }
 
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' DROP INDEX ' . $this->quote($index->name),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' DROP INDEX ' . $this->quote($index->name),
             true,
         );
     }
 
-    public function addForeignKey(string $table, ForeignKey $foreignKey): DdlStatement
+    public function addForeignKey(string $table, ForeignKey $foreignKey, ?string $schema = null): DdlStatement
     {
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' ADD ' . $this->foreignKeyDefinition($foreignKey),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' ADD ' . $this->foreignKeyDefinition($foreignKey),
         );
     }
 
-    public function dropForeignKey(string $table, ForeignKey $foreignKey): DdlStatement
+    public function dropForeignKey(string $table, ForeignKey $foreignKey, ?string $schema = null): DdlStatement
     {
         return new DdlStatement(
-            'ALTER TABLE ' . $this->quote($table) . ' DROP FOREIGN KEY ' . $this->quote($foreignKey->name),
+            'ALTER TABLE ' . $this->tableRef($table, $schema) . ' DROP FOREIGN KEY ' . $this->quote($foreignKey->name),
             true,
         );
     }
@@ -189,7 +196,7 @@ final class MySqlDdl
         );
     }
 
-    private function defaultLiteral(string $default): string
+    public function defaultLiteral(string $default): string
     {
         $trimmed = trim($default);
         $upper = strtoupper($trimmed);

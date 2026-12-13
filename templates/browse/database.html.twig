@@ -18,10 +18,13 @@
             <h1 class="mono">{{ catalog }}</h1>
             <p class="muted">{{ tables|length }} {{ t('of') }} {{ total }} {{ t('tables') }}</p>
         </div>
-        <form method="get" action="{{ url('/databases/' ~ catalog|url_encode) }}" class="inline-form">
-            <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
-            <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
-        </form>
+        <div class="head-actions">
+            <form method="get" action="{{ url('/databases/' ~ catalog|url_encode) }}" class="inline-form">
+                <input class="input input--sm" name="q" value="{{ query }}" placeholder="{{ t('Filter tables') }}">
+                <button class="btn btn--ghost btn--sm" type="submit">{{ t('Filter') }}</button>
+            </form>
+            <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/table/new') }}">{{ t('Create table') }}</a>
+        </div>
     </div>
 
     {% if tables is empty %}

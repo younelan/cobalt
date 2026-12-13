@@ -1,0 +1,73 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Create table') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <span>{{ t('Create table') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Create table') }}</h1>
+            <p class="muted">{{ t('Nothing is applied until you review and confirm.') }}</p>
+        </div>
+    </div>
+
+    <form method="post" action="{{ url('/databases/' ~ catalog|url_encode ~ '/ddl/preview') }}" class="panel ddl-form">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="create_table">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        <div class="field" style="max-width:320px">
+            <label for="table-name">{{ t('Table name') }}</label>
+            <input class="input" id="table-name" name="name" placeholder="orders" required>
+        </div>
+
+        <table class="table ddl-columns">
+            <thead>
+                <tr>
+                    <th>{{ t('Column name') }}</th>
+                    <th>{{ t('Type') }}</th>
+                    <th>{{ t('Nullable') }}</th>
+                    <th>{{ t('Default') }}</th>
+                    <th>{{ t('Auto increment') }}</th>
+                    <th>{{ t('Primary key') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td><input class="input input--sm" name="columns[{{ loop.index0 }}][name]" placeholder="id"></td>
+                        <td>
+                            <select class="select" name="columns[{{ loop.index0 }}][type]">
+                                {% for type in types %}
+                                    <option value="{{ type }}" {{ type == 'int' ? 'selected' : '' }}>{{ type }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][nullable]" value="1"></td>
+                        <td><input class="input input--sm" name="columns[{{ loop.index0 }}][default]" placeholder="—"></td>
+                        <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][auto_increment]" value="1"></td>
+                        <td><input class="checkbox" type="checkbox" name="columns[{{ loop.index0 }}][primary]" value="1"></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="hint">{{ t('Empty rows are ignored. Fill at least one.') }}</p>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}
