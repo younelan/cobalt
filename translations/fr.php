@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => 'Dupliquer la table',
   'Duplicate the table to join it to itself.' => 'Dupliquez la table pour la joindre à elle-même.',
   'Remove table copy' => 'Supprimer la copie de la table',
+  'Create join' => 'Créer une jointure',
+  'Target field' => 'Champ cible',
+  'Inner join' => 'Jointure interne',
+  'Left join' => 'Jointure gauche',
+  'Right join' => 'Jointure droite',
 );

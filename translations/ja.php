@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => 'テーブルを複製',
   'Duplicate the table to join it to itself.' => 'テーブルを複製して、それ自体と結合します。',
   'Remove table copy' => 'テーブルのコピーを削除',
+  'Create join' => '結合を作成',
+  'Target field' => '対象フィールド',
+  'Inner join' => '内部結合',
+  'Left join' => '左結合',
+  'Right join' => '右結合',
 );

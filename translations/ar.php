@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => 'تكرار الجدول',
   'Duplicate the table to join it to itself.' => 'كرِّر الجدول لربطه بنفسه.',
   'Remove table copy' => 'إزالة نسخة الجدول',
+  'Create join' => 'إنشاء وصلة',
+  'Target field' => 'الحقل الهدف',
+  'Inner join' => 'وصلة داخلية',
+  'Left join' => 'وصلة يسرى',
+  'Right join' => 'وصلة يمنى',
 );

@@ -30,6 +30,10 @@
     const cardWidth = 210;
     const joinTypes = {};
     const savedKey = 'cobalt_query_builder_saved';
+    const joinDialog = document.getElementById('qb-join-dialog');
+    const joinSummary = document.getElementById('qb-join-summary');
+    const joinTarget = document.getElementById('qb-join-target');
+    let pendingJoin = null;
     let lastPayload = null;
     let currentView = 'design';
     let sqlDirty = false;
@@ -221,14 +225,41 @@
                     event.preventDefault();
                     try {
                         const source = JSON.parse(raw);
+                        event.stopPropagation();
                         if (source.table !== name) {
-                            addCustomJoin(source, { table: name, column: column.name });
+                            openJoinDialog(source, { table: name, column: column.name });
                         } else {
                             toast(__c('Duplicate the table to join it to itself.'), 'error');
                         }
                     } catch (ignored) {}
                 });
                 card.append(row);
+            });
+
+            card.addEventListener('dragover', (event) => {
+                if (event.target.closest('.qb-column')) {
+                    return;
+                }
+                if (event.dataTransfer.types.includes('application/x-cobalt-field')) {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'link';
+                }
+            });
+            card.addEventListener('drop', (event) => {
+                if (event.target.closest('.qb-column')) {
+                    return;
+                }
+                const raw = event.dataTransfer.getData('application/x-cobalt-field');
+                if (!raw) {
+                    return;
+                }
+                event.preventDefault();
+                try {
+                    const source = JSON.parse(raw);
+                    if (source.table !== name) {
+                        openJoinDialog(source, {table: name, column: (table?.columns?.[0]?.name) || ''});
+                    }
+                } catch (ignored) {}
             });
 
             cards.append(card);
@@ -392,7 +423,54 @@
         return joins;
     }
 
-    function addCustomJoin(source, target) {
+    function openJoinDialog(source, target) {
+        if (!source?.table || !source?.column || !target?.table || !target?.column || source.table === target.table) {
+            return;
+        }
+
+        const table = tableMap[target.table];
+
+        if (!table) {
+            return;
+        }
+
+        pendingJoin = { source: source, targetTable: target.table };
+        joinTarget.innerHTML = '';
+        (table.columns || []).forEach((column) => {
+            const option = document.createElement('option');
+            option.value = column.name;
+            option.textContent = column.name;
+            option.selected = column.name === target.column;
+            joinTarget.append(option);
+        });
+
+        if (joinTarget.options.length === 0) {
+            return;
+        }
+
+        joinSummary.textContent = source.table + '.' + source.column + ' → ' + target.table + '.' + joinTarget.value;
+        joinTarget.onchange = () => {
+            joinSummary.textContent = source.table + '.' + source.column + ' → ' + target.table + '.' + joinTarget.value;
+        };
+        joinDialog.hidden = false;
+        joinDialog.querySelector('[data-join-type]')?.focus();
+    }
+
+    function closeJoinDialog() {
+        joinDialog.hidden = true;
+        pendingJoin = null;
+    }
+
+    function confirmJoin(type) {
+        if (!pendingJoin || !joinTarget.value) {
+            return;
+        }
+
+        addCustomJoin(pendingJoin.source, {table: pendingJoin.targetTable, column: joinTarget.value}, type);
+        closeJoinDialog();
+    }
+
+    function addCustomJoin(source, target, type) {
         if (!source?.table || !source?.column || !target?.table || !target?.column || source.table === target.table) {
             return;
         }
@@ -411,10 +489,10 @@
             columns: [source.column],
             to: target.table,
             toColumns: [target.column],
-            type: 'INNER',
+            type: type || 'INNER',
             key: key,
         });
-        joinTypes[key] = 'INNER';
+        joinTypes[key] = type || 'INNER';
         renderAll();
     }
 
@@ -830,6 +908,21 @@
             const field = JSON.parse(raw);
             addField({ table: field.table, column: field.column, sort: '', show: true, criteria: '' });
         } catch (ignored) {}
+    });
+
+    joinDialog?.querySelectorAll('[data-join-type]').forEach((button) => {
+        button.addEventListener('click', () => confirmJoin(button.dataset.joinType));
+    });
+    document.getElementById('qb-join-cancel')?.addEventListener('click', closeJoinDialog);
+    joinDialog?.addEventListener('click', (event) => {
+        if (event.target === joinDialog) {
+            closeJoinDialog();
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && joinDialog && !joinDialog.hidden) {
+            closeJoinDialog();
+        }
     });
 
     document.getElementById('qb-run')?.addEventListener('click', runDesign);

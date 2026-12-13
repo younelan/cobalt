@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => 'Duplicate table',
   'Duplicate the table to join it to itself.' => 'Duplicate the table to join it to itself.',
   'Remove table copy' => 'Remove table copy',
+  'Create join' => 'Create join',
+  'Target field' => 'Target field',
+  'Inner join' => 'Inner join',
+  'Left join' => 'Left join',
+  'Right join' => 'Right join',
 );

@@ -8,12 +8,28 @@
     }
 
     const dataNode = document.getElementById('qb-data');
+    const schemaUrl = editor.dataset.schemaUrl;
     let tables = [];
 
     try {
         tables = JSON.parse(dataNode?.textContent || '{"tables":[]}').tables || [];
     } catch (ignored) {
         tables = [];
+    }
+
+    async function refreshSchema() {
+        if (!schemaUrl) {
+            return;
+        }
+
+        try {
+            const response = await fetch(schemaUrl, {credentials: 'same-origin'});
+            const payload = await response.json();
+
+            if (Array.isArray(payload.tables) && payload.tables.length > 0) {
+                tables = payload.tables;
+            }
+        } catch (ignored) {}
     }
 
     let menu = null;
@@ -448,5 +464,9 @@
         }
     }, true);
 
-})();
 
+    document.querySelectorAll('[data-qb-view="sql"]').forEach((tab) => {
+        tab.addEventListener('click', refreshSchema);
+    });
+    refreshSchema();
+})();

@@ -25,6 +25,7 @@
          data-build-url="{{ build_url }}"
          data-run-sql-url="{{ run_sql_url }}"
          data-parse-url="{{ parse_url }}"
+         data-schema-url="{{ schema_url }}"
          data-csrf="{{ csrf_token() }}">
         <div class="tabs qb-view-tabs" role="tablist" aria-label="{{ t('Query view') }}">
             <button class="tab is-active" type="button" role="tab" aria-selected="true" data-qb-view="design">{{ t('Design') }}</button>
@@ -113,7 +114,7 @@
                 <p class="hint">{{ t('Simple SELECT queries can be applied back to Design; unsupported SQL stays SQL-only.') }}</p>
                 <div class="sql-editor-wrap qb-sql-wrap">
                     <pre class="sql-highlight" aria-hidden="true"><code></code></pre>
-                    <textarea class="input input--area sql-editor qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false"></textarea>
+                    <textarea class="input input--area sql-editor qb-sql-input" id="qb-sql-text" rows="12" spellcheck="false" data-schema-url="{{ schema_url }}"></textarea>
                 </div>
                 <p class="alert alert--error" id="qb-sql-error" hidden></p>
             </section>
@@ -134,6 +135,25 @@
                 </div>
                 <p class="hint" id="qb-row-count" hidden></p>
             </section>
+        </div>
+
+        <div class="qb-join-dialog" id="qb-join-dialog" hidden>
+            <div class="qb-join-card" role="dialog" aria-modal="true" aria-labelledby="qb-join-title">
+                <div class="qb-join-card__head">
+                    <h2 id="qb-join-title">{{ t('Create join') }}</h2>
+                    <button class="icon-btn" type="button" id="qb-join-cancel" aria-label="{{ t('Cancel') }}">✕</button>
+                </div>
+                <p class="muted mono" id="qb-join-summary"></p>
+                <div class="field">
+                    <label for="qb-join-target">{{ t('Target field') }}</label>
+                    <select class="select" id="qb-join-target"></select>
+                </div>
+                <div class="qb-join-types" id="qb-join-types">
+                    <button class="btn btn--ghost" type="button" data-join-type="INNER">{{ t('Inner join') }}</button>
+                    <button class="btn btn--ghost" type="button" data-join-type="LEFT">{{ t('Left join') }}</button>
+                    <button class="btn btn--ghost" type="button" data-join-type="RIGHT">{{ t('Right join') }}</button>
+                </div>
+            </div>
         </div>
     </div>
 {% endblock %}

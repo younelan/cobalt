@@ -3063,3 +3063,30 @@ html[data-theme='light'] .sidebar {
     font-size: 13px;
     line-height: 1.65;
 }
+
+/* Query builder field-to-field join dialog */
+.qb-join-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 10, 22, .48);
+    backdrop-filter: blur(2px);
+}
+.qb-join-dialog[hidden] { display: none; }
+.qb-join-card {
+    width: min(420px, 100%);
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+}
+.qb-join-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.qb-join-card__head h2 { margin: 0; }
+.qb-join-card p { margin: 0 0 12px; }
+.qb-join-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.qb-join-types .btn { flex: 1 1 90px; }

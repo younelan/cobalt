@@ -65,6 +65,7 @@ final class QueryBuilderController extends Controller
             'build_url' => $request->url($base . '/query/build'),
             'run_sql_url' => $request->url($base . '/query/run-sql'),
             'parse_url' => $request->url($base . '/query/parse'),
+            'schema_url' => $request->url('/sql/schema?database=' . rawurlencode($catalog)),
             'database_url' => $request->url($base),
             'sql_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
         ]));

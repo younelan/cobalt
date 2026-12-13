@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => 'तालिका की प्रतिलिपि बनाएँ',
   'Duplicate the table to join it to itself.' => 'तालिका को स्वयं से जोड़ने के लिए उसकी प्रतिलिपि बनाएँ।',
   'Remove table copy' => 'तालिका की प्रतिलिपि हटाएँ',
+  'Create join' => 'जॉइन बनाएँ',
+  'Target field' => 'लक्ष्य फ़ील्ड',
+  'Inner join' => 'इनर जॉइन',
+  'Left join' => 'लेफ्ट जॉइन',
+  'Right join' => 'राइट जॉइन',
 );

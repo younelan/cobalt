@@ -731,4 +731,9 @@ return array (
   'Duplicate table' => '复制表',
   'Duplicate the table to join it to itself.' => '复制该表以将其与自身连接。',
   'Remove table copy' => '移除表副本',
+  'Create join' => '创建连接',
+  'Target field' => '目标字段',
+  'Inner join' => '内连接',
+  'Left join' => '左连接',
+  'Right join' => '右连接',
 );
