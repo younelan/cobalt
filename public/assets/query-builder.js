@@ -44,6 +44,7 @@
     const actionMatch = document.getElementById('qb-action-match');
     const actionNowhere = document.getElementById('qb-action-nowhere');
     const actionSql = document.getElementById('qb-action-sql');
+    const actionMatchedNode = document.getElementById('qb-action-matched');
     const actionError = document.getElementById('qb-action-error');
     const actionResult = document.getElementById('qb-action-result');
     const actionConfirmWrap = document.getElementById('qb-action-confirm-wrap');
@@ -56,6 +57,7 @@
     let actionWhereState = [];
     let actionPreviewed = false;
     let actionRequiresAll = false;
+    let actionMatched = null;
     const cardWidth = 210;
     const joinTypes = {};
     const savedKey = 'cobalt_query_builder_saved';
@@ -804,16 +806,17 @@
             return;
         }
 
-        actionRun.disabled = !actionPreviewed
-            || !actionConfirm?.checked
-            || (actionRequiresAll && !actionAll?.checked);
+        actionRun.disabled = !actionPreviewed;
     }
 
     function actionReset() {
         actionPreviewed = false;
         actionRequiresAll = false;
+        actionMatched = null;
         actionSql.hidden = true;
         actionSql.textContent = '';
+        actionMatchedNode.hidden = true;
+        actionMatchedNode.textContent = '';
         actionError.hidden = true;
         actionResult.hidden = true;
         actionConfirmWrap.hidden = true;
@@ -1040,6 +1043,11 @@
         actionAllWrap.hidden = !payload.requires_all;
         actionRequiresAll = Boolean(payload.requires_all);
         actionPreviewed = true;
+
+        if (payload.matched !== null && payload.matched !== undefined) {
+            actionMatchedNode.textContent = __c('This will affect {count} row(s).', {count: payload.matched});
+            actionMatchedNode.hidden = false;
+        }
         updateActionRunState();
 
         if (payload.warnings && payload.warnings.length > 0) {
@@ -1052,9 +1060,20 @@
             return;
         }
 
+        actionError.hidden = true;
+        actionError.textContent = '';
+
         if (!actionConfirm.checked) {
-            actionError.textContent = __c('Confirm the action before running it.');
+            actionError.textContent = __c('Check the confirmation box before running this action.');
             actionError.hidden = false;
+            actionConfirm.focus();
+            return;
+        }
+
+        if (actionRequiresAll && !actionAll.checked) {
+            actionError.textContent = __c('Acknowledge that this action affects every row.');
+            actionError.hidden = false;
+            actionAll.focus();
             return;
         }
 
@@ -1074,6 +1093,8 @@
 
         actionResult.textContent = (payload.affected || 0) + ' ' + __c('rows affected.');
         actionResult.hidden = false;
+        actionError.hidden = true;
+        actionError.textContent = '';
         actionPreviewed = false;
         actionRun.disabled = true;
     }

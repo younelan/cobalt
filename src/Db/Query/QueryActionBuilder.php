@@ -109,6 +109,33 @@ final class QueryActionBuilder
 
     /**
      * @param array<string, mixed> $spec
+     */
+    public function count(array $spec): ?int
+    {
+        $type = (string) ($spec['type'] ?? '');
+
+        if (!in_array($type, [QueryType::UPDATE, QueryType::DELETE], true)) {
+            return null;
+        }
+
+        $tableName = trim((string) ($spec['table'] ?? ''));
+        $table = $this->schema->table($tableName);
+
+        if ($table === null) {
+            return null;
+        }
+
+        $params = [];
+        $where = $this->where($spec, $table, $params);
+        $tableRef = $this->driver->quote($this->schema->name) . '.' . $this->driver->quote($tableName);
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM ' . $tableRef . ($where['sql'] !== '' ? ' WHERE ' . $where['sql'] : ''));
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @param array<string, mixed> $spec
      * @return array{execution: list<string>, display: list<string>, params: list<mixed>}
      */
     private function values(array $spec, $table, array &$params): array

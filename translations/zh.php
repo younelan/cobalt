@@ -765,4 +765,7 @@ return array (
   'No conditions. Every row will match.' => '没有条件。所有行都将匹配。',
   'Confirm the action before running it.' => '请在运行前确认操作。',
   'rows affected.' => '行受影响。',
+  'This will affect {count} row(s).' => '这会影响 {count} 行。',
+  'Check the confirmation box before running this action.' => '运行此操作前，请勾选确认框。',
+  'Acknowledge that this action affects every row.' => '请确认此操作会影响所有行。',
 );

@@ -765,4 +765,7 @@ return array (
   'No conditions. Every row will match.' => '条件がありません。すべての行が一致します。',
   'Confirm the action before running it.' => '実行する前にアクションを確認してください。',
   'rows affected.' => '行が影響を受けました。',
+  'This will affect {count} row(s).' => 'これは {count} 行に影響します。',
+  'Check the confirmation box before running this action.' => 'このアクションを実行する前に確認ボックスにチェックを入れてください。',
+  'Acknowledge that this action affects every row.' => 'このアクションがすべての行に影響することを確認してください。',
 );

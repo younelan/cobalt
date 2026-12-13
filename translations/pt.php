@@ -765,4 +765,7 @@ return array (
   'No conditions. Every row will match.' => 'Sem condições. Todas as linhas corresponderão.',
   'Confirm the action before running it.' => 'Confirme a ação antes de a executar.',
   'rows affected.' => 'linhas afetadas.',
+  'This will affect {count} row(s).' => 'Isto afetará {count} linha(s).',
+  'Check the confirmation box before running this action.' => 'Marque a caixa de confirmação antes de executar esta ação.',
+  'Acknowledge that this action affects every row.' => 'Confirme que esta ação afeta todas as linhas.',
 );

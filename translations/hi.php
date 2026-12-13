@@ -765,4 +765,7 @@ return array (
   'No conditions. Every row will match.' => 'कोई शर्त नहीं। सभी पंक्तियाँ मेल खाएँगी।',
   'Confirm the action before running it.' => 'क्रिया चलाने से पहले उसकी पुष्टि करें।',
   'rows affected.' => 'पंक्तियाँ प्रभावित।',
+  'This will affect {count} row(s).' => 'यह {count} पंक्ति(यों) को प्रभावित करेगा।',
+  'Check the confirmation box before running this action.' => 'इस क्रिया को चलाने से पहले पुष्टि बॉक्स पर टिक करें।',
+  'Acknowledge that this action affects every row.' => 'स्वीकार करें कि यह क्रिया हर पंक्ति को प्रभावित करती है।',
 );

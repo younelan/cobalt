@@ -765,4 +765,7 @@ return array (
   'No conditions. Every row will match.' => 'Sin condiciones. Todas las filas coincidirán.',
   'Confirm the action before running it.' => 'Confirme la acción antes de ejecutarla.',
   'rows affected.' => 'filas afectadas.',
+  'This will affect {count} row(s).' => 'Esto afectará a {count} fila(s).',
+  'Check the confirmation box before running this action.' => 'Marque la casilla de confirmación antes de ejecutar esta acción.',
+  'Acknowledge that this action affects every row.' => 'Confirme que esta acción afecta a todas las filas.',
 );

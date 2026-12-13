@@ -101,6 +101,7 @@ final class QueryBuilderController extends Controller
                 'sql' => $built['sql'],
                 'warnings' => $built['warnings'],
                 'requires_all' => $built['requires_all'],
+                'matched' => $builder->count($request->post),
             ]);
         } catch (Throwable $failed) {
             return Response::json(['ok' => false, 'message' => $failed->getMessage()], 422);

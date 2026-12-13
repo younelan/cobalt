@@ -809,3 +809,7 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   undefined, emitting a PHP warning before the parse JSON (`Unexpected response`). Fixed the
   optional group, supported `table.*` in SQL→Design, made all JSON responses invalid-UTF8-safe
   with a JSON error fallback, and added diagnostics for non-JSON AJAX responses.
+- 2026-12-13 — Action-query UX correction. Delete/Update now show the number of matching rows in
+  Preview, Run becomes clickable after Preview and explains when confirmation/full-table
+  acknowledgement is missing, stale errors are cleared after success, and auto-increment columns are
+  not preselected as update values. 166 unit + 133 integration tests.
