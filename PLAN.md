@@ -8,7 +8,14 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M10 remainder — port old translations; PostgreSQL privileges
+**Now:** M10 remainder and PostgreSQL follow-ups (see Remaining below)
+**Remaining backlog:**
+1. PostgreSQL privileges: `has_table_privilege` / table ownership, then gate write + DDL controls as on MySQL.
+2. Old translations were deleted with the classic app; re-add the strings you still need.
+3. PostgreSQL: `public` schema only (real schemas need model/UI work).
+4. PostgreSQL: cross-database compare needs two simultaneous connections.
+5. Environment: this machine's Apache crashes on `pdo_pgsql` connect — reinstall PHP or use php-fpm.
+6. PostgreSQL table counts show 0 for databases other than the connected one.
 **Next:** finishing Postgres (schemas beyond public, HTTP verification)
 **v1:** complete — M0–M7 are done, MySQL only, parity checklist green
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
