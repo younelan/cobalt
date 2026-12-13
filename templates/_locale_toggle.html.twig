@@ -1,0 +1,9 @@
+<details class="locale-menu">
+    <summary class="btn btn--ghost btn--sm" title="{{ t('Language') }}" aria-label="{{ t('Language') }}">{{ locale()|upper }}</summary>
+    <div class="locale-menu__list">
+        {% for code, name in languages() %}
+            <a href="{{ url(current_path) }}?lang={{ code }}"
+               {% if code == locale() %}aria-current="true"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </div>
+</details>

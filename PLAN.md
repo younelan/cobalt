@@ -11,7 +11,7 @@ Last updated: 2026-12-13
 **Now:** M10 remainder and PostgreSQL follow-ups (see Remaining below)
 **Remaining backlog:**
 1. ~~PostgreSQL privileges~~ done: `has_table_privilege` + ownership, same gating as MySQL.
-2. Old translations were deleted with the classic app; re-add the strings you still need.
+2. ~~Translations~~ done: nine languages restored from git history, locale switcher, English fallback.
 3. PostgreSQL: `public` schema only (real schemas need model/UI work).
 4. ~~PostgreSQL cross-database compare~~ done: per-catalog connections for source and target.
 5. ~~Environment: Apache crash on PostgreSQL~~ fixed: libpq's GSS negotiation segfaulted in
@@ -70,6 +70,7 @@ phpMyAdmin's cookie auth does.
 | Cobalt accounts, several saved connections | done | M9 |
 | Export CSV | done | M10 |
 | Import | done | M10 |
+| Nine interface languages | done | M10 |
 
 ## M0 — Bootstrap
 Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
@@ -271,6 +272,9 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D29** Messages are keyed by their English source string; missing keys fall back to English, so a
+  partial dictionary degrades gracefully. The locale lives in a `cobalt_locale` cookie and is
+  switched with a plain link (`?lang=xx`) plus a redirect — no JavaScript, like the theme toggle.
 - **D28** PostgreSQL DSNs pass `gssencmode=disable`. On macOS/Homebrew, libpq's GSS negotiation
   calls Heimdal and CoreFoundation and segfaults inside Apache's forked child
   (`select_next_encryption_method` → `pg_GSS_have_cred_cache`); skipping GSS avoids it and leaves
@@ -343,6 +347,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Translations restored. Recovered the eight non-English dictionaries from the
+  pre-rewrite `init.php` (en, fr, es, de, pt, ar, ja, hi, zh; 83 keys each, 59 for ja/hi/zh),
+  generated `translations/*.php`, and added a cookie-based locale switcher (`?lang=fr`) in the
+  header with English fallback for keys the old app did not have. Verified over Apache: French
+  login renders "Hôte"/"Connexion", Arabic renders "كلمة المرور". 129 unit + 75 integration tests.
 - 2026-12-13 — PostgreSQL crash root-caused and fixed. Apache's crash report showed libpq's GSS
   negotiation (`select_next_encryption_method` → `pg_GSS_have_cred_cache`) segfaulting in Apache's
   forked child via Heimdal/CoreFoundation. The DSN now passes `gssencmode=disable`; verified over

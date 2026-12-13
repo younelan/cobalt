@@ -17,6 +17,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved
   connections and encrypted passwords.
+- **Nine interface languages** — English, French, Spanish, German, Portuguese, Arabic, Japanese,
+  Hindi and Chinese — switched from the header and remembered in a cookie. Missing strings fall
+  back to English.
 
 ## Requirements
 

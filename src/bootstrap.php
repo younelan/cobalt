@@ -26,7 +26,7 @@ use Cobalt\Http\Middleware\ThemeMiddleware;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 use Cobalt\Http\Router;
-use Cobalt\I18n\Translator;
+use Cobalt\Http\Middleware\LocaleMiddleware;
 use Cobalt\View\View;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -41,7 +41,7 @@ use Twig\TwigFunction;
 return static function (Request $request, array $config): App {
     $root = dirname(__DIR__);
 
-    $translator = Translator::fromFile($root . '/translations/en.php');
+    $locale = new LocaleMiddleware($root . '/translations');
 
     $twig = new Environment(new FilesystemLoader($root . '/templates'), [
         'cache' => ($config['debug'] ?? false) ? false : $root . '/storage/cache/twig',
@@ -49,7 +49,9 @@ return static function (Request $request, array $config): App {
         'strict_variables' => false,
     ]);
 
-    $twig->addFunction(new TwigFunction('t', static fn (string $key): string => $translator->t($key)));
+    $twig->addFunction(new TwigFunction('t', static fn (string $key, array $vars = []): string => $locale->translator()->t($key, $vars)));
+    $twig->addFunction(new TwigFunction('locale', static fn (): string => $locale->current()));
+    $twig->addFunction(new TwigFunction('languages', static fn (): array => LocaleMiddleware::languages()));
     $twig->addFunction(new TwigFunction('url', static fn (string $path = '/'): string => $request->url($path)));
     $twig->addGlobal('app', [
         'name' => $config['name'] ?? 'Cobalt',
@@ -156,7 +158,7 @@ return static function (Request $request, array $config): App {
 
     return new App(
         $router,
-        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $theme, $csrf, new AuthMiddleware($auth)],
+        [new SessionMiddleware($config['session_name'] ?? 'cobalt_ssid'), $theme, $locale, $csrf, new AuthMiddleware($auth)],
         $errorHandler,
     );
 };
