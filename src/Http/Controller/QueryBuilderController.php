@@ -32,7 +32,12 @@ final class QueryBuilderController extends Controller
             $columns = [];
 
             foreach ($table->columns as $column) {
-                $columns[] = ['name' => $column->name, 'type' => $column->rawType, 'pk' => in_array($column, $table->primaryKeyColumns(), true)];
+                $columns[] = [
+                    'name' => $column->name,
+                    'type' => $column->rawType,
+                    'pk' => in_array($column, $table->primaryKeyColumns(), true),
+                    'auto' => $column->autoIncrement,
+                ];
             }
 
             $fks = [];

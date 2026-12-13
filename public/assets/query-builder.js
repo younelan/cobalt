@@ -951,9 +951,10 @@
 
     function resetActionRows() {
         const columns = actionTableColumns();
-        actionValuesState = actionType === 'delete' || columns.length === 0
+        const settable = columns.find((column) => !column.auto) || columns[0];
+        actionValuesState = actionType === 'delete' || !settable
             ? []
-            : [{column: columns[0].name, value: '', is_null: false}];
+            : [{column: settable.name, value: '', is_null: false}];
         actionWhereState = actionType === 'insert' || columns.length === 0
             ? []
             : [{column: columns[0].name, operator: '=', value: ''}];
