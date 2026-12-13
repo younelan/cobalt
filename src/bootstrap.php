@@ -82,6 +82,8 @@ return static function (Request $request, array $config): App {
 
     $theme = new ThemeMiddleware();
     $twig->addFunction(new TwigFunction('theme', static fn (): ?string => $theme->current()));
+    $twig->addFunction(new TwigFunction('palette', static fn (): string => $theme->palette()));
+    $twig->addFunction(new TwigFunction('palettes', static fn (): array => ThemeMiddleware::palettes()));
     $twig->addGlobal('current_path', $request->path);
 
     $view = new View($twig);

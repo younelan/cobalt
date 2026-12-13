@@ -1,0 +1,21 @@
+<details class="palette-menu">
+    <summary class="btn btn--ghost btn--sm palette-toggle"
+             title="{{ t('Color theme') }}" aria-label="{{ t('Color theme') }}">
+        <span class="palette-swatch palette-swatch--{{ palette() }}"></span>
+    </summary>
+    <div class="palette-menu__list">
+        <p class="palette-menu__title">{{ t('Mode') }}</p>
+        <div class="palette-menu__modes">
+            <a href="{{ url(current_path) }}?theme=light" class="{{ theme() == 'light' ? 'is-active' : '' }}">{{ t('Light') }}</a>
+            <a href="{{ url(current_path) }}?theme=dark" class="{{ theme() == 'dark' ? 'is-active' : '' }}">{{ t('Dark') }}</a>
+        </div>
+        <p class="palette-menu__title">{{ t('Color theme') }}</p>
+        {% for key, label in palettes() %}
+            <a class="palette-option {{ palette() == key ? 'is-active' : '' }}"
+               href="{{ url(current_path) }}?palette={{ key }}">
+                <span class="palette-swatch palette-swatch--{{ key }}"></span>
+                <span>{{ t(label) }}</span>
+            </a>
+        {% endfor %}
+    </div>
+</details>

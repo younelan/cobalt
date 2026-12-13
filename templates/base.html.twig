@@ -1,6 +1,6 @@
 <!doctype html>
 {% set active_theme = theme() %}
-<html lang="{{ locale() }}" dir="{{ locale() == 'ar' ? 'rtl' : 'ltr' }}"{% if active_theme %} data-theme="{{ active_theme }}"{% endif %}>
+<html lang="{{ locale() }}" dir="{{ locale() == 'ar' ? 'rtl' : 'ltr' }}" data-palette="{{ palette() }}"{% if active_theme %} data-theme="{{ active_theme }}"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

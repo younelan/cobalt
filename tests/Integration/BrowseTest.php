@@ -927,6 +927,22 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Technical details', $error->body());
     }
 
+    public function testPaletteCookieSetsDocumentThemeAndPicker(): void
+    {
+        $_COOKIE['cobalt_palette'] = 'red';
+
+        try {
+            $response = $this->app()->handle(Request::create('GET', '/databases/' . $this->database . '/orders'));
+        } finally {
+            unset($_COOKIE['cobalt_palette']);
+        }
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('data-palette="red"', $response->body());
+        self::assertStringContainsString('Color theme', $response->body());
+        self::assertStringContainsString('palette-swatch--red', $response->body());
+    }
+
     public function testGridHasColumnControlsAndShellHasMobileNavigation(): void
     {
         $response = $this->app()->handle(Request::create(

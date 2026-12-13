@@ -390,6 +390,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Six palettes with light/dark variants. Added Blue, Red, Green, Coffee, Violet and
+  Teal token sets (surfaces, borders, text, accent, soft states, code editor and topbar), a
+  top-bar palette picker with mode switch, cookie-backed palette selection, and tokenized the
+  remaining hardcoded cobalt component colours. All palette labels translated. 153 unit + 118
+  integration tests.
 - 2026-12-13 — Grid controls, destructive-SQL guard, friendly errors and mobile layout. The browse
   grid gained persisted column hide/resize, a copy-cell action, sticky first column and arrow-key
   navigation. SQL console detects destructively broad DROP/TRUNCATE/DELETE/UPDATE/ALTER statements
