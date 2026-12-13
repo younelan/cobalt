@@ -22,11 +22,18 @@
                 {{ total }} {{ t('rows') }}{% if filtered %} · {{ t('filtered') }}{% endif %}
             </p>
         </div>
-        <div class="tabs">
-            <a class="tab is-active" href="{{ base_url }}">{{ t('Browse') }}</a>
-            <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
+        <div class="head-actions">
+            <div class="tabs">
+                <a class="tab is-active" href="{{ base_url }}">{{ t('Browse') }}</a>
+                <a class="tab" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/structure') }}">{{ t('Structure') }}</a>
+            </div>
+            <a class="btn btn--sm" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/new') }}">{{ t('Insert row') }}</a>
         </div>
     </div>
+
+    {% if message %}
+        <p class="alert alert--success">{{ t(message) }}</p>
+    {% endif %}
 
     <form method="get" action="{{ base_url }}" class="panel filter-bar">
         <select class="select" name="col">
@@ -59,6 +66,9 @@
                             <span class="col-type">{{ column.rawType }}</span>
                         </th>
                     {% endfor %}
+                    {% if has_primary_key %}
+                        <th class="row-actions">{{ t('Actions') }}</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -67,15 +77,25 @@
                         {% for cell in row.cells %}
                             <td class="{{ cell.class }}"{% if cell.title != '' %} title="{{ cell.title }}"{% endif %}>{{ cell.text }}</td>
                         {% endfor %}
+                        {% if has_primary_key and row.key is defined %}
+                            <td class="row-actions">
+                                <a href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key) }}">{{ t('Edit') }}</a>
+                                <a class="danger-link" href="{{ url('/databases/' ~ catalog|url_encode ~ '/' ~ table.name|url_encode ~ '/row/' ~ row.key ~ '/delete') }}">{{ t('Delete') }}</a>
+                            </td>
+                        {% endif %}
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="{{ columns|length }}"><div class="empty">{{ t('No rows.') }}</div></td>
+                        <td colspan="{{ columns|length + (has_primary_key ? 1 : 0) }}"><div class="empty">{{ t('No rows.') }}</div></td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    {% if not has_primary_key %}
+        <p class="muted" style="margin-top:10px">{{ t('Editing is disabled for tables without a primary key.') }}</p>
+    {% endif %}
 
     <div class="pager">
         <span class="muted">{{ first }}–{{ last }} {{ t('of') }} {{ total }}</span>

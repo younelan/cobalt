@@ -7,7 +7,9 @@ namespace Cobalt\Http\Controller;
 use Cobalt\Db\ConnectionFailed;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Db\ServerConnection;
+use Cobalt\Db\Schema\Table;
 use Cobalt\Http\Auth;
+use Cobalt\Http\HttpException;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 use Cobalt\View\View;
@@ -66,5 +68,53 @@ abstract class Controller
     protected function catalogs(ServerConnection $server): array
     {
         return $this->catalogs ??= $server->introspector()->catalogs();
+    }
+
+    /**
+     * @param array<string, string> $params
+     * @return array{0: ServerConnection, 1: string}|Response
+     */
+    protected function resolveDatabase(Request $request, array $params): array|Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        $catalog = (string) ($params['catalog'] ?? '');
+
+        if (!in_array($catalog, $this->catalogs($server), true)) {
+            throw new HttpException(404, 'Unknown database');
+        }
+
+        return [$server, $catalog];
+    }
+
+    /**
+     * @param array<string, string> $params
+     * @return array{0: ServerConnection, 1: string, 2: Table}|Response
+     */
+    protected function resolveTable(Request $request, array $params): array|Response
+    {
+        $resolved = $this->resolveDatabase($request, $params);
+
+        if ($resolved instanceof Response) {
+            return $resolved;
+        }
+
+        [$server, $catalog] = $resolved;
+        $table = $server->schema($catalog)->table((string) ($params['table'] ?? ''));
+
+        if ($table === null) {
+            throw new HttpException(404, 'Unknown table');
+        }
+
+        return [$server, $catalog, $table];
+    }
+
+    protected function tableUrl(Request $request, string $catalog, string $table): string
+    {
+        return $request->url('/databases/' . rawurlencode($catalog) . '/' . rawurlencode($table));
     }
 }

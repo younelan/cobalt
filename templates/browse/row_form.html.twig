@@ -1,0 +1,94 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ is_edit ? t('Edit row') : t('Insert row') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ cancel_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ is_edit ? t('Edit row') : t('New row') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ is_edit ? t('Edit row') : t('Insert row') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    {% if form_error %}
+        <p class="alert alert--error">{{ t(form_error) }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ action }}" class="panel row-form">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            {% for field in fields %}
+                <div class="form-field">
+                    <label for="f-{{ field.name }}">
+                        {{ field.name }}
+                        <span class="col-type">{{ field.type }}</span>
+                    </label>
+
+                    {% if field.kind == 'readonly' %}
+                        <input class="input" id="f-{{ field.name }}" value="{{ field.value }}" readonly>
+                    {% elseif field.kind == 'textarea' %}
+                        <textarea class="input input--area" id="f-{{ field.name }}" name="{{ field.name }}" rows="3">{{ field.value }}</textarea>
+                    {% elseif field.kind == 'select' %}
+                        <select class="select" id="f-{{ field.name }}" name="{{ field.name }}">
+                            {% for option in field.options %}
+                                <option value="{{ option }}" {{ option == field.value ? 'selected' : '' }}>
+                                    {% if field.type starts with 'tinyint(1)' %}
+                                        {{ option == '1' ? t('true') : t('false') }}
+                                    {% else %}
+                                        {{ option }}
+                                    {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <input class="input" id="f-{{ field.name }}" name="{{ field.name }}"
+                               value="{{ field.value }}" {{ field.required ? 'required' : '' }}>
+                    {% endif %}
+
+                    <div class="form-meta">
+                        {% if field.nullable %}
+                            <label class="check">
+                                <input class="checkbox" type="checkbox" name="null_{{ field.name }}"
+                                       {{ (posted['null_' ~ field.name] is defined or field.is_null) ? 'checked' : '' }}>
+                                NULL
+                            </label>
+                        {% endif %}
+                        {% if field.has_default and not is_edit %}
+                            <label class="check">
+                                <input class="checkbox" type="checkbox" name="default_{{ field.name }}"
+                                       {{ posted['default_' ~ field.name] is defined ? 'checked' : '' }}>
+                                {{ t('Use default') }}
+                            </label>
+                        {% endif %}
+                        {% if errors[field.name] is defined %}
+                            <span class="field-error">{{ t('Required') }}</span>
+                        {% endif %}
+                        {% if field.note %}
+                            <span class="hint">{{ t(field.note) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ is_edit ? t('Save') : t('Insert') }}</button>
+            <a class="btn btn--ghost" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}

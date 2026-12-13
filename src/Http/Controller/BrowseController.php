@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Cobalt\Http\Controller;
 
 use Cobalt\Db\Browse\TableBrowser;
-use Cobalt\Db\Schema\Table;
-use Cobalt\Db\ServerConnection;
-use Cobalt\Http\HttpException;
+use Cobalt\Db\RowKey;
 use Cobalt\Http\Request;
 use Cobalt\Http\Response;
 
@@ -90,6 +88,20 @@ final class BrowseController extends Controller
         $offset = ($page - 1) * $size;
 
         $rows = $browser->rows($size, $offset, $sort, $direction, $filterColumn, $filter, $exact);
+        $primaryKey = $table->primaryKeyColumns();
+
+        if ($primaryKey !== []) {
+            foreach ($rows as $index => $row) {
+                $keyValues = [];
+
+                foreach ($primaryKey as $column) {
+                    $keyValues[$column->name] = $row['raw'][$column->name] ?? null;
+                }
+
+                $rows[$index]['key'] = RowKey::encode($keyValues);
+            }
+        }
+
         $state = [
             'size' => $size,
             'sort' => $sort,
@@ -111,6 +123,12 @@ final class BrowseController extends Controller
         }
 
         $baseUrl = $this->gridUrl($request, $catalog, $table->name, []);
+        $message = match ($request->query['msg'] ?? null) {
+            'inserted' => 'Row inserted.',
+            'updated' => 'Row updated.',
+            'deleted' => 'Row deleted.',
+            default => null,
+        };
 
         return Response::html($this->view->render('browse/table.html.twig', [
             'server' => $this->serverInfo($server),
@@ -118,6 +136,8 @@ final class BrowseController extends Controller
             'table' => $table,
             'columns' => $table->columns,
             'rows' => $rows,
+            'has_primary_key' => $primaryKey !== [],
+            'message' => $message,
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
@@ -165,50 +185,6 @@ final class BrowseController extends Controller
         ]));
     }
 
-    /**
-     * @param array<string, string> $params
-     * @return array{0: ServerConnection, 1: string}|Response
-     */
-    private function resolveDatabase(Request $request, array $params): array|Response
-    {
-        $server = $this->connect($request);
-
-        if ($server instanceof Response) {
-            return $server;
-        }
-
-        $catalog = (string) ($params['catalog'] ?? '');
-
-        if (!in_array($catalog, $this->catalogs($server), true)) {
-            throw new HttpException(404, 'Unknown database');
-        }
-
-        return [$server, $catalog];
-    }
-
-    /**
-     * @param array<string, string> $params
-     * @return array{0: ServerConnection, 1: string, 2: Table}|Response
-     */
-    private function resolveTable(Request $request, array $params): array|Response
-    {
-        $resolved = $this->resolveDatabase($request, $params);
-
-        if ($resolved instanceof Response) {
-            return $resolved;
-        }
-
-        [$server, $catalog] = $resolved;
-        $name = (string) ($params['table'] ?? '');
-        $table = $server->schema($catalog)->table($name);
-
-        if ($table === null) {
-            throw new HttpException(404, 'Unknown table');
-        }
-
-        return [$server, $catalog, $table];
-    }
-
     private function pageSize(Request $request): int
     {
         $size = (int) ($request->query['size'] ?? 50);
@@ -229,7 +205,7 @@ final class BrowseController extends Controller
     private function gridUrl(Request $request, string $catalog, string $table, array $params): string
     {
         $params = array_filter($params, static fn (mixed $value): bool => $value !== null && $value !== '');
-        $url = $request->url('/databases/' . rawurlencode($catalog) . '/' . rawurlencode($table));
+        $url = $this->tableUrl($request, $catalog, $table);
 
         return $params === [] ? $url : $url . '?' . http_build_query($params);
     }

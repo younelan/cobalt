@@ -8,8 +8,8 @@ Last updated: 2026-12-13
 
 ## Where we are
 
-**Now:** M4 — row CRUD
-**Next:** M5 — DDL forms
+**Now:** M5 — DDL forms
+**Next:** M6 — SQL console
 **Review gate:** report at each milestone and keep going; stop only when a decision is genuinely
 yours (schema shape, destructive behaviour, scope).
 **Tripwire:** if browse + row CRUD (M4) aren't working ~3 weeks of evenings in, the model is
@@ -51,7 +51,7 @@ phpMyAdmin's cookie auth does.
 | List tables inside a database | todo | M3 |
 | View table structure (columns, indexes, FKs) | done | M3 |
 | Browse rows (page, sort, filter) | done | M3 |
-| Insert / edit / delete row | todo | M4 |
+| Insert / edit / delete row | done | M4 |
 | Create / alter / drop table, column, index | todo | M5 |
 | Run arbitrary SQL | todo | M6 |
 | Compare two schemas (ported) | done | M2.5 |
@@ -129,11 +129,13 @@ The model every screen is generated from. ~2–3 sessions.
   plus integration tests over the fixture's composite-key `orders` table
 
 ## M4 — Row CRUD
-- [ ] Insert form generated from column metadata
-- [ ] Edit row, identified by PK
-- [ ] Delete with confirmation
-- [ ] Error mapping: duplicate key, FK violation, not-null → readable message
-- Verify: insert → edit → delete roundtrip on the fixture
+- [x] Insert form generated from column metadata (widget per family, NULL and "Use default" toggles)
+- [x] Edit row, identified by an encoded primary key that is re-validated against the table model
+- [x] Delete with a confirmation page listing the key values
+- [x] Error mapping: duplicate, FK missing, FK referenced, not-null, too-long, out-of-range → readable
+- [x] Tables without a primary key say so instead of offering broken edit links
+- Verify: insert → edit → duplicate rejection → delete roundtrip on the fixture, through both the
+  editor and the HTTP routes
 
 ## M5 — DDL
 - [ ] Create table from a form
@@ -221,6 +223,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D21** Row writes: keys travel as an opaque base64 payload and are re-validated against the
+  table's primary key before SQL. On insert an empty field means "let the database decide" (default
+  or NULL); on update only submitted fields are written, so a partial form cannot blank other
+  columns. Binary and generated columns are read-only in forms for now.
 - **D20** Grid paging uses `LIMIT/OFFSET` with a deterministic primary-key order and the primary key
   appended as a tiebreaker. Keyset paging is deferred until a real table is slow enough to justify
   it; correctness (no duplicated rows across pages) comes from the order, not from the cursor.
@@ -264,6 +270,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — M4 done. Row CRUD: generated insert/edit forms, NULL and "use default" toggles,
+  key-based edit/delete with a confirmation page, and write errors mapped to readable messages.
+  Verified through the real app: insert → 302, edit form shows the row, update → "Renamed"/0 in the
+  database, duplicate email → 422 "already exists", delete confirm → 200, delete → row gone.
+  Integration tests cover duplicate, missing-FK and RESTRICT-referenced deletes. 101 unit tests +
+  37 integration tests. Two design choices recorded in D21.
 - 2026-12-13 — M3 done. Browse: database → table list (filterable), table grid with sortable headers,
   contains/exact filter, 25/50/100 page sizes, total counts and structure page (columns, indexes,
   FKs). Verified against a 38-row demo database (created and dropped): filter, sort, page 2 of 38

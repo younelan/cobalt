@@ -10,6 +10,7 @@ use Cobalt\Http\Controller\AuthController;
 use Cobalt\Http\Controller\CompareController;
 use Cobalt\Http\Controller\BrowseController;
 use Cobalt\Http\Controller\DatabaseController;
+use Cobalt\Http\Controller\RowController;
 use Cobalt\Db\MetadataCache;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Middleware\AuthMiddleware;
@@ -72,6 +73,7 @@ return static function (Request $request, array $config): App {
     $databaseController = new DatabaseController($auth, $view);
     $compareController = new CompareController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $browseController = new BrowseController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $rowController = new RowController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -82,6 +84,12 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}', [$browseController, 'database']);
     $router->get('/databases/{catalog}/{table}', [$browseController, 'table']);
     $router->get('/databases/{catalog}/{table}/structure', [$browseController, 'structure']);
+    $router->get('/databases/{catalog}/{table}/row/new', [$rowController, 'create']);
+    $router->post('/databases/{catalog}/{table}/row', [$rowController, 'store']);
+    $router->get('/databases/{catalog}/{table}/row/{key}', [$rowController, 'edit']);
+    $router->post('/databases/{catalog}/{table}/row/{key}', [$rowController, 'update']);
+    $router->get('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'confirmDelete']);
+    $router->post('/databases/{catalog}/{table}/row/{key}/delete', [$rowController, 'destroy']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);

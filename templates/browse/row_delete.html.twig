@@ -1,0 +1,51 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ t('Delete row') }} — {{ table.name }}{% endblock %}
+
+{% block sidebar %}
+    {% include '_sidebar.html.twig' %}
+{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ cancel_url }}">{{ table.name }}</a>
+        <span>/</span>
+        <span>{{ t('Delete row') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ t('Delete row') }}</h1>
+            <p class="muted mono">{{ table.name }}</p>
+        </div>
+    </div>
+
+    {% if form_error %}
+        <p class="alert alert--error">{{ t(form_error) }}</p>
+    {% endif %}
+
+    <section class="panel">
+        <p>{{ t('Delete this row?') }}</p>
+
+        <dl class="kv">
+            {% for column in table.primaryKeyColumns %}
+                <div>
+                    <dt>{{ column.name }}</dt>
+                    <dd>{{ key[column.name] is null ? 'NULL' : key[column.name] }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+
+        <form method="post" action="{{ delete_url }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+            <div class="form-actions">
+                <button class="btn btn--danger" type="submit">{{ t('Delete') }}</button>
+                <a class="btn btn--ghost" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

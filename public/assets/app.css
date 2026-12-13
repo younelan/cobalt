@@ -546,3 +546,19 @@ pre {
 .page-size { padding: 3px 7px; border-radius: var(--radius-sm); color: var(--text-muted); font-family: var(--mono); font-size: 12px; }
 .page-size:hover { background: var(--surface-2); text-decoration: none; }
 .page-size.is-active { background: var(--surface-2); color: var(--text); }
+
+/* ---- Row editing ------------------------------------------------------ */
+
+.head-actions { display: flex; align-items: center; gap: 12px; }
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions a { margin-left: 10px; font-size: 12.5px; }
+.danger-link { color: var(--danger); }
+
+.row-form { max-width: 880px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; }
+.form-field label { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: 12px; color: var(--text-muted); }
+.form-field .select { width: 100%; }
+.input--area { height: auto; padding: 8px 10px; font: 13px var(--mono); resize: vertical; }
+.form-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 5px; min-height: 18px; }
+.field-error { color: var(--danger); font-size: 11.5px; }
+.form-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
