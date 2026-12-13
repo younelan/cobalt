@@ -73,15 +73,45 @@ final class DatabaseController extends Controller
         }
 
         $databases = $this->databases($server);
+        $totalBytes = array_sum(array_column($databases, 'bytes'));
+        $byName = [];
+
+        foreach ($databases as $database) {
+            $byName[$database['name']] = $database;
+        }
+
+        $recent = [];
+        $recentNames = array_values(array_unique((array) ($_SESSION['cobalt_recent_databases'] ?? [])));
+
+        foreach ($recentNames as $name) {
+            if (isset($byName[$name])) {
+                $recent[] = $byName[$name];
+            }
+        }
+
+        $favoriteNames = array_values(array_intersect(
+            (array) ($_SESSION['cobalt_favorite_databases'] ?? []),
+            array_keys($byName),
+        ));
+        $favorites = array_map(static fn (string $name): array => $byName[$name], $favoriteNames);
+
         $largest = $databases;
         usort($largest, static fn (array $a, array $b): int => $b['bytes'] <=> $a['bytes']);
+        $largest = array_slice($largest, 0, 5);
+
+        foreach ($largest as &$database) {
+            $database['share'] = $totalBytes > 0 ? round($database['bytes'] / $totalBytes * 100, 1) : 0;
+        }
+        unset($database);
 
         return Response::html($this->view->render('home.html.twig', [
             'server' => $this->serverInfo($server),
             'total_databases' => count($databases),
             'total_tables' => array_sum(array_column($databases, 'tables')),
-            'total_size' => self::bytes(array_sum(array_column($databases, 'bytes'))),
-            'largest' => array_slice($largest, 0, 5),
+            'total_size' => self::bytes($totalBytes),
+            'largest' => $largest,
+            'recent' => $recent,
+            'favorites' => $favorites,
         ]));
     }
 

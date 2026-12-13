@@ -927,6 +927,20 @@ final class BrowseTest extends TestCase
         self::assertStringContainsString('Technical details', $error->body());
     }
 
+    public function testWelcomeDashboardRendersPersonalOverview(): void
+    {
+        $response = $this->app()->handle(Request::create('GET', '/'));
+
+        self::assertSame(200, $response->status());
+        $body = $response->body();
+        self::assertStringContainsString('home-hero', $body);
+        self::assertStringContainsString('Welcome back', $body);
+        self::assertStringContainsString('Recent databases', $body);
+        self::assertStringContainsString('Largest databases', $body);
+        self::assertStringContainsString('home-size-bar', $body);
+        self::assertStringContainsString('home-tools', $body);
+    }
+
     public function testPaletteCookieSetsDocumentThemeAndPicker(): void
     {
         $_COOKIE['cobalt_palette'] = 'red';

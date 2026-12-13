@@ -641,4 +641,11 @@ return array (
   'Coffee' => '咖啡',
   'Violet' => '紫色',
   'Teal' => '青色',
+  'Welcome back' => '欢迎回来',
+  'Recent databases' => '最近的数据库',
+  'View all' => '查看全部',
+  'Recently opened' => '最近打开',
+  'No recent databases yet.' => '还没有最近的数据库。',
+  'Run statements against the server.' => '在服务器上运行语句。',
+  'Status, processes and server variables.' => '状态、进程和服务器变量。',
 );

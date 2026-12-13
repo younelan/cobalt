@@ -641,4 +641,11 @@ return array (
   'Coffee' => 'コーヒー',
   'Violet' => 'バイオレット',
   'Teal' => 'ティール',
+  'Welcome back' => 'おかえりなさい',
+  'Recent databases' => '最近のデータベース',
+  'View all' => 'すべて表示',
+  'Recently opened' => '最近開いたもの',
+  'No recent databases yet.' => '最近のデータベースはまだありません。',
+  'Run statements against the server.' => 'サーバーに対してステートメントを実行します。',
+  'Status, processes and server variables.' => 'ステータス、プロセス、サーバー変数。',
 );

@@ -641,4 +641,11 @@ return array (
   'Coffee' => 'Kaffee',
   'Violet' => 'Violett',
   'Teal' => 'Türkis',
+  'Welcome back' => 'Willkommen zurück',
+  'Recent databases' => 'Zuletzt verwendete Datenbanken',
+  'View all' => 'Alle anzeigen',
+  'Recently opened' => 'Zuletzt geöffnet',
+  'No recent databases yet.' => 'Noch keine zuletzt verwendeten Datenbanken.',
+  'Run statements against the server.' => 'Anweisungen auf dem Server ausführen.',
+  'Status, processes and server variables.' => 'Status, Prozesse und Servervariablen.',
 );

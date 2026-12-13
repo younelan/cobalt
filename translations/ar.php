@@ -641,4 +641,11 @@ return array (
   'Coffee' => 'قهوة',
   'Violet' => 'بنفسجي',
   'Teal' => 'فيروزي',
+  'Welcome back' => 'مرحبًا بعودتك',
+  'Recent databases' => 'قواعد البيانات الأخيرة',
+  'View all' => 'عرض الكل',
+  'Recently opened' => 'المفتوحة مؤخرًا',
+  'No recent databases yet.' => 'لا توجد قواعد بيانات حديثة بعد.',
+  'Run statements against the server.' => 'نفّذ الجمل على الخادم.',
+  'Status, processes and server variables.' => 'الحالة والعمليات ومتغيرات الخادم.',
 );

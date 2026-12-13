@@ -2580,3 +2580,78 @@ html[data-palette='teal'][data-theme='light'] {
         radial-gradient(520px 300px at 85% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
         linear-gradient(155deg, #07101f 0%, color-mix(in srgb, var(--accent-strong) 45%, #07101f) 68%, var(--accent-strong) 150%);
 }
+
+/* Welcome dashboard */
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 30px 32px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background:
+        radial-gradient(520px 260px at 95% -10%, var(--accent-soft), transparent 65%),
+        linear-gradient(135deg, var(--surface), var(--surface-2));
+    box-shadow: var(--panel-shadow);
+}
+.home-hero__copy { position: relative; z-index: 1; max-width: 640px; }
+.home-hero__eyebrow {
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-faint);
+    font: 600 10.5px/1.3 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+.home-hero__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 14%, transparent); }
+.home-hero h1 { font-size: 38px; letter-spacing: -.04em; margin: 0; }
+.home-hero__sub { margin: 8px 0 0; color: var(--text-muted); font-size: 13.5px; }
+.home-hero__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.home-hero__mark {
+    width: 190px;
+    height: 190px;
+    flex: none;
+    color: var(--accent);
+    opacity: .28;
+    transform: rotate(-8deg);
+}
+.home-hero__mark svg { width: 100%; height: 100%; }
+.home-stats { margin-bottom: 20px; }
+.home-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+.home-list-panel { min-height: 260px; }
+.home-list-label { margin: 2px 0 7px; font: 600 9.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
+.home-list-label:not(:first-child) { margin-top: 16px; }
+.home-db-list { display: grid; gap: 4px; }
+.home-db-row { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: 8px; color: var(--text); }
+.home-db-row:hover { background: var(--accent-soft); text-decoration: none; }
+.home-db-row__icon { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; }
+.home-db-row__body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.home-db-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.home-db-row__meta { color: var(--text-faint); font-size: 10.5px; }
+.home-db-row__arrow { color: var(--text-faint); }
+.home-db-row:hover .home-db-row__arrow { color: var(--accent); }
+.home-empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; min-height: 170px; }
+.home-size-list { display: grid; gap: 12px; }
+.home-size-row { display: grid; gap: 5px; color: var(--text); }
+.home-size-row:hover { text-decoration: none; }
+.home-size-row__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; }
+.home-size-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.home-size-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); min-width: 3px; }
+.home-size-row:hover .home-size-bar span { filter: brightness(1.12); }
+.home-tools { margin-top: 20px; }
+@media (max-width: 980px) {
+    .home-grid { grid-template-columns: 1fr; }
+    .home-hero__mark { width: 130px; height: 130px; }
+}
+@media (max-width: 620px) {
+    .home-hero { padding: 22px; align-items: flex-start; }
+    .home-hero h1 { font-size: 30px; }
+    .home-hero__mark { display: none; }
+    .home-hero__actions .btn { flex: 1 1 auto; }
+}

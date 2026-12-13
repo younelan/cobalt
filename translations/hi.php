@@ -641,4 +641,11 @@ return array (
   'Coffee' => 'कॉफ़ी',
   'Violet' => 'वायलेट',
   'Teal' => 'टील',
+  'Welcome back' => 'वापसी पर स्वागत है',
+  'Recent databases' => 'हाल के डेटाबेस',
+  'View all' => 'सभी देखें',
+  'Recently opened' => 'हाल में खोले गए',
+  'No recent databases yet.' => 'अभी कोई हालिया डेटाबेस नहीं।',
+  'Run statements against the server.' => 'सर्वर पर कथन चलाएँ।',
+  'Status, processes and server variables.' => 'स्थिति, प्रक्रियाएँ और सर्वर चर।',
 );

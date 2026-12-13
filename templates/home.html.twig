@@ -2,39 +2,124 @@
 
 {% block title %}{{ app.name }}{% endblock %}
 
-{% block sidebar %}
-    {% include '_sidebar.html.twig' %}
-{% endblock %}
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
 
 {% block content %}
-    <div class="page-head">
-        <div>
-            <h1>{{ t('Welcome') }}</h1>
-            <p class="muted">
+    <section class="home-hero">
+        <div class="home-hero__copy">
+            <p class="home-hero__eyebrow">
+                <span class="home-hero__dot" aria-hidden="true"></span>
+                {{ server.driver }} {{ server.version }} · {{ t('Connected') }}
+            </p>
+            <h1>{{ t('Welcome back') }}</h1>
+            <p class="home-hero__sub">
                 {{ t('Connected to') }} <span class="mono">{{ server.label }}</span>
                 {{ t('as') }} <span class="mono">{{ server.user }}</span>
             </p>
+            <div class="home-hero__actions">
+                <a class="btn" href="{{ url('/databases') }}">{{ t('Browse databases') }}</a>
+                <a class="btn btn--ghost" href="{{ url('/sql') }}">{{ t('SQL console') }}</a>
+                <a class="btn btn--ghost" href="{{ url('/server') }}">{{ t('Server') }}</a>
+            </div>
+        </div>
+        <div class="home-hero__mark" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.2">
+                <ellipse cx="60" cy="34" rx="32" ry="13"/>
+                <path d="M28 34v26c0 7.2 14.3 13 32 13s32-5.8 32-13V34"/>
+                <path d="M28 60v26c0 7.2 14.3 13 32 13s32-5.8 32-13V60"/>
+            </svg>
+        </div>
+    </section>
+
+    <div class="stats home-stats">
+        <div class="stat">
+            <span class="stat__value">{{ total_databases }}</span>
+            <span class="stat__label">{{ t('Databases') }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value">{{ total_tables }}</span>
+            <span class="stat__label">{{ t('Tables') }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value">{{ total_size }}</span>
+            <span class="stat__label">{{ t('Total size') }}</span>
         </div>
     </div>
 
-    <div class="stats">
-        <div class="stat"><span class="stat__value">{{ total_databases }}</span><span class="stat__label">{{ t('Databases') }}</span></div>
-        <div class="stat"><span class="stat__value">{{ total_tables }}</span><span class="stat__label">{{ t('Tables') }}</span></div>
-        <div class="stat"><span class="stat__value">{{ total_size }}</span><span class="stat__label">{{ t('Total size') }}</span></div>
+    <div class="home-grid">
+        <section class="panel home-list-panel">
+            <div class="panel__head">
+                <h2>{{ t('Recent databases') }}</h2>
+                <a class="link-button" href="{{ url('/databases') }}">{{ t('View all') }}</a>
+            </div>
+            {% if favorites is not empty %}
+                <p class="home-list-label">{{ t('Favorites') }}</p>
+                <div class="home-db-list">
+                    {% for database in favorites|slice(0, 4) %}
+                        <a class="home-db-row" href="{{ url('/databases/' ~ database.name|url_encode) }}">
+                            <span class="home-db-row__icon">▣</span>
+                            <span class="home-db-row__body">
+                                <span class="home-db-row__name mono">{{ database.name }}</span>
+                                <span class="home-db-row__meta">{{ database.tables }} {{ t('tables') }} · {{ database.size }}</span>
+                            </span>
+                            <span class="home-db-row__arrow">→</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if recent is not empty %}
+                <p class="home-list-label">{{ t('Recently opened') }}</p>
+                <div class="home-db-list">
+                    {% for database in recent|slice(0, 5) %}
+                        <a class="home-db-row" href="{{ url('/databases/' ~ database.name|url_encode) }}">
+                            <span class="home-db-row__icon">▣</span>
+                            <span class="home-db-row__body">
+                                <span class="home-db-row__name mono">{{ database.name }}</span>
+                                <span class="home-db-row__meta">{{ database.tables }} {{ t('tables') }} · {{ database.size }}</span>
+                            </span>
+                            <span class="home-db-row__arrow">→</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% elseif favorites is empty %}
+                <div class="empty home-empty">
+                    <span>{{ t('No recent databases yet.') }}</span>
+                    <a class="btn btn--ghost btn--sm" href="{{ url('/databases') }}">{{ t('Browse databases') }}</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="panel home-list-panel">
+            <div class="panel__head"><h2>{{ t('Largest databases') }}</h2></div>
+            {% if largest is empty %}
+                <div class="empty">{{ t('No databases visible to this user.') }}</div>
+            {% else %}
+                <div class="home-size-list">
+                    {% for database in largest %}
+                        <a class="home-size-row" href="{{ url('/databases/' ~ database.name|url_encode) }}">
+                            <div class="home-size-row__head">
+                                <span class="mono">{{ database.name }}</span>
+                                <span class="muted mono">{{ database.size }}</span>
+                            </div>
+                            <span class="home-size-bar"><span style="width: {{ database.share }}%"></span></span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
     </div>
 
-    <div class="action-grid">
-        <a class="action-card" href="{{ url('/databases') }}">
+    <div class="action-grid home-tools">
+        <a class="action-card" href="{{ url('/sql') }}">
             <span class="action-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-                    <ellipse cx="10" cy="4.6" rx="5.6" ry="2.3"/>
-                    <path d="M4.4 4.6v5c0 1.27 2.5 2.3 5.6 2.3s5.6-1.03 5.6-2.3v-5"/>
-                    <path d="M4.4 9.6v5c0 1.27 2.5 2.3 5.6 2.3s5.6-1.03 5.6-2.3v-5"/>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="14" height="12" rx="1.5"/>
+                    <path d="m6.2 8 2.3 2-2.3 2M10.8 12.4h3.2"/>
                 </svg>
             </span>
             <span class="action-card__body">
-                <span class="action-card__title">{{ t('Browse databases') }}</span>
-                <span class="action-card__desc">{{ t('Tables, columns, indexes and rows.') }}</span>
+                <span class="action-card__title">{{ t('SQL console') }}</span>
+                <span class="action-card__desc">{{ t('Run statements against the server.') }}</span>
             </span>
             <span class="action-card__arrow" aria-hidden="true">→</span>
         </a>
@@ -51,27 +136,19 @@
             </span>
             <span class="action-card__arrow" aria-hidden="true">→</span>
         </a>
+        <a class="action-card" href="{{ url('/server') }}">
+            <span class="action-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+                    <rect x="3" y="3.5" width="14" height="5" rx="1.2"/>
+                    <rect x="3" y="11.5" width="14" height="5" rx="1.2"/>
+                    <path d="M5.8 6h.01M5.8 14h.01"/>
+                </svg>
+            </span>
+            <span class="action-card__body">
+                <span class="action-card__title">{{ t('Server') }}</span>
+                <span class="action-card__desc">{{ t('Status, processes and server variables.') }}</span>
+            </span>
+            <span class="action-card__arrow" aria-hidden="true">→</span>
+        </a>
     </div>
-
-    {% if largest is not empty %}
-        <section class="panel" style="margin-top:20px">
-            <div class="panel__head"><h2>{{ t('Largest databases') }}</h2></div>
-            <table class="table">
-                <thead>
-                    <tr><th>{{ t('Name') }}</th><th class="num">{{ t('Tables') }}</th><th class="num">{{ t('Size') }}</th></tr>
-                </thead>
-                <tbody>
-                    {% for database in largest %}
-                        <tr>
-                            <td class="mono">
-                                <a href="{{ url('/databases/' ~ database.name|url_encode) }}">{{ database.name }}</a>
-                            </td>
-                            <td class="num mono">{{ database.tables }}</td>
-                            <td class="num mono">{{ database.size }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
-    {% endif %}
 {% endblock %}
