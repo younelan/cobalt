@@ -100,20 +100,50 @@ final class ServerConnection
 
     public function privileges(): ?Privileges
     {
-        if ($this->driver->key() !== 'mysql') {
+        if ($this->privileges !== null) {
+            return $this->privileges;
+        }
+
+        try {
+            if ($this->driver->key() === 'mysql') {
+                $rows = $this->pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_NUM);
+                $this->privileges = Privileges::fromMySqlGrants(
+                    array_map(static fn (array $row): string => (string) $row[0], $rows),
+                );
+
+                return $this->privileges;
+            }
+
+            $database = (string) $this->pdo->query('SELECT current_database()')->fetchColumn();
+            $rows = $this->pdo->query(
+                "SELECT c.relname,
+                        has_table_privilege(c.oid, 'SELECT') AS can_select,
+                        has_table_privilege(c.oid, 'INSERT') AS can_insert,
+                        has_table_privilege(c.oid, 'UPDATE') AS can_update,
+                        has_table_privilege(c.oid, 'DELETE') AS can_delete,
+                        (pg_get_userbyid(c.relowner) = current_user) AS can_alter
+                 FROM pg_class c
+                 JOIN pg_namespace n ON n.oid = c.relnamespace
+                 WHERE c.relkind = 'r' AND n.nspname = 'public'",
+            )->fetchAll();
+            $rules = [];
+
+            foreach ($rows as $row) {
+                $privileges = [];
+
+                foreach (['SELECT' => 'can_select', 'INSERT' => 'can_insert', 'UPDATE' => 'can_update', 'DELETE' => 'can_delete', 'ALTER' => 'can_alter'] as $name => $flag) {
+                    if (($row[$flag] === true || $row[$flag] === 1 || $row[$flag] === '1')) {
+                        $privileges[] = $name;
+                    }
+                }
+
+                $rules[] = ['privileges' => $privileges, 'database' => $database, 'table' => (string) $row['relname']];
+            }
+
+            return $this->privileges = Privileges::fromRules($rules);
+        } catch (PDOException) {
             return null;
         }
-
-        if ($this->privileges === null) {
-            try {
-                $rows = $this->pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_NUM);
-                $this->privileges = Privileges::fromMySqlGrants(array_map(static fn (array $row): string => (string) $row[0], $rows));
-            } catch (PDOException) {
-                return null;
-            }
-        }
-
-        return $this->privileges;
     }
 
     public function capabilities(): Capabilities

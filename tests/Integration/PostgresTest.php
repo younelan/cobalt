@@ -136,6 +136,50 @@ final class PostgresTest extends TestCase
         self::assertNull($editor->find(['id' => $id]));
     }
 
+    public function testPrivilegesAreReadFromTheCatalog(): void
+    {
+        $privileges = $this->server()->privileges();
+        self::assertNotNull($privileges);
+        self::assertTrue($privileges->allows('SELECT', $this->database, 'customers'));
+        self::assertTrue($privileges->allows('ALTER', $this->database, 'customers'));
+    }
+
+    public function testRestrictedRoleOnlyGetsSelect(): void
+    {
+        $role = 'cobalt_ro_' . bin2hex(random_bytes(3));
+        $admin = new PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $this->database),
+            $this->pgUser(),
+            $this->pgPassword(),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $admin->exec('CREATE ROLE "' . $role . '" LOGIN PASSWORD \'x\'');
+        $admin->exec('GRANT CONNECT ON DATABASE "' . $this->database . '" TO "' . $role . '"');
+        $admin->exec('GRANT USAGE ON SCHEMA public TO "' . $role . '"');
+        $admin->exec('GRANT SELECT ON customers TO "' . $role . '"');
+
+        try {
+            $server = ServerConnection::open(new Credentials(
+                $this->pgHost(),
+                $this->pgPort(),
+                $role,
+                'x',
+                'pgsql',
+                $this->database,
+            ));
+            $privileges = $server->privileges();
+            self::assertNotNull($privileges);
+            self::assertTrue($privileges->allows('SELECT', $this->database, 'customers'));
+            self::assertFalse($privileges->allows('INSERT', $this->database, 'customers'));
+            self::assertFalse($privileges->allows('ALTER', $this->database, 'customers'));
+        } finally {
+            $admin->exec('REVOKE ALL ON customers FROM "' . $role . '"');
+            $admin->exec('REVOKE ALL ON SCHEMA public FROM "' . $role . '"');
+            $admin->exec('REVOKE ALL ON DATABASE "' . $this->database . '" FROM "' . $role . '"');
+            $admin->exec('DROP ROLE "' . $role . '"');
+        }
+    }
+
     public function testHttpDdlCreatesATableInPostgres(): void
     {
         $preview = $this->app()->handle(Request::create(

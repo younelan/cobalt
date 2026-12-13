@@ -20,6 +20,14 @@ final class Privileges
     }
 
     /**
+     * @param list<array{privileges: list<string>, database: ?string, table: ?string}> $rules
+     */
+    public static function fromRules(array $rules): self
+    {
+        return new self($rules);
+    }
+
+    /**
      * @param list<string> $grants
      */
     public static function fromMySqlGrants(array $grants): self

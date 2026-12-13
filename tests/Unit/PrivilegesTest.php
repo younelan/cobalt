@@ -43,6 +43,17 @@ final class PrivilegesTest extends TestCase
         self::assertFalse($privileges->allows('DELETE', 'shop', 'orders'));
     }
 
+    public function testRulesFactoryHonoursTableScope(): void
+    {
+        $privileges = \Cobalt\Db\Privileges::fromRules([
+            ['privileges' => ['SELECT'], 'database' => 'app', 'table' => 'orders'],
+        ]);
+
+        self::assertTrue($privileges->allows('SELECT', 'app', 'orders'));
+        self::assertFalse($privileges->allows('SELECT', 'app', 'customers'));
+        self::assertFalse($privileges->allows('INSERT', 'app', 'orders'));
+    }
+
     public function testUnparseableLinesAreIgnored(): void
     {
         $privileges = Privileges::fromMySqlGrants(['not a grant']);

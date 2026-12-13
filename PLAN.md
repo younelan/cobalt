@@ -10,7 +10,7 @@ Last updated: 2026-12-13
 
 **Now:** M10 remainder and PostgreSQL follow-ups (see Remaining below)
 **Remaining backlog:**
-1. PostgreSQL privileges: `has_table_privilege` / table ownership, then gate write + DDL controls as on MySQL.
+1. ~~PostgreSQL privileges~~ done: `has_table_privilege` + ownership, same gating as MySQL.
 2. Old translations were deleted with the classic app; re-add the strings you still need.
 3. PostgreSQL: `public` schema only (real schemas need model/UI work).
 4. PostgreSQL: cross-database compare needs two simultaneous connections.
@@ -210,9 +210,9 @@ The model every screen is generated from. ~2–3 sessions.
   - [x] Create / drop database, with confirmation for drop
   - [x] Remove the pre-rewrite app; README rewritten for v1
   - [x] Import CSV (header names the columns, single transaction, row-level error reporting)
-  - [x] Privileges: MySQL `SHOW GRANTS` parsed per database/table; the grid hides Insert and
-        row Edit/Delete, and the structure page hides column/index/FK controls, when the user
-        lacks the privilege (PostgreSQL privileges still pending)
+  - [x] Privileges: MySQL `SHOW GRANTS` parsed per database/table; PostgreSQL uses
+        `has_table_privilege` and table ownership. The grid hides Insert and row Edit/Delete, and
+        the structure page hides column/index/FK controls, when the user lacks the privilege
   - [ ] Port the remaining `init.php` translations (old array was removed with the classic app)
 
 ## v1 definition
@@ -336,6 +336,10 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — PostgreSQL privileges done. Per-table rules come from `has_table_privilege`
+  (SELECT/INSERT/UPDATE/DELETE) plus table ownership for ALTER; the same grid and structure
+  gating applies. Verified with a temporary role granted only SELECT: write and ALTER were
+  correctly denied. 124 unit tests + 70 integration tests.
 - 2026-12-13 — Driver circuit breaker: a marker is written before a PostgreSQL connect and cleared
   on success; a marker left by a crashed process suspends PostgreSQL for 10 minutes and renders an
   explanatory error instead of another empty page. Verified under Apache by planting a crashed
