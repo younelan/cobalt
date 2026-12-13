@@ -782,3 +782,6 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - 2026-12-13 — Query builder join lines now terminate at the actual field rows. Each edge is drawn
   from the source field's left/right edge to the target field, so vertical field offsets and tall
   cards produce a visibly sloped field-to-field connection.
+- 2026-12-13 — Query builder SQL editor fail-open. Added a fallback that renders plain visible
+  textarea text if the highlight overlay ever fails to populate; generated SQL is highlighted once
+  the overlay confirms content.

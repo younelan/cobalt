@@ -92,16 +92,25 @@
 
     const pre = wrap ? wrap.querySelector('.sql-highlight') : null;
 
+    function syncHighlight() {
+        try {
+            highlight(editor.value);
+            const rendered = code.textContent || '';
+            wrap.classList.toggle('is-highlighted', editor.value.trim() === '' || rendered.trim() !== '');
+        } catch (error) {
+            wrap.classList.remove('is-highlighted');
+        }
+    }
+
     if (editor && wrap && code && pre) {
-        wrap.classList.add('is-highlighted');
-        highlight(editor.value);
-        editor.addEventListener('input', () => highlight(editor.value));
-        editor.addEventListener('cobalt-sql-updated', () => highlight(editor.value));
+        syncHighlight();
+        editor.addEventListener('input', syncHighlight);
+        editor.addEventListener('cobalt-sql-updated', syncHighlight);
         editor.addEventListener('scroll', () => {
             pre.scrollTop = editor.scrollTop;
             pre.scrollLeft = editor.scrollLeft;
         });
-        window.addEventListener('resize', () => highlight(editor.value));
+        window.addEventListener('resize', syncHighlight);
         editor.addEventListener('keydown', (event) => {
             if (event.key === 'Tab') {
                 event.preventDefault();
