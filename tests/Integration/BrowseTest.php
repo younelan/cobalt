@@ -1052,6 +1052,7 @@ final class BrowseTest extends TestCase
         $this->pdo->exec("INSERT INTO bulk_source VALUES (1, 'one'), (2, 'two')");
         $this->pdo->exec('CREATE TABLE bulk_copy (id INT PRIMARY KEY, label VARCHAR(20))');
         $this->pdo->exec("INSERT INTO bulk_copy VALUES (1, 'one')");
+        $this->pdo->exec('CREATE TRIGGER bulk_copy_bi BEFORE INSERT ON bulk_copy FOR EACH ROW SET NEW.label = UPPER(NEW.label)');
         $this->pdo->exec('CREATE TABLE bulk_move (id INT PRIMARY KEY)');
 
         $listing = $this->app()->handle(Request::create(
@@ -1129,6 +1130,8 @@ final class BrowseTest extends TestCase
             self::assertSame(302, $copyApply->status());
             self::assertSame('1', (string) $this->pdo->query('SELECT COUNT(*) FROM `' . $target . '`.bulk_copy')->fetchColumn());
             self::assertSame('one', (string) $this->pdo->query('SELECT label FROM `' . $target . '`.bulk_copy WHERE id = 1')->fetchColumn());
+            $this->pdo->exec("INSERT INTO `" . $target . "`.bulk_copy VALUES (2, 'two')");
+            self::assertSame('TWO', (string) $this->pdo->query('SELECT label FROM `' . $target . '`.bulk_copy WHERE id = 2')->fetchColumn());
 
             $moveConfirm = $this->app()->handle(Request::create(
                 'POST',
