@@ -133,6 +133,8 @@ return static function (Request $request, array $config): App {
     $router->post('/connections/{id}/delete', [$connectionsController, 'delete']);
     $router->get('/compare', [$compareController, 'index']);
     $router->get('/compare/{left}/{right}', [$compareController, 'summary']);
+    $router->get('/compare/{left}/{right}/results', [$compareController, 'results']);
+    $router->get('/compare/{left}/{right}/{table}/row', [$compareController, 'row']);
     $router->get('/compare/{left}/{right}/{table}', [$compareController, 'detail']);
     $router->post('/compare/sql', [$compareController, 'sql']);
     $router->post('/compare/apply', [$compareController, 'apply']);

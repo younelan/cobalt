@@ -275,6 +275,11 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
 - **D18** Introspection reads a whole database in four bulk queries and caches the model for 30
   seconds in `storage/cache/meta`, keyed by host, port, database and server version. DDL paths must
   call `forget()` for the affected database so the UI never shows a structure that just changed.
+- **D31** The compare screen uses vanilla-JS progressive enhancement (`compare.js`) for the
+  dynamic behaviour the original had: results reload on database change, per-row table
+  comparison and Summary/Detailed switching fetched as HTML fragments. Everything still renders
+  server-side without JavaScript (full summary, detail page, migration form); no other page
+  gains scripts, and the no-JS design stays the default elsewhere.
 - **D30** The login form remembers only the engine, in a one-year `cobalt_login_driver` cookie —
   never the host, user or password. Failed attempts echo the engine, host, user, database and the
   exact host:port tried, because "cannot reach" is otherwise hard to act on.
@@ -355,6 +360,18 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Compare page rebuilt to match the original implementation. Read the old
+  `compare.php`, `compare_tables.php`, `compare_single_table.php`, `get_table_details.php` and
+  `comparison.js`; the new page now: reloads results via fetch when either database changes,
+  shows the original summary card (tables per database, identical, missing in each), lists
+  missing/mismatched tables, gives every row a “compare with” table picker and a
+  Summary/Detailed switch that replaces the row via fetch, and renders detailed column/index/FK
+  comparison tables with ✓ / ! / ≠ status. Select-all and the migration SQL flow are preserved;
+  database choices are remembered in localStorage. A no-JS fallback still renders the full
+  summary and detail page. This introduces a small progressive-enhancement script
+  (`public/assets/compare.js`), the first JavaScript in the rewrite, scoped to this page.
+  Verified over Apache: page, `/results` fragment and row-detail fragment all 200 with real
+  type differences (`type: int → bigint`). 135 unit + 82 integration tests.
 - 2026-12-13 — Compare page brought up to the original's information density. The summary now
   names missing/mismatched tables, each differing row carries change badges and an inline
   expandable list of the actual differences, and column/index/FK differences show real old→new

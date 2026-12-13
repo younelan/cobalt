@@ -56,8 +56,8 @@ final class CompareFlowTest extends TestCase
         $response = $this->app()->handle(Request::create('GET', '/compare/mysql/mysql'));
 
         self::assertSame(200, $response->status());
-        self::assertStringContainsString('Identical', $response->body());
-        self::assertStringContainsString('0</span><span class="stat__label">Different', $response->body());
+        self::assertStringContainsString('Comparison summary', $response->body());
+        self::assertStringContainsString('No differences.', $response->body());
     }
 
     public function testSummaryListsTablesWithStatus(): void
@@ -67,9 +67,35 @@ final class CompareFlowTest extends TestCase
         self::assertSame(200, $response->status());
         $body = $response->body();
         self::assertStringContainsString('columns_priv', $body);
-        self::assertStringContainsString('Summary of differences', $body);
+        self::assertStringContainsString('Comparison summary', $body);
         self::assertStringContainsString('Missing in target', $body);
-        self::assertStringContainsString('Show differences', $body);
+        self::assertStringContainsString('Tables comparison', $body);
+    }
+
+    public function testResultsFragmentRendersWithoutLayout(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/compare/mysql/information_schema/results',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Comparison summary', $response->body());
+        self::assertStringContainsString('class="table-entry"', $response->body());
+        self::assertStringNotContainsString('<html', $response->body());
+    }
+
+    public function testRowFragmentCanShowDetails(): void
+    {
+        $response = $this->app()->handle(Request::create(
+            'GET',
+            '/compare/mysql/mysql/columns_priv/row?with=columns_priv&view=details',
+        ));
+
+        self::assertSame(200, $response->status());
+        self::assertStringContainsString('Column comparison', $response->body());
+        self::assertStringContainsString('Index comparison', $response->body());
+        self::assertStringContainsString('data-table="columns_priv"', $response->body());
     }
 
     public function testDetailShowsColumnsForATable(): void

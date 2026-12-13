@@ -1,0 +1,56 @@
+{% set table = row.table %}
+{% if table.status == 'identical' %}
+    <div class="empty">{{ t('No differences.') }}</div>
+{% elseif table.left is null %}
+    <div class="empty">{{ t('Table only in target') }}</div>
+{% else %}
+    <div class="diff-summary">
+        <div class="diff-line">
+            <span class="diff-title">{{ t('Missing') }}</span>
+            <div class="diff-items">
+                {% for column in table.columns %}
+                    {% if column.status == 'missing_right' %}
+                        <span class="diff-item diff-item--danger">+ {{ column.name }} ({{ column.left.rawType }})</span>
+                    {% elseif column.status == 'missing_left' %}
+                        <span class="diff-item diff-item--danger">− {{ column.name }} ({{ column.right.rawType }})</span>
+                    {% endif %}
+                {% endfor %}
+                {% for index in table.indexes %}
+                    {% if index.status == 'missing_right' %}
+                        <span class="diff-item diff-item--danger">+ {{ index.name }}</span>
+                    {% elseif index.status == 'missing_left' %}
+                        <span class="diff-item diff-item--danger">− {{ index.name }}</span>
+                    {% endif %}
+                {% endfor %}
+                {% for key in table.foreignKeys %}
+                    {% if key.status == 'missing_right' %}
+                        <span class="diff-item diff-item--danger">+ {{ key.name }} → {{ key.left.referencedTable }}</span>
+                    {% elseif key.status == 'missing_left' %}
+                        <span class="diff-item diff-item--danger">− {{ key.name }} → {{ key.right.referencedTable }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="diff-line">
+            <span class="diff-title">{{ t('Mismatches') }}</span>
+            <div class="diff-items">
+                {% for column in table.columns %}
+                    {% if column.status == 'changed' %}
+                        <span class="diff-item diff-item--warn"><strong>{{ column.name }}</strong>: {{ column.details()|join('; ') }}</span>
+                    {% endif %}
+                {% endfor %}
+                {% for index in table.indexes %}
+                    {% if index.status == 'changed' %}
+                        <span class="diff-item diff-item--warn"><strong>{{ index.name }}</strong>: {{ index.details()|join('; ') }}</span>
+                    {% endif %}
+                {% endfor %}
+                {% for key in table.foreignKeys %}
+                    {% if key.status == 'changed' %}
+                        <span class="diff-item diff-item--warn"><strong>{{ key.name }}</strong>: {{ key.details()|join('; ') }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endif %}

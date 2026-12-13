@@ -1,0 +1,74 @@
+<section class="panel" style="margin-bottom:16px">
+    <div class="panel__head"><h2>{{ t('Comparison summary') }}</h2></div>
+    <div class="stats">
+        <div class="stat">
+            <span class="stat__value">{{ totals.source }} | {{ totals.target }}</span>
+            <span class="stat__label">{{ t('Tables (source | target)') }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value">{{ counts.identical }}</span>
+            <span class="stat__label">{{ t('Identical') }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value">{{ counts.missing_left }}</span>
+            <span class="stat__label">{{ t('Missing in source') }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat__value">{{ counts.missing_right }}</span>
+            <span class="stat__label">{{ t('Missing in target') }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="panel" style="margin-bottom:16px">
+    <div class="panel__head"><h2>{{ t('Missing and mismatched tables') }}</h2></div>
+    {% if lists.missing_in_source is empty and lists.missing_in_target is empty and lists.mismatched is empty %}
+        <div class="empty">{{ t('No differences.') }}</div>
+    {% else %}
+        <div class="diff-overview">
+            {% if lists.missing_in_target is not empty %}
+                <p>
+                    <span class="badge badge--danger">{{ t('Missing in target') }}</span>
+                    {% for name in lists.missing_in_target %}
+                        <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+            {% if lists.missing_in_source is not empty %}
+                <p>
+                    <span class="badge badge--danger">{{ t('Missing in source') }}</span>
+                    {% for name in lists.missing_in_source %}
+                        <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+            {% if lists.mismatched is not empty %}
+                <p>
+                    <span class="badge badge--warn">{{ t('Structure mismatches') }}</span>
+                    {% for name in lists.mismatched %}
+                        <a class="mono" href="{{ url('/compare/' ~ left|url_encode ~ '/' ~ right|url_encode ~ '/' ~ name|url_encode) }}">{{ name }}</a>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+<form method="post" action="{{ url('/compare/sql') }}" class="panel compare-panel">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+    <input type="hidden" name="left" value="{{ left }}">
+    <input type="hidden" name="right" value="{{ right }}">
+
+    <div class="compare-list__head">
+        <label class="checkline"><input class="checkbox" type="checkbox" id="select-all"> {{ t('Select all') }}</label>
+        <span class="muted">{{ t('Tables comparison') }}</span>
+    </div>
+
+    {% for row in rows %}
+        {% include 'compare/_row.html.twig' with {row: row} %}
+    {% endfor %}
+
+    <div class="form-actions">
+        <button class="btn btn--ghost" type="submit">{{ t('Review SQL for selected tables') }}</button>
+    </div>
+</form>

@@ -1,0 +1,77 @@
+{% set table = row.table %}
+{% if table.left is null %}
+    <div class="empty">{{ t('Table only in target') }}</div>
+{% else %}
+    <h3 class="diff-heading">{{ t('Column comparison') }}</h3>
+    <table class="table table--tight">
+        <thead>
+            <tr><th>{{ t('Column') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr>
+        </thead>
+        <tbody>
+            {% for column in table.columns %}
+                <tr>
+                    <td class="mono">{{ column.name }}</td>
+                    <td class="mono">{{ column.left ? column.left.rawType ~ (column.left.nullable ? '' : ' NOT NULL') : t('[Missing]') }}</td>
+                    <td class="mono">{{ column.right ? column.right.rawType ~ (column.right.nullable ? '' : ' NOT NULL') : t('[Missing]') }}</td>
+                    <td>
+                        {% if column.status == 'identical' %}✓ {{ t('Identical') }}
+                        {% elseif column.left is null or column.right is null %}! {{ t('Missing') }}
+                        {% elseif 'type' in column.differences %}≠ {{ t('Type') }}
+                        {% else %}≠ {{ t('Changed') }}{% endif %}
+                        {% if column.details() is not empty %}
+                            <ul class="diff-list">{% for difference in column.details() %}<li>{{ difference }}</li>{% endfor %}</ul>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 class="diff-heading">{{ t('Index comparison') }}</h3>
+    {% if table.indexes is empty %}
+        <div class="empty">{{ t('No indexes.') }}</div>
+    {% else %}
+        <table class="table table--tight">
+            <thead><tr><th>{{ t('Index') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr></thead>
+            <tbody>
+                {% for index in table.indexes %}
+                    <tr>
+                        <td class="mono">{{ index.name }}</td>
+                        <td class="mono">{{ index.left ? index.left.columnNames|join(', ') ~ (index.left.unique ? ' · unique' : '') : '—' }}</td>
+                        <td class="mono">{{ index.right ? index.right.columnNames|join(', ') ~ (index.right.unique ? ' · unique' : '') : '—' }}</td>
+                        <td>
+                            {% if index.status == 'identical' %}✓ {{ t('Identical') }}
+                            {% elseif index.left is null or index.right is null %}! {{ t('Missing') }}
+                            {% else %}≠ {{ t('Changed') }}{% endif %}
+                            {% if index.details() is not empty %}<ul class="diff-list">{% for difference in index.details() %}<li>{{ difference }}</li>{% endfor %}</ul>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h3 class="diff-heading">{{ t('Foreign key comparison') }}</h3>
+    {% if table.foreignKeys is empty %}
+        <div class="empty">{{ t('No foreign keys.') }}</div>
+    {% else %}
+        <table class="table table--tight">
+            <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Source') }}</th><th>{{ t('Target') }}</th><th>{{ t('Status') }}</th></tr></thead>
+            <tbody>
+                {% for key in table.foreignKeys %}
+                    <tr>
+                        <td class="mono">{{ key.name }}</td>
+                        <td class="mono">{{ key.left ? key.left.referencedTable ~ '(' ~ key.left.referencedColumns|join(', ') ~ ')' : '—' }}</td>
+                        <td class="mono">{{ key.right ? key.right.referencedTable ~ '(' ~ key.right.referencedColumns|join(', ') ~ ')' : '—' }}</td>
+                        <td>
+                            {% if key.status == 'identical' %}✓ {{ t('Identical') }}
+                            {% elseif key.left is null or key.right is null %}! {{ t('Missing') }}
+                            {% else %}≠ {{ t('Changed') }}{% endif %}
+                            {% if key.details() is not empty %}<ul class="diff-list">{% for difference in key.details() %}<li>{{ difference }}</li>{% endfor %}</ul>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endif %}

@@ -1,0 +1,32 @@
+{% set table = row.table %}
+<div id="table-row-{{ table.name }}" class="table-entry" data-table="{{ table.name }}">
+    <div class="table-entry__head">
+        <input class="checkbox table-select" type="checkbox" name="tables[]" value="{{ table.name }}" aria-label="{{ table.name }}">
+        <span class="mono table-entry__name">{{ table.name }}</span>
+
+        {% if table.left is not null %}
+            <span class="muted">{{ t('compare with') }}</span>
+            <select class="select select--sm compare-with" aria-label="{{ t('compare with') }}">
+                <option value="">{{ t('Select table') }}</option>
+                {% for name in row.target_tables %}
+                    <option value="{{ name }}" {{ name == row.with ? 'selected' : '' }}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+
+        <span class="badge badge--{{ row.status.tone }}">{{ t(row.status.label) }}</span>
+
+        <span class="view-switch">
+            <a class="view-summary {{ row.view == 'summary' ? 'active' }}" href="{{ url('/compare/' ~ row.left|url_encode ~ '/' ~ row.right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Summary') }}</a>
+            <a class="view-details {{ row.view == 'details' ? 'active' }}" href="{{ url('/compare/' ~ row.left|url_encode ~ '/' ~ row.right|url_encode ~ '/' ~ table.name|url_encode) }}">{{ t('Detailed') }}</a>
+        </span>
+    </div>
+
+    <div class="comparison-details">
+        {% if row.view == 'details' %}
+            {% include 'compare/_row_details.html.twig' with {row: row} %}
+        {% else %}
+            {% include 'compare/_row_summary.html.twig' with {row: row} %}
+        {% endif %}
+    </div>
+</div>

@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Cobalt\Http\Controller;
 
+use Cobalt\Db\Compare\ColumnDiff;
+use Cobalt\Db\Compare\ForeignKeyDiff;
+use Cobalt\Db\Compare\IndexDiff;
 use Cobalt\Db\Compare\SchemaComparator;
+use Cobalt\Db\Compare\TableDiff;
 use Cobalt\Db\Compare\SchemaDiff;
 use Cobalt\Db\Ddl\MigrationPlanner;
+use Cobalt\Db\Schema\Schema;
+use Cobalt\Db\Schema\Table;
 use Cobalt\Db\ServerConnection;
 use Cobalt\Http\HttpException;
 use Cobalt\Http\Request;
@@ -63,38 +69,166 @@ final class CompareController extends Controller
         }
 
         [$left, $right] = $this->pair($server, $params);
-        $diff = (new SchemaComparator())->compare(
-            $server->forCatalog($left)->schema($left),
-            $server->forCatalog($right)->schema($right),
-        );
-
-        $lists = ['missing_in_source' => [], 'missing_in_target' => [], 'mismatched' => []];
-
-        foreach ($diff->tables as $table) {
-            if ($table->status === \Cobalt\Db\Compare\TableDiff::MISSING_LEFT) {
-                $lists['missing_in_source'][] = $table->name;
-            } elseif ($table->status === \Cobalt\Db\Compare\TableDiff::MISSING_RIGHT) {
-                $lists['missing_in_target'][] = $table->name;
-            } elseif ($table->status === \Cobalt\Db\Compare\TableDiff::DIFFERENT) {
-                $lists['mismatched'][] = $table->name;
-            }
-        }
+        $diff = $this->diff($server, $left, $right);
 
         return Response::html($this->view->render('compare/summary.html.twig', [
             'server' => $this->serverInfo($server),
             'catalogs' => $this->catalogs($server),
             'groups' => $this->groups($this->catalogs($server)),
+            'message' => ($request->query['msg'] ?? null) === 'applied' ? 'Migration applied.' : null,
+        ] + $this->resultsData($diff, $left, $right)));
+    }
+
+    /**
+     * Fragment used by the compare page's dynamic reload.
+     *
+     * @param array<string, string> $params
+     */
+    public function results(Request $request, array $params = []): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        [$left, $right] = $this->pair($server, $params);
+        $diff = $this->diff($server, $left, $right);
+        $data = $this->resultsData($diff, $left, $right);
+
+        return Response::html($this->view->render('compare/_results.html.twig', $data));
+    }
+
+    /**
+     * One table row, summary or detailed, replaced in place by the compare script.
+     *
+     * @param array<string, string> $params
+     */
+    public function row(Request $request, array $params = []): Response
+    {
+        $server = $this->connect($request);
+
+        if ($server instanceof Response) {
+            return $server;
+        }
+
+        [$left, $right] = $this->pair($server, $params);
+        $name = (string) ($params['table'] ?? '');
+        $view = ($request->query['view'] ?? '') === 'details' ? 'details' : 'summary';
+        $with = trim((string) ($request->query['with'] ?? ''));
+        $leftSchema = $server->forCatalog($left)->schema($left);
+        $rightSchema = $server->forCatalog($right)->schema($right);
+        $leftTable = $leftSchema->table($name);
+
+        if ($leftTable === null) {
+            $rightTable = $rightSchema->table($name);
+
+            if ($rightTable === null) {
+                throw new HttpException(404, 'No such table');
+            }
+
+            $columns = array_map(
+                static fn ($column): ColumnDiff => new ColumnDiff($column->name, ColumnDiff::MISSING_LEFT, null, $column),
+                $rightTable->columns,
+            );
+            $indexes = array_map(
+                static fn ($index): IndexDiff => new IndexDiff($index->name, IndexDiff::MISSING_LEFT, null, $index),
+                $rightTable->indexes,
+            );
+            $foreignKeys = array_map(
+                static fn ($key): ForeignKeyDiff => new ForeignKeyDiff($key->name, ForeignKeyDiff::MISSING_LEFT, null, $key),
+                $rightTable->foreignKeys,
+            );
+            $table = new TableDiff($name, TableDiff::MISSING_LEFT, null, $rightTable, $columns, $indexes, $foreignKeys);
+            $with = '';
+        } else {
+            $compareWith = $with !== '' ? $rightSchema->table($with) : null;
+
+            if ($with !== '' && $compareWith === null) {
+                throw new HttpException(404, 'No such table in the target database');
+            }
+
+            $table = (new SchemaComparator())->compareNamed($leftTable, $compareWith, $name);
+        }
+
+        return Response::html($this->view->render('compare/_row.html.twig', [
+            'row' => $this->rowData($table, $with, $rightSchema, $view, $left, $right),
+        ]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resultsData(SchemaDiff $diff, string $left, string $right): array
+    {
+        $rightSchema = $diff->right;
+        $rows = [];
+
+        foreach ($diff->tables as $table) {
+            $rows[] = $this->rowData(
+                $table,
+                $table->right?->name ?? '',
+                $rightSchema,
+                'summary',
+                $left,
+                $right,
+            );
+        }
+
+        $lists = ['missing_in_source' => [], 'missing_in_target' => [], 'mismatched' => []];
+
+        foreach ($diff->tables as $table) {
+            if ($table->status === TableDiff::MISSING_LEFT) {
+                $lists['missing_in_source'][] = $table->name;
+            } elseif ($table->status === TableDiff::MISSING_RIGHT) {
+                $lists['missing_in_target'][] = $table->name;
+            } elseif ($table->status === TableDiff::DIFFERENT) {
+                $lists['mismatched'][] = $table->name;
+            }
+        }
+
+        return [
             'left' => $left,
             'right' => $right,
-            'tables' => $diff->tables,
             'counts' => $diff->counts(),
-            'lists' => $lists,
             'totals' => [
                 'source' => count($diff->left->tables),
                 'target' => count($diff->right->tables),
             ],
-            'message' => ($request->query['msg'] ?? null) === 'applied' ? 'Migration applied.' : null,
-        ]));
+            'lists' => $lists,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rowData(TableDiff $table, string $with, Schema $rightSchema, string $view, string $left, string $right): array
+    {
+        $status = match ($table->status) {
+            TableDiff::IDENTICAL => ['label' => 'Identical', 'tone' => 'ok'],
+            TableDiff::MISSING_LEFT => ['label' => 'Missing in source', 'tone' => 'danger'],
+            TableDiff::MISSING_RIGHT => ['label' => 'Missing in target', 'tone' => 'danger'],
+            default => ['label' => 'Structure mismatch', 'tone' => 'warn'],
+        };
+
+        return [
+            'table' => $table,
+            'with' => $with,
+            'view' => $view,
+            'status' => $status,
+            'left' => $left,
+            'right' => $right,
+            'target_tables' => array_map(static fn (Table $target): string => $target->name, $rightSchema->tables),
+        ];
+    }
+
+    private function diff(ServerConnection $server, string $left, string $right): SchemaDiff
+    {
+        return (new SchemaComparator())->compare(
+            $server->forCatalog($left)->schema($left),
+            $server->forCatalog($right)->schema($right),
+        );
     }
 
     /**

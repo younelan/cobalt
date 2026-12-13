@@ -624,3 +624,16 @@ pre {
 .diff-item { font-family: var(--mono, monospace); font-size: 12px; padding: 2px 6px; border-radius: 6px; background: rgba(127,127,127,.10); }
 .diff-item--danger { color: #d9534f; }
 .diff-item--warn { color: #b8860b; }
+
+.compare-panel { padding: 0 0 12px; }
+.compare-list__head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.checkline { display: inline-flex; align-items: center; gap: 8px; }
+.table-entry { border-bottom: 1px solid var(--line); }
+.table-entry__head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+.table-entry__name { font-weight: 600; }
+.view-switch { display: inline-flex; gap: 4px; margin-left: auto; }
+.view-switch a { padding: 2px 8px; border-radius: 6px; font-size: 12px; color: var(--muted); text-decoration: none; }
+.view-switch a.active { background: rgba(127, 127, 127, .16); color: var(--text); }
+.comparison-details { padding: 0 16px 14px; }
+.diff-heading { margin: 16px 0 6px; font-size: 14px; }
+.table--tight td, .table--tight th { padding: 6px 8px; font-size: 13px; }
