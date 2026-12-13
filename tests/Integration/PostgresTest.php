@@ -317,6 +317,68 @@ final class PostgresTest extends TestCase
         }
     }
 
+    public function testCompareHonoursTheSelectedSchema(): void
+    {
+        $right = 'cobalt_test_pg_s_' . bin2hex(random_bytes(3));
+        $admin = new PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $this->pgDatabase()),
+            $this->pgUser(),
+            $this->pgPassword(),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $admin->exec('CREATE DATABASE "' . $right . '"');
+
+        try {
+            $this->pdo->exec('CREATE SCHEMA app');
+            $this->pdo->exec('CREATE TABLE app.widgets (id bigint PRIMARY KEY, label varchar(255))');
+
+            $rightPdo = new PDO(
+                sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->pgHost(), $this->pgPort(), $right),
+                $this->pgUser(),
+                $this->pgPassword(),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+            $rightPdo->exec('CREATE SCHEMA app');
+            $rightPdo->exec('CREATE TABLE app.widgets (id integer PRIMARY KEY, label varchar(120))');
+
+            $_SESSION['cobalt_schema'][$this->database] = 'app';
+            $_SESSION['cobalt_schema'][$right] = 'app';
+
+            $summary = $this->app()->handle(Request::create(
+                'GET',
+                '/compare/' . $this->database . '/' . $right,
+            ));
+            self::assertSame(200, $summary->status());
+            self::assertStringContainsString('type: bigint → integer', $summary->body());
+            self::assertStringContainsString('widgets', $summary->body());
+
+            $preview = $this->app()->handle(Request::create('POST', '/compare/sql', [
+                '_token' => 'tok',
+                'left' => $this->database,
+                'right' => $right,
+                'tables' => ['widgets'],
+            ]));
+            self::assertSame(200, $preview->status());
+            self::assertStringContainsString('ALTER TABLE "app"."widgets"', html_entity_decode($preview->body()));
+
+            self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+            $apply = $this->app()->handle(Request::create('POST', '/compare/apply', [
+                '_token' => 'tok',
+                'token' => $matches[1],
+            ]));
+            self::assertSame(302, $apply->status());
+            self::assertSame(
+                'bigint',
+                (string) $rightPdo->query(
+                    "SELECT data_type FROM information_schema.columns
+                     WHERE table_schema = 'app' AND table_name = 'widgets' AND column_name = 'id'",
+                )->fetchColumn(),
+            );
+        } finally {
+            $admin->exec('DROP DATABASE IF EXISTS "' . $right . '" WITH (FORCE)');
+        }
+    }
+
     public function testCompareAndMigrateAcrossDatabases(): void
     {
         $right = 'cobalt_test_pg_r_' . bin2hex(random_bytes(3));

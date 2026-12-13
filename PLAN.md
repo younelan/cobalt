@@ -360,6 +360,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Compare now works on PostgreSQL schemas. Each side uses the schema selected for
+  that database (falling back to `public`), shown in the header; the summary, fragments, row
+  details and generated migration SQL all target those schemas. Verified live on PostgreSQL with
+  two `app` schemas: integer/bigint and varchar differences rendered, and the migration changed
+  the target as expected. MySQL is unchanged (one namespace). Added a PostgreSQL integration test
+  covering schema-aware compare and apply; 135 unit + 83 integration tests.
 - 2026-12-13 — Compare page rebuilt to match the original implementation. Read the old
   `compare.php`, `compare_tables.php`, `compare_single_table.php`, `get_table_details.php` and
   `comparison.js`; the new page now: reloads results via fetch when either database changes,

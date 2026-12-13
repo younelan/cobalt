@@ -16,7 +16,9 @@ change schema, compare structures and apply the migration. Small PHP core, PDO o
   any table on the other side, and a Summary/Detailed switch shows concrete differences
   (`type: int → bigint`, missing columns, index/FK changes). Select tables, review the generated
   SQL, then **apply the migration** to the target with destructive statements called out. The page
-  works without JavaScript; the dynamic behaviour is progressive enhancement.
+  works without JavaScript; the dynamic behaviour is progressive enhancement. On PostgreSQL each
+  side uses the schema selected for that database (shown in the header), so schemas beyond
+  `public` are compared correctly.
 - **SQL console** with timings and session history.
 - **Export CSV**, create/drop databases.
 - **Two auth modes**: direct (database credentials per session) or cobalt accounts with saved

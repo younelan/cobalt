@@ -70,8 +70,11 @@ final class CompareController extends Controller
 
         [$left, $right] = $this->pair($server, $params);
         $diff = $this->diff($server, $left, $right);
+        [$leftSchema, $rightSchema] = $this->schemaNames($server, $left, $right);
 
         return Response::html($this->view->render('compare/summary.html.twig', [
+            'left_schema' => $leftSchema,
+            'right_schema' => $rightSchema,
             'server' => $this->serverInfo($server),
             'catalogs' => $this->catalogs($server),
             'groups' => $this->groups($this->catalogs($server)),
@@ -94,7 +97,10 @@ final class CompareController extends Controller
 
         [$left, $right] = $this->pair($server, $params);
         $diff = $this->diff($server, $left, $right);
+        [$leftSchema, $rightSchema] = $this->schemaNames($server, $left, $right);
         $data = $this->resultsData($diff, $left, $right);
+        $data['left_schema'] = $leftSchema;
+        $data['right_schema'] = $rightSchema;
 
         return Response::html($this->view->render('compare/_results.html.twig', $data));
     }
@@ -116,8 +122,9 @@ final class CompareController extends Controller
         $name = (string) ($params['table'] ?? '');
         $view = ($request->query['view'] ?? '') === 'details' ? 'details' : 'summary';
         $with = trim((string) ($request->query['with'] ?? ''));
-        $leftSchema = $server->forCatalog($left)->schema($left);
-        $rightSchema = $server->forCatalog($right)->schema($right);
+        [$leftSchemaName, $rightSchemaName] = $this->schemaNames($server, $left, $right);
+        $leftSchema = $server->forCatalog($left)->schema($left, $leftSchemaName);
+        $rightSchema = $server->forCatalog($right)->schema($right, $rightSchemaName);
         $leftTable = $leftSchema->table($name);
 
         if ($leftTable === null) {
@@ -223,11 +230,24 @@ final class CompareController extends Controller
         ];
     }
 
+    /**
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function schemaNames(ServerConnection $server, string $left, string $right): array
+    {
+        return [
+            $this->currentSchema($server->forCatalog($left), $left),
+            $this->currentSchema($server->forCatalog($right), $right),
+        ];
+    }
+
     private function diff(ServerConnection $server, string $left, string $right): SchemaDiff
     {
+        [$leftSchema, $rightSchema] = $this->schemaNames($server, $left, $right);
+
         return (new SchemaComparator())->compare(
-            $server->forCatalog($left)->schema($left),
-            $server->forCatalog($right)->schema($right),
+            $server->forCatalog($left)->schema($left, $leftSchema),
+            $server->forCatalog($right)->schema($right, $rightSchema),
         );
     }
 
@@ -244,8 +264,9 @@ final class CompareController extends Controller
 
         [$left, $right] = $this->pair($server, $params);
         $tableName = (string) ($params['table'] ?? '');
-        $leftSchema = $server->forCatalog($left)->schema($left);
-        $rightSchema = $server->forCatalog($right)->schema($right);
+        [$leftSchemaName, $rightSchemaName] = $this->schemaNames($server, $left, $right);
+        $leftSchema = $server->forCatalog($left)->schema($left, $leftSchemaName);
+        $rightSchema = $server->forCatalog($right)->schema($right, $rightSchemaName);
         $leftTable = $leftSchema->table($tableName);
 
         if ($leftTable === null) {
@@ -274,6 +295,7 @@ final class CompareController extends Controller
             'statements' => (new MigrationPlanner())->statements(
                 new SchemaDiff($leftSchema, $rightSchema, [$table]),
                 [$tableName],
+                $rightSchemaName ?? $server->driver()->defaultSchema($right),
             ),
             'summary_url' => $request->url($this->comparePath($left, $right)),
         ]));
@@ -300,9 +322,10 @@ final class CompareController extends Controller
             }
         }
 
+        [$leftSchemaName, $rightSchemaName] = $this->schemaNames($server, $left, $right);
         $diff = (new SchemaComparator())->compare(
-            $server->forCatalog($left)->schema($left),
-            $server->forCatalog($right)->schema($right),
+            $server->forCatalog($left)->schema($left, $leftSchemaName),
+            $server->forCatalog($right)->schema($right, $rightSchemaName),
         );
 
         if ($selected === []) {
@@ -317,7 +340,11 @@ final class CompareController extends Controller
             ]), 422);
         }
 
-        $statements = (new MigrationPlanner($server->ddl()))->statements($diff, $selected, $server->driver()->defaultSchema($right));
+        $statements = (new MigrationPlanner($server->ddl()))->statements(
+            $diff,
+            $selected,
+            $rightSchemaName ?? $server->driver()->defaultSchema($right),
+        );
 
         $token = bin2hex(random_bytes(16));
         $pending = $_SESSION[self::PENDING_KEY] ?? [];
