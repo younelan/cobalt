@@ -10,10 +10,9 @@ Last updated: 2026-12-13
 
 **Now:** complete — M0–M10 implemented and verified, plus post-v1 editor/ERD/query/tree/server work.
 **Remaining backlog (phpMyAdmin parity):**
-- Create/drop/edit views, routines, triggers and events (the Objects screen is read-only today).
 - Partition management.
 - Multi-table selection with bulk export/drop.
-- Favorites/recent are implemented; process termination in the Server screen is not.
+- Process termination in the Server screen.
 **Deferred by decision, not unfinished:**
 - PostgreSQL comparison works on one schema (the selected one) at a time; per-schema pairing across
   two databases is not built yet.
@@ -77,7 +76,7 @@ phpMyAdmin's cookie auth does.
 | Database tree grouping/search, sortable table list | done | post-v1 |
 | Visual query builder / schema designer | done | post-v1 |
 | Server status, variables, process list | done | post-v1 |
-| Views / routines / triggers / events inventory | done (read-only) | post-v1 |
+| Views / routines / triggers / events inventory + editor | done | post-v1 |
 
 ## M0 — Bootstrap
 Front controller, routing, rendering, deployment shape. Nothing database-specific. ~1–2 sessions.
@@ -233,9 +232,8 @@ M0–M10 complete: MySQL/MariaDB and PostgreSQL (public schema), parity checklis
 unit, integration and HTTP level.
 
 ## Not now
-Object creation/editing (views, routines, triggers, events) — the inventory is read-only and
-creation still goes through the SQL console; partitions; multi-table bulk export/drop; favourites
-and recent databases; MSSQL/Oracle; SSH tunnels; roles between cobalt accounts.
+Partitions; multi-table bulk export/drop; process termination; MSSQL/Oracle; SSH tunnels; roles
+between cobalt accounts.
 
 ## Testing
 Written alongside the code, never after. A task is only `[x]` when its test exists and passes.
@@ -392,6 +390,12 @@ Written alongside the code, never after. A task is only `[x]` when its test exis
   path that the new front controller took over. Verified the whole classic flow responds again
   (login → welcome → tables → compare, all 200). Login screen polished: glyph mark, host hint,
   full-width primary button, footer with version. 56 tests green.
+- 2026-12-13 — Editable database objects. Views, routines, triggers and events now have a proper
+  editor: definitions are loaded from the engine, editable in the SQL-style form, previewed and
+  applied through the existing one-time DDL token. Existing objects are dropped/replaced
+  atomically where the engine allows it (CREATE OR REPLACE on PostgreSQL views/routines, a
+  destructive drop + create elsewhere), and each row has edit/drop actions plus create buttons.
+  MySQL and PostgreSQL definitions are both supported. 149 unit + 115 integration tests.
 - 2026-12-13 — Favorites and recent databases. The tree now has session-backed star toggles and a
   quick bar with pinned/recently opened databases, shown above the grouped tree. Read-only
   object inventory and server diagnostics remain available from each database and the sidebar.

@@ -296,8 +296,126 @@ final class DdlController extends Controller
             'drop_index' => $this->dropIndex($server, $catalog, $input, $ddl, $structure),
             'add_foreign_key' => $this->addForeignKey($server, $catalog, $input, $ddl, $structure),
             'drop_foreign_key' => $this->dropForeignKey($server, $catalog, $input, $ddl, $structure),
+            'save_object' => $this->saveObject($server, $catalog, $input, $structure),
+            'drop_object' => $this->dropObject($server, $catalog, $input, $structure),
             default => throw new DdlException('Unknown operation.'),
         };
+    }
+
+
+    /**
+     * Create or replace a view, routine, trigger or event. The definition is the full
+     * CREATE statement, edited in the object editor; it is previewed before apply.
+     *
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function saveObject(ServerConnection $server, string $catalog, array $input, callable $structure): array
+    {
+        $type = $this->objectType((string) ($input['type'] ?? ''));
+        $name = $this->identifier((string) ($input['name'] ?? ''), 'Object name');
+        $definition = trim((string) ($input['definition'] ?? ''));
+
+        if ($definition === '' || preg_match('/^CREATE\b/i', $definition) !== 1) {
+            throw new DdlException('The definition must start with CREATE.');
+        }
+
+        $existing = (string) ($input['existing'] ?? '') === '1';
+        $statements = [];
+        $skipDrop = $server->driver()->key() === 'pgsql'
+            && in_array($type, ['view', 'routine'], true)
+            && preg_match('/^CREATE\s+OR\s+REPLACE\b/i', $definition) === 1;
+
+        if ($existing && !$skipDrop) {
+            $statements[] = $this->objectDropStatement($server, $catalog, $type, $name, $input);
+        }
+
+        $statements[] = new DdlStatement($definition);
+
+        return [
+            $statements,
+            sprintf('%s %s %s.', $existing ? 'Replace' : 'Create', $type, $name),
+            $this->objectTarget($catalog, $input),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: list<DdlStatement>, 1: string, 2: string}
+     */
+    private function dropObject(ServerConnection $server, string $catalog, array $input, callable $structure): array
+    {
+        $type = $this->objectType((string) ($input['type'] ?? ''));
+        $name = $this->identifier((string) ($input['name'] ?? ''), 'Object name');
+
+        return [
+            [$this->objectDropStatement($server, $catalog, $type, $name, $input)],
+            sprintf('Drop %s %s.', $type, $name),
+            $this->objectTarget($catalog, $input),
+        ];
+    }
+
+    private function objectType(string $type): string
+    {
+        $type = strtolower(trim($type));
+
+        if (!in_array($type, ['view', 'routine', 'trigger', 'event'], true)) {
+            throw new DdlException('Unknown object type.');
+        }
+
+        return $type;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function objectDropStatement(ServerConnection $server, string $catalog, string $type, string $name, array $input): DdlStatement
+    {
+        $quote = $server->driver()->quote(...);
+        $schema = $this->currentSchema($server, $catalog) ?? $server->driver()->defaultSchema($catalog);
+        $qualified = $quote($schema) . '.' . $quote($name);
+        $isPg = $server->driver()->key() === 'pgsql';
+
+        $sql = match ($type) {
+            'view' => 'DROP VIEW IF EXISTS ' . $qualified,
+            'routine' => $isPg
+                ? 'DROP ROUTINE IF EXISTS ' . $qualified
+                : 'DROP ' . $this->routineType($input) . ' IF EXISTS ' . $qualified,
+            'trigger' => $isPg
+                ? 'DROP TRIGGER IF EXISTS ' . $quote($name) . ' ON ' . $quote($schema) . '.' . $quote((string) ($input['table'] ?? ''))
+                : 'DROP TRIGGER IF EXISTS ' . $qualified,
+            'event' => $isPg ? throw new DdlException('PostgreSQL has no events.') : 'DROP EVENT IF EXISTS ' . $qualified,
+        };
+
+        if ($type === 'trigger' && $isPg && trim((string) ($input['table'] ?? '')) === '') {
+            throw new DdlException('Choose the trigger table.');
+        }
+
+        return new DdlStatement($sql, true);
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function routineType(array $input): string
+    {
+        $type = strtoupper((string) ($input['routine_type'] ?? 'PROCEDURE'));
+
+        if (!in_array($type, ['PROCEDURE', 'FUNCTION'], true)) {
+            throw new DdlException('Choose a routine type.');
+        }
+
+        return $type;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function objectTarget(string $catalog, array $input): string
+    {
+        $back = (string) ($input['back'] ?? '');
+
+        return str_starts_with($back, '/') ? $back : '/databases/' . rawurlencode($catalog) . '/objects';
     }
 
     /**

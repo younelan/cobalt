@@ -21,6 +21,7 @@ use Cobalt\Http\Controller\ImportController;
 use Cobalt\Http\Controller\UserController;
 use Cobalt\Http\Controller\RowController;
 use Cobalt\Http\Controller\ServerController;
+use Cobalt\Http\Controller\ObjectEditorController;
 use Cobalt\Http\Controller\ObjectsController;
 use Cobalt\Http\Controller\SqlController;
 use Cobalt\Http\Controller\TableAdminController;
@@ -110,6 +111,7 @@ return static function (Request $request, array $config): App {
     $queryBuilderController = new QueryBuilderController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $serverController = new ServerController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
     $objectsController = new ObjectsController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
+    $objectEditorController = new ObjectEditorController($auth, $view, new MetadataCache($root . '/storage/cache/meta'));
 
     $router = new Router();
     $router->get('/', [$databaseController, 'home']);
@@ -123,6 +125,8 @@ return static function (Request $request, array $config): App {
     $router->get('/databases/{catalog}/diagram', [$diagramController, 'index']);
     $router->get('/databases/{catalog}/query', [$queryBuilderController, 'index']);
     $router->get('/databases/{catalog}/objects', [$objectsController, 'index']);
+    $router->get('/databases/{catalog}/objects/new/{type}', [$objectEditorController, 'form']);
+    $router->get('/databases/{catalog}/objects/{type}/{name}/edit', [$objectEditorController, 'form']);
     $router->post('/databases/{catalog}/query/run', [$queryBuilderController, 'run']);
     $router->post('/databases/create', [$databaseAdminController, 'create']);
     $router->get('/databases/{catalog}/drop', [$databaseAdminController, 'confirmDrop']);

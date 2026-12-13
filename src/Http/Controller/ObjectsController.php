@@ -29,7 +29,17 @@ final class ObjectsController extends Controller
             'schema' => $schema ?? $catalog,
             'objects' => $objects,
             'counts' => array_map('count', $objects),
+            'is_pgsql' => $server->driver()->key() === 'pgsql',
+            'message' => ($request->query['msg'] ?? '') === 'changed' ? 'Object saved.' : null,
             'database_url' => $request->url($base),
+            'objects_url' => $request->url($base . '/objects'),
+            'preview_url' => $request->url('/databases/' . rawurlencode($catalog) . '/ddl/preview'),
+            'new_urls' => [
+                'view' => $request->url($base . '/objects/new/view'),
+                'routine' => $request->url($base . '/objects/new/routine'),
+                'trigger' => $request->url($base . '/objects/new/trigger'),
+                'event' => $request->url($base . '/objects/new/event'),
+            ],
             'sql_url' => $request->url('/sql?database=' . rawurlencode($catalog)),
         ]));
     }

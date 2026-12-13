@@ -19,10 +19,15 @@
             <p class="muted">{{ counts.views }} {{ t('views') }} · {{ counts.routines }} {{ t('routines') }} · {{ counts.triggers }} {{ t('triggers') }} · {{ counts.events }} {{ t('events') }}</p>
         </div>
         <div class="head-actions">
+            <a class="btn btn--ghost btn--sm" href="{{ new_urls.view }}">{{ t('New view') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ new_urls.routine }}">{{ t('New routine') }}</a>
+            <a class="btn btn--ghost btn--sm" href="{{ new_urls.trigger }}">{{ t('New trigger') }}</a>
+            {% if not is_pgsql %}<a class="btn btn--ghost btn--sm" href="{{ new_urls.event }}">{{ t('New event') }}</a>{% endif %}
             <a class="btn btn--ghost btn--sm" href="{{ sql_url }}">{{ t('SQL console') }}</a>
-            <a class="btn btn--ghost btn--sm" href="{{ database_url }}">{{ t('Back to database') }}</a>
         </div>
     </div>
+
+    {% if message %}<p class="alert alert--success">{{ t(message) }}</p>{% endif %}
 
     <section class="panel" style="margin-bottom:16px">
         <div class="panel__head"><h2>{{ t('Views') }} <span class="badge">{{ counts.views }}</span></h2></div>
@@ -35,6 +40,17 @@
                         <span class="mono object-row__name">{{ view.name }}</span>
                         <span class="muted">{{ view.security }}</span>
                         <span class="badge">{{ view.updatable }}</span>
+                        <span class="object-row__actions">
+                            <a href="{{ objects_url }}/view/{{ view.name|url_encode }}/edit">{{ t('Edit') }}</a>
+                            <form method="post" action="{{ preview_url }}">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_object">
+                                <input type="hidden" name="type" value="view">
+                                <input type="hidden" name="name" value="{{ view.name }}">
+                                <input type="hidden" name="back" value="{{ objects_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </span>
                     </summary>
                     <pre class="code">{{ view.definition }}</pre>
                 </details>
@@ -54,6 +70,18 @@
                         <span class="badge">{{ routine.type }}</span>
                         <span class="muted">{{ routine.return_type }}</span>
                         <span class="muted">{{ routine.definer }}</span>
+                        <span class="object-row__actions">
+                            <a href="{{ objects_url }}/routine/{{ routine.name|url_encode }}/edit?routine_type={{ routine.type }}">{{ t('Edit') }}</a>
+                            <form method="post" action="{{ preview_url }}">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_object">
+                                <input type="hidden" name="type" value="routine">
+                                <input type="hidden" name="name" value="{{ routine.name }}">
+                                <input type="hidden" name="routine_type" value="{{ routine.type }}">
+                                <input type="hidden" name="back" value="{{ objects_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </span>
                     </summary>
                     <pre class="code">{{ routine.definition }}</pre>
                 </details>
@@ -73,6 +101,18 @@
                         <span class="badge">{{ trigger.timing }}</span>
                         <span class="muted">{{ trigger.event }}</span>
                         <span class="muted mono">{{ trigger.table_name }}</span>
+                        <span class="object-row__actions">
+                            <a href="{{ objects_url }}/trigger/{{ trigger.name|url_encode }}/edit">{{ t('Edit') }}</a>
+                            <form method="post" action="{{ preview_url }}">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_object">
+                                <input type="hidden" name="type" value="trigger">
+                                <input type="hidden" name="name" value="{{ trigger.name }}">
+                                <input type="hidden" name="table" value="{{ trigger.table_name }}">
+                                <input type="hidden" name="back" value="{{ objects_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </span>
                     </summary>
                     <pre class="code">{{ trigger.definition }}</pre>
                 </details>
@@ -92,6 +132,17 @@
                         <span class="badge">{{ event.status }}</span>
                         <span class="muted">{{ event.type }}</span>
                         <span class="muted">{{ event.on_completion }}</span>
+                        <span class="object-row__actions">
+                            <a href="{{ objects_url }}/event/{{ event.name|url_encode }}/edit">{{ t('Edit') }}</a>
+                            <form method="post" action="{{ preview_url }}">
+                                <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+                                <input type="hidden" name="op" value="drop_object">
+                                <input type="hidden" name="type" value="event">
+                                <input type="hidden" name="name" value="{{ event.name }}">
+                                <input type="hidden" name="back" value="{{ objects_url }}">
+                                <button class="link-button danger-link" type="submit">{{ t('Drop') }}</button>
+                            </form>
+                        </span>
                     </summary>
                     <pre class="code">{{ event.definition }}</pre>
                 </details>

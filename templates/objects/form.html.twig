@@ -1,0 +1,75 @@
+{% extends 'shell.html.twig' %}
+
+{% block title %}{{ existing ? t('Edit object') : t('New object') }} — {{ catalog }}{% endblock %}
+
+{% block sidebar %}{% include '_sidebar.html.twig' %}{% endblock %}
+
+{% block content %}
+    <div class="crumbs">
+        <a href="{{ url('/databases') }}">{{ t('Databases') }}</a>
+        <span>/</span>
+        <a class="mono" href="{{ url('/databases/' ~ catalog|url_encode) }}">{{ catalog }}</a>
+        <span>/</span>
+        <a href="{{ back_url }}">{{ t('Objects') }}</a>
+        <span>/</span>
+        <span>{{ existing ? t('Edit') : t('New object') }}</span>
+    </div>
+
+    <div class="page-head">
+        <div>
+            <p class="muted mono">{{ type|capitalize }}</p>
+            <h1>{{ existing ? t('Edit object') : t('New object') }}</h1>
+            <p class="muted">{{ existing ? name : t('Design it, review the SQL, then apply.') }}</p>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ back_url }}">{{ t('Cancel') }}</a>
+    </div>
+
+    <form method="post" action="{{ preview_url }}" class="panel object-editor">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token() }}">
+        <input type="hidden" name="op" value="save_object">
+        <input type="hidden" name="type" value="{{ type }}">
+        <input type="hidden" name="existing" value="{{ existing ? '1' : '0' }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="object-name">{{ t('Object name') }}</label>
+                <input class="input" id="object-name" name="name" value="{{ name }}" {{ existing ? 'readonly' : '' }} required>
+            </div>
+
+            {% if type == 'routine' %}
+                <div class="field">
+                    <label for="routine-type">{{ t('Routine type') }}</label>
+                    <select class="select" id="routine-type" name="routine_type" {{ existing ? 'disabled' : '' }}>
+                        <option value="PROCEDURE" {{ routine_type == 'PROCEDURE' ? 'selected' : '' }}>{{ t('Procedure') }}</option>
+                        <option value="FUNCTION" {{ routine_type == 'FUNCTION' ? 'selected' : '' }}>{{ t('Function') }}</option>
+                    </select>
+                    {% if existing %}<input type="hidden" name="routine_type" value="{{ routine_type }}">{% endif %}
+                </div>
+            {% endif %}
+
+            {% if type == 'trigger' %}
+                <div class="field">
+                    <label for="trigger-table">{{ t('Trigger table') }}</label>
+                    <input class="input mono" id="trigger-table" name="table" value="{{ table }}" placeholder="table_name">
+                    {% if is_pgsql %}<span class="hint">{{ t('Required on PostgreSQL for dropping the trigger.') }}</span>{% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="field object-editor__code">
+            <label for="object-definition">{{ t('Definition') }}</label>
+            <textarea class="input input--area sql-editor" id="object-definition" name="definition" rows="18" spellcheck="false" required>{{ definition }}</textarea>
+            <span class="hint">{{ t('Use the full CREATE statement. It is executed exactly as previewed.') }}</span>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ t('Preview SQL') }}</button>
+            <a class="btn btn--ghost" href="{{ back_url }}">{{ t('Cancel') }}</a>
+        </div>
+    </form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ assets }}/object-editor.js?v={{ assets_version }}" defer></script>
+{% endblock %}

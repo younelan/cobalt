@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cobalt\Db\Objects;
 
 use PDO;
+use PDOException;
 
 /**
  * Read-only inventory of the non-table objects phpMyAdmin exposes for a database: views,
@@ -110,5 +111,175 @@ final class DatabaseObjects
         }
 
         return $rows;
+    }
+
+    /**
+     * Full CREATE statement for an existing object, plus metadata needed to drop it.
+     *
+     * @return array{sql: string, table: string, routine_type: string}|null
+     */
+    public function definition(string $type, string $name, string $routineType = ''): ?array
+    {
+        return $this->driver === 'pgsql'
+            ? $this->postgresDefinition($type, $name)
+            : $this->mysqlDefinition($type, $name, $routineType);
+    }
+
+    /**
+     * @return array{sql: string, table: string, routine_type: string}|null
+     */
+    private function mysqlDefinition(string $type, string $name, string $routineType): ?array
+    {
+        $qualified = $this->quote($this->schema) . '.' . $this->quote($name);
+
+        try {
+            if ($type === 'view') {
+                $row = $this->pdo->query('SHOW CREATE VIEW ' . $qualified)->fetch(PDO::FETCH_ASSOC) ?: [];
+
+                return ['sql' => $this->createStatement($row, 'View'), 'table' => '', 'routine_type' => ''];
+            }
+
+            if ($type === 'routine') {
+                $routineType = strtoupper($routineType);
+
+                if (!in_array($routineType, ['PROCEDURE', 'FUNCTION'], true)) {
+                    $statement = $this->pdo->prepare(
+                        'SELECT ROUTINE_TYPE FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = ? AND ROUTINE_NAME = ? LIMIT 1',
+                    );
+                    $statement->execute([$this->schema, $name]);
+                    $routineType = strtoupper((string) $statement->fetchColumn());
+                }
+
+                $row = $this->pdo->query('SHOW CREATE ' . $routineType . ' ' . $qualified)->fetch(PDO::FETCH_ASSOC) ?: [];
+
+                return ['sql' => $this->createStatement($row, ucfirst(strtolower($routineType))), 'table' => '', 'routine_type' => $routineType];
+            }
+
+            if ($type === 'trigger') {
+                $row = $this->pdo->query('SHOW CREATE TRIGGER ' . $qualified)->fetch(PDO::FETCH_ASSOC) ?: [];
+                $statement = $this->createStatement($row, 'Trigger');
+
+                return ['sql' => $statement, 'table' => (string) ($row['Table'] ?? $row['table'] ?? ''), 'routine_type' => ''];
+            }
+
+            if ($type === 'event') {
+                $row = $this->pdo->query('SHOW CREATE EVENT ' . $qualified)->fetch(PDO::FETCH_ASSOC) ?: [];
+
+                return ['sql' => $this->createStatement($row, 'Event'), 'table' => '', 'routine_type' => ''];
+            }
+        } catch (PDOException) {
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{sql: string, table: string, routine_type: string}|null
+     */
+    private function postgresDefinition(string $type, string $name): ?array
+    {
+        try {
+            if ($type === 'view') {
+                $statement = $this->pdo->prepare(
+                    'SELECT view_definition FROM information_schema.views WHERE table_schema = ? AND table_name = ?',
+                );
+                $statement->execute([$this->schema, $name]);
+                $definition = $statement->fetchColumn();
+
+                if (!is_string($definition) || $definition === '') {
+                    return null;
+                }
+
+                return [
+                    'sql' => 'CREATE OR REPLACE VIEW ' . $this->quote($this->schema) . '.' . $this->quote($name) . " AS\n" . $definition,
+                    'table' => '',
+                    'routine_type' => '',
+                ];
+            }
+
+            if ($type === 'routine') {
+                $statement = $this->pdo->prepare(
+                    "SELECT pg_catalog.pg_get_functiondef(p.oid)
+                     FROM pg_catalog.pg_proc p
+                     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                     WHERE n.nspname = ? AND p.proname = ? AND p.prokind IN ('f', 'p') LIMIT 1",
+                );
+                $statement->execute([$this->schema, $name]);
+                $definition = $statement->fetchColumn();
+
+                if (!is_string($definition) || $definition === '') {
+                    return null;
+                }
+
+                return ['sql' => $definition, 'table' => '', 'routine_type' => ''];
+            }
+
+            if ($type === 'trigger') {
+                $statement = $this->pdo->prepare(
+                    'SELECT pg_catalog.pg_get_triggerdef(t.oid) AS definition, c.relname AS table_name
+                     FROM pg_catalog.pg_trigger t
+                     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+                     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                     WHERE n.nspname = ? AND t.tgname = ? AND NOT t.tgisinternal LIMIT 1',
+                );
+                $statement->execute([$this->schema, $name]);
+                $row = $statement->fetch(PDO::FETCH_ASSOC);
+
+                if (!is_array($row) || !is_string($row['definition'] ?? null)) {
+                    return null;
+                }
+
+                return ['sql' => $row['definition'], 'table' => (string) ($row['table_name'] ?? ''), 'routine_type' => ''];
+            }
+        } catch (PDOException) {
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, string> $row
+     */
+    private function createStatement(array $row, string $type): string
+    {
+        foreach ($row as $key => $value) {
+            if (stripos((string) $key, 'create') !== false || stripos((string) $key, 'original statement') !== false) {
+                return (string) $value;
+            }
+        }
+
+        return '';
+    }
+
+    public function skeleton(string $type, string $name, string $table = ''): string
+    {
+        $qualified = $this->quote($this->schema) . '.' . $this->quote($name);
+        $tableRef = $table !== '' ? $this->quote($this->schema) . '.' . $this->quote($table) : $this->quote($this->schema) . '.' . $this->quote('your_table');
+
+        if ($this->driver === 'pgsql') {
+            return match ($type) {
+                'view' => 'CREATE OR REPLACE VIEW ' . $qualified . " AS\nSELECT 1;",
+                'routine' => 'CREATE OR REPLACE FUNCTION ' . $qualified . "()\nRETURNS void AS $$\nBEGIN\n    -- body\nEND;\n$$ LANGUAGE plpgsql;",
+                'trigger' => 'CREATE TRIGGER ' . $this->quote($name) . " BEFORE INSERT ON " . $tableRef . " FOR EACH ROW\nEXECUTE FUNCTION " . $this->quote($this->schema) . '.' . $this->quote('trigger_function') . '();',
+                default => '',
+            };
+        }
+
+        return match ($type) {
+            'view' => 'CREATE VIEW ' . $qualified . " AS\nSELECT 1;",
+            'routine' => 'CREATE PROCEDURE ' . $qualified . "()\nBEGIN\n    -- body\nEND;",
+            'trigger' => 'CREATE TRIGGER ' . $this->quote($name) . " BEFORE INSERT ON " . $tableRef . " FOR EACH ROW\nBEGIN\n    -- body\nEND;",
+            'event' => 'CREATE EVENT ' . $qualified . "\nON SCHEDULE EVERY 1 DAY\nDO\nBEGIN\n    -- body\nEND;",
+            default => '',
+        };
+    }
+
+    private function quote(string $identifier): string
+    {
+        return $this->driver === 'pgsql'
+            ? '"' . str_replace('"', '""', $identifier) . '"'
+            : '`' . str_replace('`', '``', $identifier) . '`';
     }
 }

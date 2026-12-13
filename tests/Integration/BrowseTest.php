@@ -819,6 +819,76 @@ final class BrowseTest extends TestCase
         self::assertFalse(json_decode($bad->body(), true, 512, JSON_THROW_ON_ERROR)['ok']);
     }
 
+    public function testObjectEditorUpdatesAndDropsAView(): void
+    {
+        $this->pdo->exec('CREATE VIEW scratch_view AS SELECT id, email FROM customers');
+
+        $listing = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/objects',
+        ));
+        self::assertSame(200, $listing->status());
+        self::assertStringContainsString('/objects/view/scratch_view/edit', $listing->body());
+        self::assertStringContainsString('drop_object', $listing->body());
+
+        $form = $this->app()->handle(Request::create(
+            'GET',
+            '/databases/' . $this->database . '/objects/view/scratch_view/edit',
+        ));
+        self::assertSame(200, $form->status());
+        self::assertStringContainsString('CREATE', $form->body());
+
+        $definition = 'CREATE VIEW `' . $this->database . '`.`scratch_view` AS SELECT id + 1 AS id FROM `' . $this->database . '`.`customers`';
+        $preview = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'save_object',
+                'type' => 'view',
+                'name' => 'scratch_view',
+                'existing' => '1',
+                'definition' => $definition,
+                'back' => '/databases/' . $this->database . '/objects',
+            ],
+        ));
+        self::assertSame(200, $preview->status());
+        self::assertStringContainsString('DROP VIEW', html_entity_decode($preview->body()));
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $preview->body(), $matches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $matches[1]],
+        ));
+        self::assertStringContainsString('+ 1', (string) $this->pdo->query(
+            "SELECT view_definition FROM information_schema.views
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch_view'",
+        )->fetchColumn());
+
+        $drop = $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/preview',
+            [
+                '_token' => 'tok',
+                'op' => 'drop_object',
+                'type' => 'view',
+                'name' => 'scratch_view',
+                'back' => '/databases/' . $this->database . '/objects',
+            ],
+        ));
+        self::assertSame(200, $drop->status());
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $drop->body(), $dropMatches));
+        $this->app()->handle(Request::create(
+            'POST',
+            '/databases/' . $this->database . '/ddl/apply',
+            ['_token' => 'tok', 'token' => $dropMatches[1]],
+        ));
+        self::assertSame('0', (string) $this->pdo->query(
+            "SELECT COUNT(*) FROM information_schema.views
+             WHERE table_schema = '" . $this->database . "' AND table_name = 'scratch_view'",
+        )->fetchColumn());
+    }
+
     public function testServerAndObjectsPagesRender(): void
     {
         $server = $this->app()->handle(Request::create('GET', '/server'));

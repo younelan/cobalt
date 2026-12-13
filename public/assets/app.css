@@ -1990,3 +1990,8 @@ html[data-theme='light'] .sql-editor:focus { border-color: var(--accent); box-sh
 .db-star__button { background: none; border: 0; color: var(--text-faint); font-size: 14px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .db-star__button:hover { color: var(--accent); background: var(--accent-soft); }
 .db-star__button.is-favorite { color: #f5b83d; }
+
+.object-row__actions { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 12px; }
+.object-row__actions form { display: inline; }
+.object-editor__code { margin-top: 8px; }
+.object-editor .sql-editor { min-height: 340px; }
