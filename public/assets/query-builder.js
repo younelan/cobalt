@@ -38,6 +38,8 @@
     let currentView = 'design';
     let sqlDirty = false;
     let buildVersion = 0;
+    let designRevision = 0;
+    let builtRevision = -1;
 
     const tableMap = {};
     tables.forEach((table) => {
@@ -297,6 +299,7 @@
 
     function addField(field) {
         fields.push(field);
+        designRevision++;
         renderRows();
     }
 
@@ -321,6 +324,7 @@
                 const [tableName, ...rest] = select.value.split('.');
                 field.table = tableName;
                 field.column = rest.join('.');
+                designRevision++;
             });
             fieldCell.append(select);
 
@@ -334,7 +338,7 @@
                 option.selected = (field.aggregate || '') === value;
                 aggregate.append(option);
             });
-            aggregate.addEventListener('change', () => { field.aggregate = aggregate.value; });
+            aggregate.addEventListener('change', () => { field.aggregate = aggregate.value; designRevision++; });
             aggregateCell.append(aggregate);
 
             const sortCell = document.createElement('td');
@@ -347,7 +351,7 @@
                 option.selected = field.sort === value;
                 sort.append(option);
             });
-            sort.addEventListener('change', () => { field.sort = sort.value; });
+            sort.addEventListener('change', () => { field.sort = sort.value; designRevision++; });
             sortCell.append(sort);
 
             const showCell = document.createElement('td');
@@ -355,7 +359,7 @@
             show.type = 'checkbox';
             show.className = 'checkbox';
             show.checked = field.show;
-            show.addEventListener('change', () => { field.show = show.checked; });
+            show.addEventListener('change', () => { field.show = show.checked; designRevision++; });
             showCell.append(show);
 
             const criteriaCell = document.createElement('td');
@@ -363,7 +367,7 @@
             criteria.className = 'input input--sm';
             criteria.placeholder = "> 5 or LIKE '%x%'";
             criteria.value = field.criteria;
-            criteria.addEventListener('input', () => { field.criteria = criteria.value; });
+            criteria.addEventListener('input', () => { field.criteria = criteria.value; designRevision++; });
             criteriaCell.append(criteria);
 
             const removeCell = document.createElement('td');
@@ -371,7 +375,7 @@
             remove.type = 'button';
             remove.className = 'icon-btn icon-btn--danger';
             remove.textContent = '✕';
-            remove.addEventListener('click', () => { fields.splice(index, 1); renderRows(); });
+            remove.addEventListener('click', () => { fields.splice(index, 1); designRevision++; renderRows(); });
             removeCell.append(remove);
 
             tr.append(fieldCell, aggregateCell, sortCell, showCell, criteriaCell, removeCell);
@@ -532,6 +536,7 @@
             });
             type.addEventListener('change', () => {
                 joinTypes[join.key] = type.value;
+                designRevision++;
             });
             row.append(label, type);
             container.append(row);
@@ -539,6 +544,7 @@
     }
 
     function renderAll() {
+        designRevision++;
         renderTables();
         renderCanvas();
         renderJoins();
@@ -598,7 +604,7 @@
             tab.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
-        if (view === 'sql' && !sqlDirty) {
+        if (view === 'sql' && (!sqlDirty || sqlText.value.trim() === '' || builtRevision !== designRevision)) {
             buildSql();
         }
     }
@@ -628,6 +634,7 @@
 
         sqlText.value = payload.sql || '';
         sqlDirty = false;
+        builtRevision = designRevision;
     }
 
     function showError(message) {
@@ -697,6 +704,7 @@
         if (payload.sql) {
             sqlText.value = payload.sql;
             sqlDirty = false;
+            builtRevision = designRevision;
         }
 
         showView('datasheet');
@@ -882,6 +890,10 @@
         link.click();
         URL.revokeObjectURL(link.href);
     });
+
+    document.getElementById('qb-distinct')?.addEventListener('change', () => { designRevision++; });
+    document.getElementById('qb-match')?.addEventListener('change', () => { designRevision++; });
+    document.getElementById('qb-limit')?.addEventListener('input', () => { designRevision++; });
 
     document.getElementById('qb-add-field')?.addEventListener('click', () => {
         const options = columnOptions();
