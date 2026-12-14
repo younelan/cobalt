@@ -1,7 +1,11 @@
 # Cobalt documentation
 
-Welcome to Cobalt. These guides are written for people who are new to database tools as
-well as for experienced users who want a quick reminder.
+**COBALT** stands for **CO**mpare, **B**rowse, **A**ccess, **L**ist and **T**ools: a focused
+database explorer for MySQL, MariaDB and PostgreSQL. Show tables, browse and edit data, inspect
+schemas, and compare databases or the tables inside them.
+
+These guides are written for people who are new to database tools as well as for experienced
+users who want a quick reminder.
 
 Cobalt lets you look at databases, edit data, change tables, compare two databases,
 run queries, and import or export data from a web browser. You do not need to know SQL

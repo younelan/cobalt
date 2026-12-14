@@ -3661,3 +3661,10 @@ php -l templates/compare/_row_summary.html.twig 2>/dev/null || true
 }
 .login__aside h2 { max-width: 15ch; font-size: clamp(30px, 2.6vw, 38px); }
 .login__aside-mark { opacity: .06; }
+.login__aside .login__aside-tagline {
+    margin: -14px 0 0;
+    max-width: none;
+    color: #91addd;
+    font: 600 9.5px/1.5 var(--mono);
+    letter-spacing: .045em;
+}

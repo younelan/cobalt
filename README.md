@@ -1,7 +1,10 @@
 # Cobalt
 
-A web-based database admin tool for MySQL/MariaDB and PostgreSQL: browse databases, edit rows,
-change schema, compare structures and harmonize the differences. Small PHP core, PDO only, no ORM.
+**COBALT** — **CO**mpare, **B**rowse, **A**ccess, **L**ist, **T**ools.
+
+A focused database explorer for MySQL/MariaDB and PostgreSQL. Show tables, browse and edit rows,
+inspect schemas, and compare databases — including individual tables — in one lightweight web app.
+Small PHP core, PDO only, no ORM.
 
 ## Features
 
